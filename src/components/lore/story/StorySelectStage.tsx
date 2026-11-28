@@ -121,21 +121,21 @@ export function StorySelectStage({ books }: { books: StoryCatalogEntry[] }) {
   }
 
   return (
-    <div ref={stageRef} className="lore-stage">
+    <div ref={stageRef} className="lore-selstage">
       {/* 代表圖：焦點與前後各一章掛著（預載＋淡出），其餘不載 */}
-      <div className="lore-stage__bgs" aria-hidden="true">
+      <div className="lore-selstage__bgs" aria-hidden="true">
         {books.map((b, i) => (Math.abs(i - index) <= 1 && b.cover ? (
-          <div key={b.id} className={i === index ? 'lore-stage__bg is-on' : 'lore-stage__bg'}>
-            <img className="lore-stage__blur" src={assetUrl(scenePath(b.cover))} alt="" decoding="async" />
-            <img className="lore-stage__hero" src={assetUrl(scenePath(b.cover))} alt="" decoding="async" width={1920} height={592} />
+          <div key={b.id} className={i === index ? 'lore-selstage__bg is-on' : 'lore-selstage__bg'}>
+            <img className="lore-selstage__blur" src={assetUrl(scenePath(b.cover))} alt="" decoding="async" />
+            <img className="lore-selstage__hero" src={assetUrl(scenePath(b.cover))} alt="" decoding="async" width={1920} height={592} />
           </div>
         ) : null))}
       </div>
 
-      <div className="lore-stage__wheel">
-        <button type="button" className="lore-stage__arrow is-up" aria-label="上一章" disabled={index <= 0} onClick={() => setFocus(index - 1)}>︿</button>
+      <div className="lore-selstage__wheel">
+        <button type="button" className="lore-selstage__arrow is-up" aria-label="上一章" disabled={index <= 0} onClick={() => setFocus(index - 1)}>︿</button>
         <div
-          ref={listRef} className="lore-stage__list" role="listbox" tabIndex={0} aria-label="主線章節（↑↓ 換章、Enter 進入）"
+          ref={listRef} className="lore-selstage__list" role="listbox" tabIndex={0} aria-label="主線章節（↑↓ 換章、Enter 進入）"
           aria-activedescendant={`${uid}-${index}`} onKeyDown={onListKey}
         >
           {books.map((b, i) => {
@@ -144,7 +144,7 @@ export function StorySelectStage({ books }: { books: StoryCatalogEntry[] }) {
             return (
               <button
                 key={b.id} id={`${uid}-${i}`} data-i={i} type="button" role="option" aria-selected={i === index} tabIndex={-1}
-                className={i === index ? 'lore-stage__item is-focus' : 'lore-stage__item'}
+                className={i === index ? 'lore-selstage__item is-focus' : 'lore-selstage__item'}
                 style={{
                   transform: `translateY(calc(-50% + ${off * 62}px)) scale(${i === index ? 1 : 0.94})`,
                   opacity: far ? 0 : [1, 0.7, 0.42, 0.18][Math.abs(off)],
@@ -152,40 +152,40 @@ export function StorySelectStage({ books }: { books: StoryCatalogEntry[] }) {
                 }}
                 onClick={() => (i === index ? navigate(resumeHref ?? href(b.id)) : setFocus(i))}
               >
-                <span className="lore-stage__item-k">{b.title}</span>
-                <span className="lore-stage__item-n">{b.name}</span>
+                <span className="lore-selstage__item-k">{b.title}</span>
+                <span className="lore-selstage__item-n">{b.name}</span>
                 <ReadDot book={b} />
               </button>
             )
           })}
         </div>
-        <button type="button" className="lore-stage__arrow is-down" aria-label="下一章" disabled={index >= ids.length - 1} onClick={() => setFocus(index + 1)}>﹀</button>
-        <p className="lore-stage__hint">滾輪或 ↑↓ 換章 · 點中間進入</p>
+        <button type="button" className="lore-selstage__arrow is-down" aria-label="下一章" disabled={index >= ids.length - 1} onClick={() => setFocus(index + 1)}>﹀</button>
+        <p className="lore-selstage__hint">滾輪或 ↑↓ 換章 · 點中間進入</p>
       </div>
 
-      <div className="lore-stage__info">
-        <p className="lore-stage__eyebrow">{book.title}<span>{index + 1}／{books.length}</span></p>
-        <h3 className="lore-stage__title" aria-live="polite">{book.name}</h3>
-        {book.desc && <p className="lore-stage__desc">{book.desc}</p>}
-        <p className="lore-stage__meta">
+      <div className="lore-selstage__info">
+        <p className="lore-selstage__eyebrow">{book.title}<span>{index + 1}／{books.length}</span></p>
+        <h3 className="lore-selstage__title" aria-live="polite">{book.name}</h3>
+        {book.desc && <p className="lore-selstage__desc">{book.desc}</p>}
+        <p className="lore-selstage__meta">
           {book.stages} 關 · {book.lines.toLocaleString()} 行
           {readN > 0 && (
-            <span className="lore-stage__read">
-              <span className="lore-stage__bar"><i style={{ width: `${(readN / book.stages) * 100}%` }} /></span>
+            <span className="lore-selstage__read">
+              <span className="lore-selstage__bar"><i style={{ width: `${(readN / book.stages) * 100}%` }} /></span>
               已讀 {readN}／{book.stages}
             </span>
           )}
         </p>
-        <div className="lore-stage__acts">
+        <div className="lore-selstage__acts">
           {resumeHref ? (
             <>
-              <Link to={resumeHref} className="lore-stage__btn is-primary">
+              <Link to={resumeHref} className="lore-selstage__btn is-primary">
                 ▶ 繼續閱讀{stages && resumeIdx >= 0 && <small>{stageLabel(stages[resumeIdx])}</small>}
               </Link>
-              <Link to={href(book.id)} className="lore-stage__btn">從頭讀</Link>
+              <Link to={href(book.id)} className="lore-selstage__btn">從頭讀</Link>
             </>
           ) : (
-            <Link to={href(book.id)} className="lore-stage__btn is-primary">▶ 開始閱讀</Link>
+            <Link to={href(book.id)} className="lore-selstage__btn is-primary">▶ 開始閱讀</Link>
           )}
         </div>
         {stages && <JumpChips key={book.id} bookId={book.id} stages={stages} read={progress.read} />}
@@ -199,7 +199,7 @@ function ReadDot({ book }: { book: StoryCatalogEntry }) {
   const n = storyProgress.readCount(book.id)
   if (!n) return null
   const done = n >= book.stages
-  return <span className={done ? 'lore-stage__dot is-done' : 'lore-stage__dot'} title={done ? '已讀完' : `已讀 ${Math.min(n, book.stages)}／${book.stages}`} />
+  return <span className={done ? 'lore-selstage__dot is-done' : 'lore-selstage__dot'} title={done ? '已讀完' : `已讀 ${Math.min(n, book.stages)}／${book.stages}`} />
 }
 
 /** 直接跳關：正關與支線（遭遇戰照 042-I 的關卡列收在正關底下，這裡不列）；預設兩行，多的收起來 */
@@ -220,21 +220,21 @@ function JumpChips({ bookId, stages, read }: { bookId: string; stages: Stage[]; 
     return () => ro.disconnect()
   }, [all, entries.length])
   return (
-    <div className="lore-stage__jump">
-      <p className="lore-stage__jump-h">直接跳關</p>
-      <div ref={chipsRef} className={all ? 'lore-stage__chips is-all' : 'lore-stage__chips'}>
+    <div className="lore-selstage__jump">
+      <p className="lore-selstage__jump-h">直接跳關</p>
+      <div ref={chipsRef} className={all ? 'lore-selstage__chips is-all' : 'lore-selstage__chips'}>
         {entries.map(({ i, branch }) => {
           const s = stages[i]
           return (
-            <Link key={s.key} to={stagePath(bookId, stages, i)} className={readSet.has(s.key) ? 'lore-stage__chip is-read' : 'lore-stage__chip'}>
-              {s.code ? <span className="lore-stage__chip-c">{s.code}</span> : branch && <span className="lore-stage__chip-c">支線</span>}
+            <Link key={s.key} to={stagePath(bookId, stages, i)} className={readSet.has(s.key) ? 'lore-selstage__chip is-read' : 'lore-selstage__chip'}>
+              {s.code ? <span className="lore-selstage__chip-c">{s.code}</span> : branch && <span className="lore-selstage__chip-c">支線</span>}
               {s.name}
             </Link>
           )
         })}
       </div>
       {(overflow || all) && (
-        <button type="button" className="lore-stage__more" onClick={() => setAll(!all)} aria-expanded={all}>
+        <button type="button" className="lore-selstage__more" onClick={() => setAll(!all)} aria-expanded={all}>
           {all ? '收起' : `全部 ${entries.length} 關 ▾`}
         </button>
       )}
