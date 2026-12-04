@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2026-11-28
+## [Unreleased] - 2026-12-04
 
 ### ⚠ 重大變更
 
@@ -12,6 +12,7 @@
 
 ### ✨ 新功能
 
+- **lore**: 機師故事館補上艾蔻的四篇軼聞與簡介 (`30e4a7d`)
 - **lore**: 劇情故事館說話者頭像、選章舞台與首頁分頁（PLAN-042-J F／042-K） (`71a7e79`)
 - **lore**: 劇情故事館加上場景條（PLAN-042-J） (`697c655`)
 - **lore**: 劇情故事館改為一次讀一關（PLAN-042-I） (`a2e2f65`)
