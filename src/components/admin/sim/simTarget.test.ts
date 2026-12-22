@@ -59,7 +59,8 @@ test('武裝討伐：指定難度、第二位首領、瞄準部位', () => {
 
   const second = resolveTarget(CATALOG, { mode: 'raid', seasonId: 'raid-11', stageId: 'raid-11-g1', bossId: 'b11b' })
   assert.equal(second.target?.templateId, 835602)
-  assert.equal(second.target?.bossIndex, 1)
+  assert.ok(second.target?.kind === 'raid')
+  assert.equal(second.target.bossIndex, 1)
   assert.ok(second.label.endsWith('・桑尼'))
 })
 
@@ -73,6 +74,15 @@ test('武裝討伐：這一關沒有選到的難度 → 沒有目標，但保留
   assert.equal(r.target, null)
   assert.equal(typeof r.reason, 'string')
   assert.ok(r.label.startsWith('#18 逐火之心'))
+})
+
+test('訓練木樁：沒選＝前排、選了照選的送、瞄準自動不送', () => {
+  const front = resolveTarget([], { mode: 'training', part: 'auto' })
+  assert.deepEqual(front.target, { kind: 'training', battleMapId: 4009, templateId: 400902 })
+  assert.equal(front.label, '實彈訓練木樁（前排 9 具）')
+
+  const centre = resolveTarget([], { mode: 'training', dummyId: 400901, part: 'body' })
+  assert.deepEqual(centre.target, { kind: 'training', battleMapId: 4009, templateId: 400901, part: 'body' })
 })
 
 test('手動：五個必填欄位填齊才送；首領序號選填、瞄準自動不送', () => {

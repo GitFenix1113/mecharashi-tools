@@ -3,12 +3,14 @@ import type { Boss } from '../../../types/boss'
 import { RAID_DIFFICULTY_ORDER, type RaidDifficulty } from '../../../types/enums'
 import type { AimPart } from '../../../lib/sim/contract'
 import { highestRaidDifficulty } from '../../../lib/sim/requestBuilder'
-import { resolveTarget, type RaidCatalogSeason, type TargetSelection } from './simTarget'
+import { TRAINING_DUMMIES, resolveTarget, type RaidCatalogSeason, type TargetSelection } from './simTarget'
 
-// ─── 目標：武裝討伐首領（PLAN-065-C C-2）───────────────────────────────────────
+// ─── 目標：武裝討伐首領／訓練木樁（PLAN-065-C C-2）─────────────────────────────
 //
 // 期 → 關卡組 → 難度 → 首領。資料來源是前台已發布的三個集合；還沒發布的期改用匯入草稿（標「草稿」）。
 // 換算成請求用的遊戲 ID 一律走 buildRaidTarget()（simTarget.ts）；另有「手動」模式，直接填目標的遊戲 ID（除錯用）。
+
+const MODE_LABEL: Record<TargetSelection['mode'], string> = { raid: '武裝討伐', training: '訓練木樁', manual: '手動填遊戲 ID' }
 
 interface Props {
   catalog: readonly RaidCatalogSeason[]
@@ -40,10 +42,10 @@ export function SimTargetPicker({ catalog, value, onChange }: Props) {
   return (
     <div className="space-y-2">
       <div className="flex gap-3 text-[12px]">
-        {(['raid', 'manual'] as const).map((m) => (
+        {(['raid', 'training', 'manual'] as const).map((m) => (
           <label key={m} className="flex items-center gap-1 text-text-secondary">
             <input type="radio" checked={value.mode === m} onChange={() => onChange({ ...value, mode: m })} />
-            {m === 'raid' ? '武裝討伐' : '手動填遊戲 ID'}
+            {MODE_LABEL[m]}
           </label>
         ))}
       </div>
@@ -72,6 +74,10 @@ export function SimTargetPicker({ catalog, value, onChange }: Props) {
             {bosses.map((b, i) => <option key={b.id} value={i === 0 && !value.bossId ? '' : b.id}>{b.name}</option>)}
           </select>
         </div>
+      ) : value.mode === 'training' ? (
+        <select className={SELECT} value={value.dummyId ?? TRAINING_DUMMIES[0].templateId} onChange={(e) => onChange({ ...value, dummyId: Number(e.target.value) })}>
+          {TRAINING_DUMMIES.map((d) => <option key={d.templateId} value={d.templateId}>{d.label}</option>)}
+        </select>
       ) : (
         <div className="flex flex-wrap gap-2">
           {MANUAL_FIELDS.map((f) => (
@@ -101,8 +107,9 @@ export function SimTargetPicker({ catalog, value, onChange }: Props) {
         </select>
         {resolved.target ? (
           <span className="text-text-dim font-mono text-[11px]">
-            {resolved.target.seasonNo}-{resolved.target.stageNo}・難度 {resolved.target.difficulty}・{resolved.target.battleMapId}:{resolved.target.templateId}
-            {resolved.target.bossIndex !== undefined && `・#${resolved.target.bossIndex}`}
+            {resolved.target.kind === 'raid' && `${resolved.target.seasonNo}-${resolved.target.stageNo}・難度 ${resolved.target.difficulty}・`}
+            {resolved.target.battleMapId}:{resolved.target.templateId}
+            {resolved.target.kind === 'raid' && resolved.target.bossIndex !== undefined && `・#${resolved.target.bossIndex}`}
           </span>
         ) : (
           resolved.reason && <span className="text-accent-yellow text-[11px]">{resolved.reason}</span>

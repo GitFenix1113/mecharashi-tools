@@ -285,7 +285,8 @@ export default function AdminSimVerifyPage() {
       response: run.response,
       measures: s.measures,
     })
-    const label = run.request.targets[0]?.kind === 'raid' ? `${run.request.targets[0].seasonNo}-${run.request.targets[0].stageNo}_${pilot}` : pilot
+    const t0 = run.request.targets[0]
+    const label = t0?.kind === 'raid' ? `${t0.seasonNo}-${t0.stageNo}_${pilot}` : t0?.kind === 'training' ? `木樁_${pilot}` : pilot
     const blob = new Blob([JSON.stringify(file, null, 2) + '\n'], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
