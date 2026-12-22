@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2026-12-04
+## [Unreleased] - 2026-12-22
 
 ### ⚠ 重大變更
 
@@ -12,6 +12,7 @@
 
 ### ✨ 新功能
 
+- **admin**: 傷害模擬驗證台可選「實彈訓練」木樁當目標（PLAN-065-C C-2） (`8696cf1`)
 - **lore**: 機師故事館補上艾蔻的四篇軼聞與簡介 (`30e4a7d`)
 - **lore**: 劇情故事館說話者頭像、選章舞台與首頁分頁（PLAN-042-J F／042-K） (`71a7e79`)
 - **lore**: 劇情故事館加上場景條（PLAN-042-J） (`697c655`)
