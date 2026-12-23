@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import type { ProfileRole, UserProfile } from '../../../types'
 import { getAllUsers, updateUserRole } from '../../../lib/userApi'
 import { ASSIGNABLE_ROLES, ROLE_LABEL } from '../../../utils/userRole'
+import { filterUsers } from '../../../utils/userSearch'
 
 // 角色徽章配色。故事館協作編輯沿用編輯台的 cyan（後台首頁那張「機師故事館」卡片同色）。
 const ROLE_BADGE: Record<ProfileRole, string> = {
@@ -17,6 +18,9 @@ export default function UserAdmin({ currentUid }: { currentUid: string }) {
   const [usersLoading, setUsersLoading] = useState(true)
   const [error, setError]           = useState<string | null>(null)
   const [updatingUid, setUpdatingUid] = useState<string | null>(null)
+  const [query, setQuery]           = useState('')
+  const shown = useMemo(() => filterUsers(users, query), [users, query])
+  const searching = query.trim() !== ''
 
   useEffect(() => {
     getAllUsers()
@@ -51,11 +55,22 @@ export default function UserAdmin({ currentUid }: { currentUid: string }) {
 
   return (
     <div>
-      <p className="text-text-dim text-xs mb-4">
-        顯示 {users.length} 位用戶{hasMore && '（已達上限 200 筆，實際用戶數更多）'}
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="用 Email 或名稱找人，打一部分就可以"
+        aria-label="搜尋用戶"
+        autoComplete="off"
+        spellCheck={false}
+        className="w-full sm:max-w-md mb-2 px-3 py-2 rounded-lg border border-border bg-bg-dark text-sm text-text-primary placeholder:text-text-dim focus:outline-none focus:border-accent-orange transition-colors"
+      />
+      <p className="text-text-dim text-xs mb-4" aria-live="polite">
+        {searching ? `符合 ${shown.length}／${users.length} 位用戶` : `顯示 ${users.length} 位用戶`}
+        {hasMore && '（已達上限 200 筆，實際用戶數更多）'}
       </p>
       <div className="space-y-2 max-h-[600px] overflow-y-auto pr-1">
-        {users.map((u) => (
+        {shown.map((u) => (
           <div
             key={u.uid}
             className="bg-bg-dark border border-border rounded-lg px-4 py-3 flex items-center gap-3"
@@ -99,8 +114,12 @@ export default function UserAdmin({ currentUid }: { currentUid: string }) {
             </div>
           </div>
         ))}
-        {users.length === 0 && (
-          <p className="text-text-dim text-sm text-center py-8">找不到用戶資料</p>
+        {shown.length === 0 && (
+          <p className="text-text-dim text-sm text-center py-8">
+            {!searching
+              ? '找不到用戶資料'
+              : `沒有符合「${query.trim()}」的用戶${hasMore ? '。只找得到已載入的 200 位，對方可能不在這份名單裡' : ''}`}
+          </p>
         )}
       </div>
     </div>
