@@ -42,7 +42,7 @@ export function CascadeToast({ notice, raisedBottom, onUndo, onDismiss }: Props)
   useEffect(() => { dismissRef.current = onDismiss }, [onDismiss])
 
   useEffect(() => {
-    if (!notice) return
+    if (!notice || notice.sticky) return
     const timer = setTimeout(() => dismissRef.current(), AUTO_DISMISS_MS)
     return () => clearTimeout(timer)
     // seq 是每次級聯遞增的序號 —— 用它當依賴，同樣內容的第二次級聯也會重新計時

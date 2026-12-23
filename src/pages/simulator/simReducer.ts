@@ -179,9 +179,18 @@ export interface CascadeNotice {
    *
    * ⚠ 清空類動作（`clearSet` / `clearAll`）**提供**復原（見 `commitClear`）：
    *   兩顆按鈕相鄰、都不會二次確認，沒有復原的話按錯就只能憑記憶重配一次。
-   *   `loadDraft` 仍然不提供 —— 貼碼與書架都還在原地，再來一次即可。
+   *   `loadDraft` 在手上已經有東西時也提供（PLAN-052-H A-5）：載入的那一套隨時能再載一次，
+   *   **被它蓋掉的那一套不行** —— 那可能是配到一半、哪裡都沒存的草稿。
    */
   undoable: boolean
+  /**
+   * 不要自動收起（PLAN-052-H A-5）。
+   *
+   * 只有 `loadDraft` 用：分享連結是整頁載入完才套用的，七秒倒數多半在使用者
+   * 還沒看清楚畫面時就走完，而這則提示上的 [復原] 是舊草稿唯一的回頭路。
+   * 下一個動作會把它換掉，不會一直賴著。
+   */
+  sticky?: boolean
 }
 
 export interface SimState {
@@ -952,7 +961,21 @@ export function simReduce(state: SimState, action: LoadoutAction, world: Loadout
 
     case 'loadDraft': {
       const { draft, removed } = reconcile(action.draft, world)
-      return commit(state, state.draft, draft, removed, '載入配裝', [], [], false)
+      const before = state.draft
+      // 手上是空的（剛進頁面還原草稿）或載入的就是同一套 ⇒ 沒有東西被蓋掉，不必打擾
+      if (isEmptyDraft(before) || JSON.stringify(before) === JSON.stringify(draft)) {
+        return commit(state, before, draft, removed, '載入配裝', [], [], false)
+      }
+      const seq = state.seq + 1
+      return {
+        draft,
+        undo: before,
+        notice: {
+          seq, title: '已載入配裝', removed, flash: [], undoable: true, sticky: true,
+          notes: ['按「復原」可以換回你原本那一套；開始修改後就不能復原了。'],
+        },
+        seq,
+      }
     }
 
     case 'selectPilot': {

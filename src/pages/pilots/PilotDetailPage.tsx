@@ -39,6 +39,8 @@ import { MechTypeIcon } from '../../components/icons/MechTypeIcon'
 import { usePageTitle } from '../../contexts/PageTitleContext'
 import { usePatchVersions } from '../../hooks/usePatchVersions'
 import GachaBanner from '../../components/gacha/GachaBanner'
+import { SiteLoadouts } from '../../components/loadout/SiteLoadouts'
+import { useSimulatorEntryVisible } from '../../hooks/useSimulatorEntry'
 
 // ─── 神經驅動「全區算力選擇器」（PLAN-021 · 1-6）─────────────────────────────
 //
@@ -836,6 +838,7 @@ export default function PilotDetailPage() {
   const [exclusiveWeaponIdx, setExclusiveWeaponIdx] = useState(0)
   const exclusiveWeapon = exclusiveWeapons[exclusiveWeaponIdx] ?? null
   const isMobile = useIsMobile()
+  const simulatorVisible = useSimulatorEntryVisible()
 
   // ── 分頁狀態（PLAN-041 D-1）────────────────────────────────────────────────
   // 唯一來源是 URL 的 ?tab=，**不是 useState**。三個理由：
@@ -1151,6 +1154,15 @@ export default function PilotDetailPage() {
             ⚠ 不讀 pilotLore（PLAN-042-E 決策二）：池名取版本活動名；沒插畫也沒紀錄的機師整塊不出現 */}
         <GachaBanner kind="pilot" subject={pilot} versions={patchVersions} statusReady={!patchVersionsLoading} className="lg:col-span-3 max-lg:order-1" />
       </div>
+
+      {/* 站長的配裝（PLAN-052-H A-3）。沒有配裝的機師整塊不出現；模擬器入口收起時一起收 */}
+      {simulatorVisible && (
+        <SiteLoadouts
+          pilotId={pilot.id}
+          title={<h2 className="text-[16px] font-bold text-text-primary">站長的配裝</h2>}
+          className="mb-4"
+        />
+      )}
 
       {/* Skills / Talents / Neural Drive Tabs */}
       <div className="bg-bg-card border border-border rounded-xl overflow-hidden">

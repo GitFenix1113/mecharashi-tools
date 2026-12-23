@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import type { Backpack, Mech, Pilot, PilotSkillDoc, Weapon } from '../../types'
 import type { LoadoutDraft } from '../../types/loadout'
 import type { ModuleSlotRef, SlotKey, WeaponSlotRef } from '../../types/slots'
@@ -53,13 +53,14 @@ import { mechPortraitPath, pilotPortraitPath } from '../../utils/assets'
 import { licenseAllows } from '../../utils/normalizeArmorType'
 import type { PickerFilterGroup } from '../../components/loadout/PickerShell'
 import { CascadeToast } from '../../components/loadout/CascadeToast'
+import { SiteLoadouts } from '../../components/loadout/SiteLoadouts'
 import { PasteCodeDialog } from '../../components/loadout/PasteCodeDialog'
 import { ShelfDialog } from '../../components/loadout/ShelfDialog'
 import { readShelf, SHELF_LIMIT } from '../../lib/localBuilds'
 import { buildShareIndex } from '../../utils/loadoutCode/shareId'
 import { shareIdAliases, shareIdRegisteredIds } from '../../utils/loadoutCode/shareIdRegistry'
 import { encodeLoadout, decodeLoadout, type ShareIndexes } from '../../utils/loadoutCode/codec'
-import { readShareCode, buildShareUrl, staleCacheKeys } from '../../utils/loadoutCode/shareLink'
+import { readShareCode, buildShareUrl, staleCacheKeys, SHARE_PARAM } from '../../utils/loadoutCode/shareLink'
 import { useGameData } from '../../contexts/GameDataContext'
 import { buildSkillMap } from '../../utils/pilotSkills'
 import { PilotTalentStrip } from '../../components/loadout/PilotTalentStrip'
@@ -194,8 +195,10 @@ export default function LoadoutPage() {
     //   那條連同 `legacyBuildToDraft()` 已於 052-E B-6 刪除 —— 集合實測 0 筆，沒有東西要遷。
     //   雲端書架改走 `buildsApi`，送進來的一律是分享代碼，與這裡的 `code` 同一條路徑。）
     const shared = readShareCode(window.location.search)
-    if (shared) return { code: shared }
-    const cached = readDraftCache()
+    // ⚠ 兩個都有時**兩個都帶著**（PLAN-052-H A-5）：先還原草稿、再套用連結，
+    //   被蓋掉的那一套才會進 undo、才有 [復原] 可按。原本草稿在這裡就丟了，而且隨即被覆寫。
+    const cached = readDraftCache() ?? undefined
+    if (shared) return { code: shared, draft: cached }
     return cached ? { draft: cached } : null
   })
 
@@ -325,16 +328,26 @@ export default function LoadoutPage() {
   // 還原：資料齊了就在 render 期間併進 state（React 官方的「render 期間調整 state」模式 ——
   // 同一次 render 內立即重跑，不會多畫一幀，也不必用 effect 製造串聯渲染）。
   if (pending && !loading) {
-    let draft = pending.draft
+    // 先草稿、後連結：連結解不開時留在自己的草稿上（連同一則說明），而不是一片空白
+    const incoming = pending.draft ? [pending.draft] : []
     if (pending.code) {
       const res = decodeShared(pending.code, shareIndexes)
-      draft = res.draft
-      if (res.notice) setShareNotice(res.notice)
+      if (res.draft) incoming.push(res.draft)
+      setShareNotice(res.notice ?? null)
     }
     setPending(null)
-    if (draft) setState((s) => simReduce(s, { type: 'loadDraft', draft }, world))
+    setState((s) => incoming.reduce((acc, draft) => simReduce(acc, { type: 'loadDraft', draft }, world), s))
   }
   const restored = pending === null
+
+  // 套用完就把分享碼從網址拿掉（PLAN-052-H A-5）：留著的話，改過之後一重新整理
+  // 又會被網址上那一套蓋回去。
+  // ⚠ 有東西解不開時**留著** —— 那則說明請使用者重新整理再試一次，拿掉就沒得試了。
+  const [searchParams, setSearchParams] = useSearchParams()
+  useEffect(() => {
+    if (!restored || shareNotice || !searchParams.has(SHARE_PARAM)) return
+    setSearchParams((p) => { p.delete(SHARE_PARAM); return p }, { replace: true, preventScrollReset: true })
+  }, [restored, shareNotice, searchParams, setSearchParams])
 
   // 草稿暫存是**外部系統**（localStorage），所以這一支是 effect 的正當用途。
   // 還原完成前不寫：否則會用初始空草稿蓋掉使用者上次留下的那一份。
@@ -419,6 +432,9 @@ export default function LoadoutPage() {
       : picker ?? (!state.draft.pilotId ? { kind: 'pilot' } : !state.draft.mechId ? { kind: 'mech' } : null)),
     [picker, pasteOpen, shelfOpen, openSkillIndex, state.draft.pilotId, state.draft.mechId],
   )
+
+  /** 就地套用一套現成配裝。先放進 `pending`，資料齊了才還原 —— 與開啟分享連結同一條路 */
+  const applyCode = (code: string) => { setPicker(null); setPending({ code }) }
 
   // 複製的成功回饋是按鈕文字換成「已複製連結」，兩秒後換回來 ——
   // 不換回來的話，下一次按下去就沒有任何回饋了
@@ -1214,9 +1230,24 @@ export default function LoadoutPage() {
                 onApplyChassis={(sourceMechId) => send({ type: 'applyChassisOf', sourceMechId })}
               />
             ) : (
-              <p className="text-[12px] text-text-dim leading-relaxed">
-                選好機師與機甲之後，這裡會列出它全部的裝備槽位與模組接口。
-              </p>
+              <>
+                <p className="text-[12px] text-text-dim leading-relaxed">
+                  選好機師與機甲之後，這裡會列出它全部的裝備槽位與模組接口。
+                </p>
+                {/* 走 `pending` 而不是直接 `loadDraft`：這個階段還沒載入武器與模組，
+                    reconcile 會把整套掃掉。`pending` 會先切到 equip 階段、資料齊了才套用，
+                    與開啟分享連結是同一條路。 */}
+                {/* 手機不放這裡：還沒選機甲時，機甲選單會自動蓋住整頁（關掉也會再打開），
+                    放在頁面上永遠看不到 ⇒ 改放在選單最上方 */}
+                {ctx.pilot && !isMobile && (
+                  <SiteLoadouts
+                    pilotId={ctx.pilot.id}
+                    title={<h3 className="text-[14px] font-bold text-text-primary">從現成配裝開始</h3>}
+                    onApply={applyCode}
+                    className="mt-4"
+                  />
+                )}
+              </>
             )}
             {/* ⏸ 「選擇背包」按鈕已移除（PLAN-052-G C-8，使用者裁決 2026-08-27）：
                    它與槽位圖上的**背部**那一格是同一件事。背包在任何狀態下都是
@@ -1505,6 +1536,14 @@ export default function LoadoutPage() {
         <PickerShell
           open title="選擇機甲" variant="mechCard" filters={MECH_FILTERS} selectedId={ctx.mech?.id}
           entries={mechEntries} toRow={mechRow} budgetLine={budgetLine} loading={loading} useSheet
+          lead={ctx.pilot && !ctx.mech && (
+            <SiteLoadouts
+              pilotId={ctx.pilot.id}
+              title={<span className="text-[14px] font-bold">從現成配裝開始</span>}
+              onApply={applyCode}
+              collapsible
+            />
+          )}
           onPick={(m) => { send({ type: 'selectMech', mechId: m.id }); setPicker(null) }}
           onResolve={resolve} onClose={closePicker}
         />

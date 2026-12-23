@@ -21,6 +21,7 @@ import {
   IDLE_MS,
 } from './session'
 import { entityHits, isTracked, toPageKey } from './routeKeys'
+import type { ActionKey } from './actions'
 
 const COLLECT_PATH = '/api/collect'
 const OPTOUT_KEY = 'analytics_optout'
@@ -198,6 +199,43 @@ export function setRole(role: string | null): void {
 }
 
 /**
+ * 推進造訪狀態：該換 session 就先結上一筆帳，並把本次造訪／訪客計入 buffer。
+ * 頁面瀏覽與動作共用這一段 —— 各寫一份的話，閒置後的第一個動作會不會開新造訪就會不一致。
+ */
+function openHit() {
+  const { state, isNewSession, isNewVisitorToday } = nextState(readState(), Date.now())
+
+  // 換 session 前先把上一個 session 的帳結掉，避免兩個 session 的資料混進同一包
+  // （尤其是跨日的情形 —— 混在一起會被寫進錯誤那一天的文件）。
+  if (isNewSession) flush()
+
+  if (isNewSession) buffer.sessions += 1
+  if (isNewVisitorToday) buffer.visitors += 1
+  return state
+}
+
+/** 在 byRoute 記一筆。upv＝同一次造訪內只算一次。 */
+function countKey(state: ReturnType<typeof openHit>, key: string): void {
+  const slot = (buffer.routes[key] ??= { pv: 0, upv: 0 })
+  slot.pv += 1 // 原始次數：來回點擊就是會漲，這是刻意保留的第二軌
+  if (markReported(state, key)) slot.upv += 1 // ← 站長要的去重就落在這一行
+}
+
+/**
+ * 記錄一次**動作**（按了某顆按鈕，PLAN-052-H A-6）。
+ *
+ * 借用 byRoute 的位置送出：Worker 只驗鍵名格式、不驗名單，所以不必重新部署。
+ * ⚠ 代價是 Worker 會把它一起加進當日的總瀏覽數 —— 讀取端由 `splitActions()` 扣回來，
+ *   新增的報表一律走 `getDailyRange()`，不要自己讀 analyticsDaily。
+ */
+export function trackAction(key: ActionKey): void {
+  if (!isEnabled()) return
+  const state = openHit()
+  countKey(state, key)
+  writeState(state)
+}
+
+/**
  * 記錄一次頁面瀏覽。
  *
  * @param pattern 命中的**路由樣板**（如 `/pilots/:id`），不是實際網址
@@ -207,21 +245,8 @@ export function trackPageView(pattern: string, params: Record<string, string | u
   if (!isEnabled()) return
   if (!isTracked(pattern)) return
 
-  const now = Date.now()
-  const { state, isNewSession, isNewVisitorToday } = nextState(readState(), now)
-
-  // 換 session 前先把上一個 session 的帳結掉，避免兩個 session 的資料混進同一包
-  // （尤其是跨日的情形 —— 混在一起會被寫進錯誤那一天的文件）。
-  if (isNewSession) flush()
-
-  if (isNewSession) buffer.sessions += 1
-  if (isNewVisitorToday) buffer.visitors += 1
-
-  const key = toPageKey(pattern)
-  const slot = (buffer.routes[key] ??= { pv: 0, upv: 0 })
-  slot.pv += 1 // 原始次數：來回點擊就是會漲，這是刻意保留的第二軌
-  const isFirstThisSession = markReported(state, key)
-  if (isFirstThisSession) slot.upv += 1 // ← 站長要的去重就落在這一行
+  const state = openHit()
+  countKey(state, toPageKey(pattern))
 
   // entity 熱度：同一 session 內同一個實體只算一次，與 UPV 同一套去重語意。
   // 一次瀏覽可能記進多個類別（故事館章節＝lorePilots＋loreParts）；去重 key 帶著類別，

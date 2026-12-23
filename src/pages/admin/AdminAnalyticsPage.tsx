@@ -7,9 +7,11 @@ import {
   sumField,
   sumMap,
   sumRoutes,
+  sumActions,
   toRanking,
 } from '../../lib/firestoreApi'
 import { ROUTE_LABELS } from '../../lib/analytics/routeKeys'
+import { ACTION_LABELS } from '../../lib/analytics/actions'
 import { LORE_PAGE_KEYS, LORE_SPLIT_MONTH } from '../../lib/analytics/loreStats'
 import { shiftMonth } from '../../lib/analytics/session'
 import {
@@ -173,6 +175,17 @@ export default function AdminAnalyticsPage() {
       }))
   }, [cleanDays])
 
+  // 動作：長條用**總次數**（同一個人連套三套就是三次），灰字是「幾次造訪按過」
+  const actionItems: BarItem[] = useMemo(() => {
+    const merged = sumActions(cleanDays)
+    return Object.entries(ACTION_LABELS).map(([key, label]) => ({
+      key,
+      label,
+      value: merged[key]?.pv ?? 0,
+      sub: merged[key]?.upv ? `／${merged[key].upv} 次造訪` : undefined,
+    }))
+  }, [cleanDays])
+
   const mapToItems = useCallback(
     (map: Record<string, number>, labels: Record<string, string>, limit = 12): BarItem[] =>
       toRanking(map, limit).map(({ key, value }) => ({
@@ -296,6 +309,13 @@ export default function AdminAnalyticsPage() {
             hint="數字為有效瀏覽；後方灰字是含來回點擊的原始次數。兩者差距越大，代表該頁被反覆折返查看——通常是「資訊沒一次給足」的訊號。故事館各頁的原始次數意思不同，改在下方「故事館」區塊顯示。"
           >
             <BarList items={routeItems} accent="cyan" empty="這段期間沒有任何頁面被瀏覽" />
+          </Section>
+
+          <Section
+            title="動作"
+            hint="按鈕被按了幾次，不計入上面的瀏覽數。灰字是有幾次造訪按過。"
+          >
+            <BarList items={actionItems} accent="cyan" empty="這段期間沒有人按過" />
           </Section>
 
           <Section

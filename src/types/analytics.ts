@@ -21,6 +21,8 @@ export interface AnalyticsDaily {
   sessions?: number
   visitors?: number
   byRoute?: Record<string, RouteStat>
+  /** 動作（按了哪顆按鈕）。**資料庫裡沒有這一欄** —— 讀取時由 splitActions() 從 byRoute 拆出來（PLAN-052-H A-6） */
+  actions?: Record<string, RouteStat>
   byLang?: Record<string, number>
   byCountry?: Record<string, number>
   byAuth?: Record<string, number>

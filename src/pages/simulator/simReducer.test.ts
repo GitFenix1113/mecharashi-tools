@@ -485,7 +485,25 @@ test('loadDraft（舊存檔／分享碼）一樣要過 reconcile，不合法的�
     },
   }, WORLD)
   assert.equal(s.draft.mechId, undefined)          // 輕型執照駕駛不了重型機甲
-  assert.equal(s.notice!.undoable, false)          // 載入不提供復原
+  assert.equal(s.notice!.undoable, false)          // 手上本來是空的，沒有東西可以復原
+})
+
+test('loadDraft 蓋掉配到一半的草稿時可以復原，而且提示不會自己消失（PLAN-052-H A-5）', () => {
+  const mine = simReduce(INITIAL_SIM_STATE, { type: 'selectPilot', pilotId: 輕型機師.id }, WORLD)
+  const incoming = { pilotId: 海莉絲.id, mechId: 彌造者.id, activeSetKey: 先鋒形態.id, sets: {} }
+  const loaded = simReduce(mine, { type: 'loadDraft', draft: incoming }, WORLD)
+  assert.equal(loaded.draft.pilotId, 海莉絲.id)
+  assert.equal(loaded.notice?.undoable, true, '沒有 [復原] ⇒ 沒存過的草稿就此消失')
+  assert.equal(loaded.notice?.sticky, true)
+  assert.deepEqual(simReduce(loaded, { type: 'undo' }, WORLD).draft, mine.draft)
+})
+
+test('loadDraft 載入同一套時不跳提示（重新整理、再點一次同一個連結）', () => {
+  const once = simReduce(INITIAL_SIM_STATE, {
+    type: 'loadDraft', draft: { pilotId: 海莉絲.id, mechId: 彌造者.id, activeSetKey: 先鋒形態.id, sets: {} },
+  }, WORLD)
+  const twice = simReduce(once, { type: 'loadDraft', draft: once.draft }, WORLD)
+  assert.equal(twice.notice, null)
 })
 
 // ─── 算力配置 ndLevels（PLAN-052-I D-2）──────────────────────────────────────

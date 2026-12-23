@@ -1,6 +1,7 @@
 import { collection, doc, getDoc, getDocs, orderBy, query, where } from 'firebase/firestore'
 import { db } from '../firebase'
 import { dayKey } from '../analytics/session'
+import { splitActions } from '../analytics/actions'
 import type { AnalyticsDaily, AnalyticsEntityMonth } from '../../types/analytics'
 
 // ── 使用統計讀取（PLAN-046 Phase B-1）────────────────────────────────────────
@@ -60,7 +61,7 @@ export async function getDailyRange(days: number): Promise<AnalyticsDaily[]> {
       query(collection(db, DAILY_COLL), where('date', '>=', start), orderBy('date')),
     )
     const byDate = new Map<string, AnalyticsDaily>()
-    for (const d of snap.docs) byDate.set(d.id, { ...(d.data() as AnalyticsDaily), date: d.id })
+    for (const d of snap.docs) byDate.set(d.id, splitActions({ ...(d.data() as AnalyticsDaily), date: d.id }))
     return keys.map((k) => byDate.get(k) ?? { date: k })
   })
 }
@@ -100,6 +101,11 @@ export function sumRoutes(days: AnalyticsDaily[]): Record<string, { pv: number; 
     }
   }
   return out
+}
+
+/** 把多天的動作次數加總成 `{ key: { pv, upv } }`（PLAN-052-H A-6）。 */
+export function sumActions(days: AnalyticsDaily[]): Record<string, { pv: number; upv: number }> {
+  return sumRoutes(days.map((d) => ({ date: d.date, byRoute: d.actions })))
 }
 
 /** 把多天的某個純量欄位加總。 */

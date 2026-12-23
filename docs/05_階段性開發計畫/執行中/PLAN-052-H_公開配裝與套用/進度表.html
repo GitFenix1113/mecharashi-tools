@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN-052-H 公開配裝與套用他人配裝 — 進度表 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../../_shared/style.css">
+<style>
+/* ── Status Badges ── */
+.status {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.status.done     { background: rgba(34,197,94,0.15);  color: var(--accent-green);  border: 1px solid rgba(34,197,94,0.3); }
+.status.doing    { background: rgba(34,211,238,0.15);  color: var(--accent-cyan);   border: 1px solid rgba(34,211,238,0.3); }
+.status.pending  { background: rgba(107,114,128,0.15);color: var(--text-dim);      border: 1px solid rgba(107,114,128,0.3); }
+.status.blocked  { background: rgba(239,68,68,0.15);  color: var(--accent-red);    border: 1px solid rgba(239,68,68,0.3); }
+
+/* ── Task List ── */
+.task-group {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.task-group-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+.task-group-title {
+  font-weight: 700;
+  font-size: 15px;
+  flex: 1;
+}
+.task-group-meta {
+  font-size: 12px;
+  color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.task-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: start;
+  gap: 16px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.task-row:last-child { border-bottom: none; }
+.task-row:hover { background: rgba(255,255,255,0.02); }
+
+.task-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.task-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.task-file {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent-green);
+  margin-top: 5px;
+}
+.task-assignee {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  text-align: right;
+  padding-top: 2px;
+}
+
+/* ── Progress Bar ── */
+.progress-wrap { margin: 20px 0 32px; }
+.progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.progress-bar-bg {
+  height: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan));
+  transition: width 0.4s ease;
+}
+
+/* ── Summary Cards ── */
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.summary-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+.summary-num  { font-size: 28px; font-weight: 900; font-family: 'Orbitron', sans-serif; }
+.summary-lbl  { font-size: 11px; color: var(--text-dim); margin-top: 4px; letter-spacing: 1px; }
+
+/* ── Impact Badge ── */
+.impact-note {
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 16px 0 28px;
+}
+.impact-note strong { color: var(--accent-green); }
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../../index.html">📋 文件首頁</a>
+    <span>›</span>
+    <a href="../../index.html">階段性開發計畫</a>
+    <span>›</span>
+    <a href="../index.html">執行中</a>
+    <span>›</span>
+    <span class="current">PLAN-052-H 進度表</span>
+  </div>
+</nav>
+
+<header class="hero" style="background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(236,72,153,0.12) 0%, transparent 60%), var(--bg-dark);">
+  <div class="hero-badge pink">◆ PLAN-052-H</div>
+  <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-pink) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+    進度表<span style="-webkit-text-fill-color:var(--text-secondary);">公開配裝與套用他人配裝</span>
+  </h1>
+  <p class="hero-sub">各工作項目狀態追蹤 · 建立於 2026-12-24</p>
+</header>
+
+<main class="container">
+
+<!-- 總進度 -->
+<section class="section">
+  <div class="section-label pink">Progress</div>
+  <div class="section-title">總進度</div>
+
+  <div class="summary-row">
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--accent-green)">6</div>
+      <div class="summary-lbl">已完成</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--accent-cyan)">1</div>
+      <div class="summary-lbl">進行中</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--text-dim)">22</div>
+      <div class="summary-lbl">待開始</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--text-primary)">6</div>
+      <div class="summary-lbl">站長任務</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>整體完成度</span>
+      <span style="color:var(--accent-pink);">6 / 29</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" style="width: 21%"></div>
+    </div>
+  </div>
+
+  <div class="impact-note">
+    <strong>目標效果：</strong>
+    不想從零開始的人，也能在一分鐘內得到一套可以修改的配裝；願意分享的人能完全掌握自己公開了什麼。
+  </div>
+</section>
+
+<!-- Phase A -->
+<section class="section">
+  <div class="section-label pink">Phase A</div>
+  <div class="section-title">站長配裝（不需後端）</div>
+  <div class="section-desc">讓訪客在機師頁看到現成配裝，按一下套用到模擬器，並量出有沒有人用。</div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-1 &nbsp; 產生站長配裝資料檔</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">以站長本機的轉換工具產生，每筆只有機師、機甲、武器、背包的文件編號與分享碼，不含方案名稱、備註或任何帳號資訊。只收能重現的，其餘 17 套不放。<br>測試逐筆解碼，確認沒有查不到的裝備、沒有重複，也沒有名稱與備註段。<br><b>2026-12-24：</b>195 套裡 17 套無法重現、3 套重複，實收 <b>175 套／74 位機師</b>。科研「改」技能站上沒有資料，改以名稱列在卡片上，不拿原版代替。剔除清單只存雜湊，不公開被剔除的配裝。</div>
+        <div class="task-file">src/data/siteLoadouts.json、src/lib/siteLoadouts.ts</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-2 &nbsp; 看過清單，剔除不想放的</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">開發者先出一份清單，列出每位機師的配裝。剔除的項目記在資料檔的排除清單，之後重新產生也不會跑回來。<b>看過之前不上線。</b><br><b>2026-12-24：</b>站長決定全部放上站，沒有剔除。</div>
+      </div>
+      <div class="task-assignee">站長</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-3 &nbsp; 機師頁加上「站長的配裝」</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">先出畫面給站長看，再決定放在分頁上方或下方。資料檔用動態載入，不增加首頁負擔；沒有配裝的機師整塊不出現。標明「以滿級計算」與更新日期。<br><b>2026-12-24：</b>站長看過比較圖，決定放在<b>分頁上方</b>（卡池橫條之下）。手機改成橫向滑動，三套只佔一列的高度。</div>
+        <div class="task-file">src/components/loadout/SiteLoadouts.tsx、src/pages/pilots/PilotDetailPage.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-4 &nbsp; 模擬器可以從現成配裝開始</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">選好機師、還沒選機甲時，除了從零開始，多一個「從現成配裝開始」。沿用既有的分享碼還原路徑，不另寫一套。<br><b>2026-12-24：</b>電腦放在槽位圖的位置；手機放在機甲選單最上方（還沒選機甲時選單會自動蓋住整頁，放頁面上看不到）。</div>
+        <div class="task-file">src/pages/simulator/LoadoutPage.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-5 &nbsp; 套用時不蓋掉配到一半的草稿</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">套用前先留下原草稿，套用後用既有的 toast 提供「復原」。分享連結與書架載入走同一條路徑，一起受惠。<br><b>同時修正正式站現有的問題</b>（2026-12-24 實測）：網址上的分享碼套用後沒有清除，用戶改過配裝再重新整理，會被還原成連結裡的原樣。套用後要把分享碼從網址移除。<br><b>2026-12-24：</b>完成。「已載入配裝」的提示不會自動消失，開始修改後才收起。連結裡有查不到的裝備時，分享碼會留在網址上，方便重新整理再試。</div>
+        <div class="task-file">src/pages/simulator/LoadoutPage.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-6 &nbsp; 記錄「套用」次數</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">現有統計只記頁面瀏覽。新增動作鍵（例如 <code>act_loadout_apply</code>），Worker 只驗格式所以不必重新部署。<br>⚠ 後台總瀏覽數是把所有鍵加總，動作鍵要排除在外，否則瀏覽數會虛增。<br><b>2026-12-24：</b>分成 <code>act_loadout_apply_pilot</code> 與 <code>act_loadout_apply_sim</code>，在 <code>getDailyRange()</code> 統一扣除；流量儀表板多一塊「動作」。</div>
+        <div class="task-file">src/lib/analytics/actions.ts、track.ts、src/lib/api/analytics.ts</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-7 &nbsp; 驗收與文件同步</div>
+      <span class="status doing">進行中</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">電腦與手機各走一次「機師頁 → 套用 → 修改 → 復原」。更新頁面規劃文件與網站更新履歷。<br><b>2026-12-24：</b>本機的電腦與手機尺寸已走完，頁面規劃文件已更新；更新履歷在提交時補，真機與正式站待上線後確認。</div>
+        <div class="task-file">docs/03_頁面規劃/02_機師、07_配裝模擬器</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status doing">進行中</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-8 &nbsp; 看 28 天的數字，決定要不要繼續</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">建議門檻：<b>28 天內套用滿 50 次就繼續做 Phase B 與 C</b>。模擬器目前一個月約 257 次瀏覽，50 次相當於兩成。沒達到就先檢討入口位置，不急著做帳號功能。門檻可在上線前調整，上線後不再改。<br><b>2026-12-24 上線，2027-01-21 滿 28 天</b>，看後台流量儀表板的「動作」。</div>
+      </div>
+      <div class="task-assignee">站長</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+</section>
+
+<!-- Phase B -->
+<section class="section">
+  <div class="section-label pink">Phase B</div>
+  <div class="section-title">網頁匯入（不需後端）</div>
+  <div class="section-desc">讓配裝很多的人一次帶入現況，不必逐套重現。先只支援台版電腦版。</div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-1 &nbsp; 補驗證瀏覽器與不同帳號</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">站長親手用 Chrome、Edge、Firefox 各選一次資料夾，並向一兩位玩家借檔案樣本。目前只用一個帳號、以自動化測試驗證過。</div>
+      </div>
+      <div class="task-assignee">站長</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-2 &nbsp; 解析與編號對照模組</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">純前端、用到才載入。解析後用 <code>gameRef</code> 對照成站上的裝備，再走 <code>reconcile()</code>。解不開的檔案與對不到的裝備都要列出來，不能默默略過。只放解析配裝需要的最少欄位。</div>
+        <div class="task-file">src/lib/loadoutImport/</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-3 &nbsp; 匯入畫面</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">選資料夾 → 選帳號 → 預覽清單 → 勾選存入。選取前先說明檔案不會上傳，因為瀏覽器會跳出「上傳」字樣。同一台電腦有多個帳號時，只打開用戶選的那個。</div>
+        <div class="task-file">src/pages/simulator/、src/components/loadout/</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-4 &nbsp; 匯入庫：和書架分開存</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">書架上限 10 套，匯入的配裝另開一區。195 套的分享碼合計約 21 KB，存在本機沒有問題。重新匯入只更新匯入庫，不動用戶自己改過的方案。</div>
+        <div class="task-file">src/lib/localBuilds.ts 旁新檔</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-5 &nbsp; 複製一份再改，並排看差異</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">比較兩套的部位、武器、模組、重量與技能效果。範例：現況對自己的調整、現況對別人的配裝。</div>
+        <div class="task-file">src/components/loadout/</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-6 &nbsp; 驗收與說明</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">說明頁寫清楚怎麼找到資料夾、只有出戰過的機師才有資料、哪些內容不會匯入。</div>
+        <div class="task-file">docs/03_頁面規劃/07_配裝模擬器</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+</section>
+
+<!-- Phase C -->
+<section class="section">
+  <div class="section-label pink">Phase C</div>
+  <div class="section-title">公開設定</div>
+  <div class="section-desc">用戶在個人中心決定公開哪些配裝，機師頁列出玩家公開的配裝。開工前 PLAN-053 的 A-2、A-3、A-4 必須先完成。</div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-1 &nbsp; 隱私說明頁</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">站上目前沒有。寫清楚收集什麼、公開什麼、怎麼收回與刪除。新增頂層路由要同步 Cloudflare 的白名單。</div>
+        <div class="task-file">src/pages/、src/App.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-2 &nbsp; 資料模型與安全規則</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">新增 <code>imported</code>、<code>share</code>、<code>publicLoadouts</code> 三份文件的規則：驗欄位、總長度、字元集、名稱長度、伺服器時間與寫入節流。公開副本只有本人與管理者能直讀。emulator 測試要含越權讀寫。</div>
+        <div class="task-file">firestore.rules、scripts/test-emulator-rules.mjs</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-3 &nbsp; 個人中心三種模式</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">全部不公開、自己挑、全部公開，加上公開名稱與「別人看到的樣子」預覽。存檔時只增減一筆，切換模式才整份重建（決策三）。公開前移除方案名稱與備註。</div>
+        <div class="task-file">src/pages/user/ProfilePage.tsx、src/components/profile/</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-4 &nbsp; Worker 代讀公開配裝</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">移除 uid、按機師分組、快取 10 分鐘。規則無法解開分享碼檢查內容，所以輸出前要再移除一次名稱與備註。在 Workers 環境重量解析時間。</div>
+        <div class="task-file">workers/src/index.ts</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-5 &nbsp; 機師頁列出玩家公開的配裝</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">點開才載入。與站長配裝同一塊，標示「由玩家提供」。讀不到時顯示站長配裝，不要整塊壞掉。</div>
+        <div class="task-file">src/pages/pilots/PilotDetailPage.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-6 &nbsp; 檢舉與下架</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">每套可檢舉，管理者可以下架整個公開者。下架要連帶擋住重新公開，不能只刪文件。</div>
+        <div class="task-file">src/pages/admin/</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-7 &nbsp; 部署規則與 Worker</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">先部署規則與 Worker，再推送網站。順序反過來，前台會先讀不到資料。</div>
+      </div>
+      <div class="task-assignee">站長</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-8 &nbsp; 驗收與文件同步</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">用兩個測試帳號走一遍：公開 → 對方看到並套用 → 收回 → 約 10 分鐘後消失。另測「換一台沒匯入過的裝置存檔」，公開清單不能變少。</div>
+        <div class="task-file">docs/02_技術文件/、docs/03_頁面規劃/09_個人中心</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+</section>
+
+<!-- Phase D -->
+<section class="section">
+  <div class="section-label pink">Phase D</div>
+  <div class="section-title">收藏與統計</div>
+  <div class="section-desc">等公開的配裝累積到看得出分布再做。</div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-1 &nbsp; 收藏別人的配裝</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">收藏存副本與來源，對方更新或收回時提示，不會自動改掉自己的那份。</div>
+        <div class="task-file">src/lib/buildsApi.ts</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-2 &nbsp; 相同配裝合併計數</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">以 <code>loadoutIdentity()</code> 判斷是不是同一套，顯示「3 人這樣配」。</div>
+        <div class="task-file">workers/src/index.ts</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-3 &nbsp; 標籤清單定案</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">承接總綱 Q-3 的初稿。用固定標籤，不開放自由輸入。</div>
+      </div>
+      <div class="task-assignee">站長</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-4 &nbsp; 標籤與篩選</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">標籤存穩定的英文鍵，不進分享碼。</div>
+        <div class="task-file">src/components/loadout/</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+</section>
+
+<!-- Phase E -->
+<section class="section">
+  <div class="section-label pink">Phase E</div>
+  <div class="section-title">分享連結預覽卡</div>
+  <div class="section-desc">貼到 Discord 的配裝連結會展開成預覽圖。和其他階段互不相依，隨時可以先做。</div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">E-1 &nbsp; Worker 支援配裝連結</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">解開 <code>/simulator?b=</code> 的分享碼，換上機師立繪與配裝摘要。codec 沒有 React 與 Firebase 相依，可以直接搬進 Worker。</div>
+        <div class="task-file">workers/src/socialPreview.ts、workers/wrangler.jsonc</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">E-2 &nbsp; Cloudflare 規則放行爬蟲</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc"><code>/simulator</code> 目前會先被改寫成首頁，Worker 收不到。要把它加進既有規則的爬蟲排除區塊，做法見 <code>CLAUDE.md</code> 第 3 節。改完要補驗機師頁的分享卡沒有壞掉。</div>
+      </div>
+      <div class="task-assignee">站長</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">E-3 &nbsp; 驗收</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">以社群爬蟲的身分抓取連結，並實際貼到 Discord 看一次。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 階段性開發計畫 · PLAN-052-H — <a href="../index.html" style="color:var(--accent-pink);text-decoration:none;">← 執行中</a>
+</footer>
+
+</body>
+</html>

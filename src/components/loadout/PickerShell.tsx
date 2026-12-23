@@ -71,6 +71,8 @@ interface Props<T> {
    *   逐格印原因會把整面牆變成說明文。那句話只該講一次，講在這裡。
    */
   hint?: React.ReactNode
+  /** 清單最上方、搜尋框之前的內容，會跟著清單捲走（PLAN-052-H A-4） */
+  lead?: ReactNode
   /**
    * 整個挑選器不該開的原因（`blocked` tier）。有值時**降級並說明**，
    * 不是給一個空清單 —— 空清單只會讓玩家再點一次。
@@ -157,7 +159,7 @@ function AltButton({ label, onClick }: { label: string; onClick: () => void }) {
 
 function PickerBody<T extends { id: string }>({
   blockedReason, entries, toRow, remainingAfter, replaceNote, onPick, onResolve, onHoverItem, loading,
-  variant = 'list', filters, selectedId, hint,
+  variant = 'list', filters, selectedId, hint, lead,
 }: Props<T>) {
   const [query, setQuery] = useState('')
   /** 分組鍵 → 玩家選的值。空字串／缺席 ＝ 該組不過濾 */
@@ -252,6 +254,7 @@ function PickerBody<T extends { id: string }>({
 
   return (
     <div className="space-y-2">
+      {lead}
       {/* ⚠ 搜尋列**凍結在頂端**：清單動輒 90 筆，捲到一半想改搜尋字串卻得先捲回頂，
           是這個面板最容易被抱怨的一件事。負外距抵銷捲動容器的左右內距，
           讓底色蓋滿整條、列從它底下捲過去。 */}

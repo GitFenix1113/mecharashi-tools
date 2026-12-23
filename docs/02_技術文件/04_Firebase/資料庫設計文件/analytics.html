@@ -120,6 +120,13 @@
     若用實際網址當 key，<code>byRoute</code> 這個 map 會長出上百個鍵並撐爆日文件（單文件上限 1 MiB）。
     個別實體的熱度改存 <code>analyticsEntity</code> 的月文件（1,500 個 id 約 60 KB，餘裕充足）。
   </div>
+
+  <div class="info-block" style="margin-top:12px;">
+    <strong>🆕 動作也記在 <code>byRoute</code>（PLAN-052-H A-6，2026-12）</strong><br>
+    以 <code>act_</code> 開頭的鍵是「按了哪顆按鈕」，不是頁面（名單在 <code>src/lib/analytics/actions.ts</code>）。Worker 只驗鍵名格式，新增動作不必重新部署。<br>
+    ⚠ Worker 會把它們一起加進當日 <code>pv</code>／<code>upv</code>，<b>資料庫裡的總量因此含動作次數</b>；
+    讀取端由 <code>getDailyRange()</code> 呼叫 <code>splitActions()</code> 扣回來，並拆成 <code>actions</code> 欄位（只存在於前端）。
+  </div>
 </section>
 
 <section class="section">
