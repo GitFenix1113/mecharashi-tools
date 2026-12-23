@@ -92,6 +92,12 @@
       <p>初始AP / AP上限 / AP回復 顯示，數值為滿潛力。若神經驅動含 AP 加成（解析 effect 文字關鍵字 <code>AP初始值+N</code> / <code>AP上限值+N</code> / <code>AP回復值+N</code>），以 <code>基礎值(含神經驅動)</code> 格式呈現。</p>
     </div>
     <div class="card orange">
+      <div class="card-icon">🧰</div>
+      <h3>站長的配裝（PLAN-052-H A-3）</h3>
+      <p>位於卡池橫條與分頁卡之間，列出這位機師的現成配裝（機甲、武器、背包），按「套用到模擬器」帶進 <code>/simulator?b=…</code>。沒有配裝的機師整塊不出現；手機改成橫向滑動。<br>
+      資料是隨網站發布的靜態檔 <code>src/data/siteLoadouts.json</code>，動態載入、不讀 Firestore。標明更新日期與「模擬器一律以滿級計算」；遊戲裡帶了、站上沒有資料的科研「改」技能照實寫在卡片上。</p>
+    </div>
+    <div class="card orange">
       <div class="card-icon">🌟</div>
       <h3>技能 / 天賦 / 神經驅動（tab 卡）</h3>
       <p>三分頁卡片：各技能效果展示；技能類型以顏色區分（主動=紅、被動=藍、指令=紫），並顯示 AP 消耗、CD 冷卻、武器限制標籤。<b>三個分頁皆具互動改寫</b>：天賦／神經驅動為整段正文換寫（PLAN-021），<b>技能分頁自 PLAN-034 起，其 <code>[buff]</code> 引用的階級也會隨算力同步抬升</b>（改的是 chip 字面與浮窗資料，不是整段正文）。詳見下方「神經驅動算力 &amp; 天賦改寫」與「數值引用層」區塊。<br>

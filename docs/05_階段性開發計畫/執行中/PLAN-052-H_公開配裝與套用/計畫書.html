@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN-052-H 公開配裝與套用他人配裝 — 計畫書 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../../_shared/style.css">
+<style>
+.plan-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.meta-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.meta-label {
+  font-size: 10px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.meta-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.meta-value.orange { color: var(--accent-orange); }
+.meta-value.green  { color: var(--accent-green); }
+.meta-value.yellow { color: var(--accent-yellow); }
+.meta-value.purple { color: var(--accent-purple); }
+.meta-value.cyan   { color: var(--accent-cyan); }
+.meta-value.red    { color: var(--accent-red); }
+
+.problem-block {
+  background: rgba(239,68,68,0.06);
+  border: 1px solid rgba(239,68,68,0.25);
+  border-left: 3px solid var(--accent-red);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.decision-block {
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-left: 3px solid var(--accent-green);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.warning-block {
+  background: rgba(234,179,8,0.06);
+  border: 1px solid rgba(234,179,8,0.2);
+  border-left: 3px solid var(--accent-yellow);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.info-block {
+  background: rgba(34,211,238,0.06);
+  border: 1px solid rgba(34,211,238,0.2);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.code-block {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin: 14px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.9;
+  overflow-x: auto;
+  color: #e6edf3;
+}
+.code-block .kw  { color: #ff7b72; }
+.code-block .ty  { color: #79c0ff; }
+.code-block .st  { color: #a5d6ff; }
+.code-block .cm  { color: #8b949e; }
+.code-block .nm  { color: #e3b341; }
+.code-block .fn  { color: #d2a8ff; }
+
+.impact-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 16px 0;
+}
+.impact-table th {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+.impact-table td {
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+.impact-table tr:hover td { background: rgba(255,255,255,0.02); }
+.badge-high   { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-med    { background: rgba(234,179,8,0.15);  color: #fbbf24; border: 1px solid rgba(234,179,8,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-low    { background: rgba(107,114,128,0.15);color: #9ca3af; border: 1px solid rgba(107,114,128,0.3);border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-good   { background: rgba(34,197,94,0.15);  color: #4ade80; border: 1px solid rgba(34,197,94,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; margin: 16px 0; }
+.flow > div { position: relative; background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; font-size: 13px; line-height: 1.7; color: var(--text-secondary); }
+.flow > div:not(:last-child)::after { content: "→"; position: absolute; right: -21px; top: 50%; transform: translateY(-50%); color: var(--text-dim); }
+.flow b { display: block; color: var(--text-primary); font-size: 14px; }
+.table-scroll { overflow-x: auto; }
+.table-scroll .impact-table { min-width: 620px; }
+@media (max-width: 760px) {
+  .flow { grid-template-columns: 1fr; }
+  .flow > div:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -24px; transform: translateX(-50%); }
+}
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../../index.html">📋 文件首頁</a>
+    <span>›</span>
+    <a href="../../index.html">階段性開發計畫</a>
+    <span>›</span>
+    <a href="../index.html">執行中</a>
+    <span>›</span>
+    <span class="current">PLAN-052-H 計畫書</span>
+  </div>
+</nav>
+
+<header class="hero" style="background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(236,72,153,0.12) 0%, transparent 60%), var(--bg-dark);">
+  <div class="hero-badge pink">◆ PLAN-052-H</div>
+  <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-pink) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+    公開配裝與套用他人配裝<span style="-webkit-text-fill-color:var(--text-secondary);"> 站長配裝 · 網頁匯入 · 公開設定 · 分享卡</span>
+  </h1>
+  <p class="hero-sub">讓不想從零開始的人直接套用別人的配裝，改幾格就能用；願意分享的人自己決定公開哪幾套。</p>
+</header>
+
+<main class="container">
+
+<!-- 計畫概要 -->
+<section class="section">
+  <div class="section-label pink">Overview</div>
+  <div class="section-title">計畫概要</div>
+
+  <div class="plan-meta">
+    <div class="meta-item">
+      <div class="meta-label">計畫編號</div>
+      <div class="meta-value pink">PLAN-052-H</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">建立日期</div>
+      <div class="meta-value">2026-12-24</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">影響範圍</div>
+      <div class="meta-value purple">機師詳情頁、配裝模擬器、個人中心、Worker、Firestore 規則</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">優先級</div>
+      <div class="meta-value yellow">HIGH</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">狀態</div>
+      <div class="meta-value pink">規劃完成，待開工</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">前置依賴</div>
+      <div class="meta-value cyan">Phase A／B／E 無；Phase C 依賴 PLAN-053 Phase A</div>
+    </div>
+  </div>
+</section>
+
+<!-- 問題背景 -->
+<section class="section">
+  <div class="section-label red">Problem</div>
+  <div class="section-title">問題背景</div>
+
+  <div class="problem-block">
+    <strong>從零輸入太費工</strong><br>
+    配裝模擬器近 31 天只有 257 次瀏覽，佔全站 0.8%；雲端書架只有 3 份文件（2026-11-23 至 12-23）。站長轉述用戶意見：先帶入大量現成資料、再做少量調整比較方便，但多數人未必願意匯入自己的資料，所以希望能套用別人的。
+  </div>
+  <div class="problem-block">
+    <strong>本計畫原本在等的資料，一直沒有來</strong><br>
+    052-H 在總綱裡是「站內熱門配裝」，打算統計私人書架，條件是「等流量累積」。四個月後書架仍只有 3 份，繼續等不會有結果。改由願意分享的人主動公開，資料來源才成立，隱私上也比較站得住腳。
+  </div>
+  <div class="flow">
+    <div><b>少數人提供</b>匯入或手動配好，選擇要公開哪幾套。</div>
+    <div><b>其他人套用</b>在機師頁看到，按一下帶進模擬器。</div>
+    <div><b>微調幾格</b>改的是自己的副本，不影響原本那套。</div>
+    <div><b>想留下來才註冊</b>存上雲端，之後也能公開自己的版本。</div>
+  </div>
+</section>
+
+<!-- 設計決策 -->
+<section class="section">
+  <div class="section-label pink">Design</div>
+  <div class="section-title">設計決策</div>
+
+  <div class="decision-block">
+    <strong>決策一：先用站長的配裝驗證需求，再做帳號功能</strong><br>
+    Phase A 不需要後端：站長的 195 套配裝裡，有 175 套能在站上重現（另有 3 套重複、17 套無法重現），涵蓋 94 位機師中的 74 位，以靜態檔隨網站發布。它用最少的工夫回答「大家會不會套用別人的配裝」，數字不好看就不必做後面的部分。
+  </div>
+  <div class="decision-block">
+    <strong>決策二：公開設定有三種模式，預設全部不公開（站長 2026-12-24）</strong><br>
+    設定放在個人中心「我的配裝」。匯入不等於同意公開，一定要由用戶自己選過。
+  </div>
+  <div class="table-scroll">
+  <table class="impact-table">
+    <tr><th>模式</th><th>效果</th><th>切換時</th></tr>
+    <tr><td><b>全部不公開</b>（預設）</td><td>一套都不列出，已公開的全部收回</td><td>「自己挑」的勾選保留</td></tr>
+    <tr><td><b>自己挑</b></td><td>逐套開關，也能一次打開同一位機師的全部配裝</td><td>恢復上次的勾選</td></tr>
+    <tr><td><b>全部公開</b></td><td>雲端裡的全部公開，<b>之後新增或匯入的也自動公開</b></td><td>切換時與匯入前都先顯示「會公開幾套」</td></tr>
+  </table>
+  </div>
+  <div class="decision-block">
+    <strong>決策三：公開的來源以雲端為準，不從這台裝置的資料推算</strong><br>
+    「全部公開」指的是雲端書架加雲端匯入庫。如果每次都用本機資料重算公開清單，用戶換一台沒有匯入過的裝置存一次檔，就會把其他公開的配裝全部洗掉，而且不會報錯。所以存檔時只做單筆增減，只有切換模式時才整份重建。
+  </div>
+  <div class="decision-block">
+    <strong>決策四：看和套用不用登入，保存、公開、收藏才要</strong><br>
+    近 31 天 5,307 次造訪裡，登入狀態只有 84 次（1.6%），把看和套用鎖起來等於沒人看得到。邀請註冊的時機放在用戶改好配裝、按下保存的那一刻。
+  </div>
+  <div class="table-scroll">
+  <table class="impact-table">
+    <tr><th>功能</th><th>訪客</th><th>登入後</th></tr>
+    <tr><td>看公開配裝、套用、微調、用連結分享</td><td>可以</td><td>可以</td></tr>
+    <tr><td>匯入自己的配裝，存在這台電腦</td><td>可以</td><td>可以</td></tr>
+    <tr><td>存上雲端、換裝置也看得到</td><td>不行</td><td>可以</td></tr>
+    <tr><td>公開自己的配裝</td><td>不行</td><td>可以</td></tr>
+    <tr><td>收藏別人的配裝</td><td>不行</td><td>可以</td></tr>
+  </table>
+  </div>
+  <div class="decision-block">
+    <strong>決策五：公開內容採白名單，公開名稱另外填</strong><br>
+    只公開機師、部位、武器、元件、模組、背包、技能、算力、潛能、公開名稱與更新日期。email、帳號顯示名稱、Google 頭像、玩家編號、倉庫、科研、方案名稱與備註一律不公開，選「全部公開」也一樣。<br>⚠ <code>profile.displayName</code> 不能拿來當公開名稱：<code>AuthContext</code> 建立帳號時依序取 Google 名稱、email，可能是真名或信箱。公開名稱留空就顯示「匿名玩家」。
+  </div>
+  <div class="decision-block">
+    <strong>決策六：公開與私人分成兩份文件，訪客經 Worker 讀取</strong><br>
+    Firestore 只能整份文件授權，不能只開放幾個欄位。PLAN-051 的首頁名單就因為這樣把管理員 email 送給過訪客，後來改由 Worker 代讀過濾，這裡沿用同一套做法。Worker 移除 uid、按機師分組、快取 10 分鐘，所以關閉公開後約 10 分鐘內會消失。
+  </div>
+  <div class="code-block">
+<span class="cm">// 私人，只有本人讀得到</span>
+users/{uid}/builds/{pilotId}      <span class="cm">// 現有的雲端書架，不變</span>
+users/{uid}/<span class="nm">imported</span>/main          <span class="cm">// 匯入庫：一人一份 { codes, updatedAt }</span>
+users/{uid}/<span class="nm">share</span>/main             <span class="cm">// 公開設定：{ mode: 'off' | 'pick' | 'on', nick, picks }</span>
+
+<span class="cm">// 公開副本，一人一份；訪客只能經 Worker 讀到</span>
+<span class="nm">publicLoadouts</span>/{uid}              <span class="cm">// { nick, codes, updatedAt }</span>
+
+<span class="cm">// codes 是單一字串：「機師流水號:分享碼」以 ~ 相接。規則因此驗得了總長度與字元集，</span>
+<span class="cm">// 不會重演 builds「map 的 value 驗不了字元集」的問題。</span>
+  </div>
+  <div class="decision-block">
+    <strong>決策七：套用的是副本，而且不能蓋掉配到一半的草稿</strong><br>
+    現行行為：開啟分享連結會用那一套取代目前的草稿，並立刻寫回本機暫存，原本配到一半的東西救不回來。而且分享碼會留在網址上，改過之後一重新整理，修改也會消失（2026-12-24 正式站實測）。連結偶爾才開一次，影響不大；「套用」變成常用按鈕之後就會常常發生，所以 Phase A 要先補上復原。
+  </div>
+  <div class="decision-block">
+    <strong>決策八：現況與調整分開存</strong><br>
+    匯入的配裝保持原樣，用戶複製一份再改，重新匯入只更新現況。全部裝備都能選，不限制已持有；「只看我有的」做成預設關閉的篩選。原神的 Genshin Optimizer 也是這樣分開目前裝備與理論配裝。
+  </div>
+  <div class="decision-block">
+    <strong>決策九：匯入在瀏覽器裡完成，檔案不上傳</strong><br>
+    用戶選取遊戲留在電腦上的檔案，由網頁在本機解析，只有勾選的配裝才會存上雲端。不提供、也不推薦任何需要安裝的讀取工具。
+  </div>
+  <div class="warning-block">
+    <strong>取代總綱的三條舊決定</strong><br>
+    ① <b>「統計全部納入、不做 opt-out」作廢</b>：改成只統計用戶自願公開的配裝。<br>② <b>「存一套配裝就會出現在這裡」的冷啟動文案作廢</b>：存檔不等於公開，冷啟動改由站長配裝填補。<br>③ <b>「標竿人物推薦不進 052-H 範圍」作廢</b>：站長同意以自己的配裝當首批內容（2026-12-24）。
+  </div>
+  <div class="warning-block">
+    <strong>不標示「真實帳號」</strong><br>
+    匯入在用戶的瀏覽器裡完成，伺服器無法確認配裝真的來自遊戲，畫面只寫「由玩家提供」。模擬器一律以滿級計算，也要寫明，免得被當成對方的實際數值。
+  </div>
+</section>
+
+<!-- 流量評估 -->
+<section class="section">
+  <div class="section-label pink">Traffic</div>
+  <div class="section-title">流量評估</div>
+
+  <div class="section-desc">以 195 套配裝模擬不同人數，假設每個人都公開 195 套、每天 171 次造訪全都點開清單，而且快取完全沒幫上忙。這是刻意高估的情況。</div>
+  <div class="table-scroll">
+  <table class="impact-table">
+    <tr><th>公開的人數</th><th>Worker 解析時間</th><th>單一機師的清單</th><th>每日讀取（最壞）</th><th>佔每日 5 萬次免費額度</th></tr>
+    <tr><td>20 人</td><td>約 1 毫秒</td><td>7 KB</td><td>3,420 次</td><td>7%</td></tr>
+    <tr><td>100 人</td><td>約 5 毫秒</td><td>36 KB</td><td>17,100 次</td><td>34%</td></tr>
+    <tr><td>300 人</td><td>約 15 毫秒</td><td>109 KB</td><td>51,300 次</td><td>103%</td></tr>
+  </table>
+  </div>
+  <div class="info-block">
+    <strong>結論</strong><br>
+    100 人以內不必處理。接近 300 人時，解析時間會超過 Worker 免費方案每次 10 毫秒的上限，屆時改成按機師分開存。寫入很省：一次公開幾套都只寫 1 次，「全部公開」的人之後每次存檔多寫 1 次。<br>解析時間是在本機用 Node 量的，部署前要在 Workers 環境重量一次；額度沒有扣掉站上現有用量。
+  </div>
+</section>
+
+<!-- 實作範圍 -->
+<section class="section">
+  <div class="section-label pink">Scope</div>
+  <div class="section-title">實作範圍與不在範圍內</div>
+
+  <div class="decision-block">
+    <strong>在範圍內：</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li><b>Phase A 站長配裝</b>：機師頁與模擬器提供現成配裝，按一下套用；記錄套用次數</li>
+      <li><b>Phase B 網頁匯入</b>：讀取遊戲留在本機的檔案，存進匯入庫；複製一份再改，並排看差異</li>
+      <li><b>Phase C 公開設定</b>：個人中心三種模式、公開副本、Worker 代讀、檢舉與下架、隱私說明頁</li>
+      <li><b>Phase D 收藏與統計</b>：收藏別人的配裝，相同配裝合併成「幾人這樣配」，固定標籤篩選</li>
+      <li><b>Phase E 分享連結預覽卡</b>：總綱裡 052-H 的另一半，和其他階段互不相依，隨時可以先做</li>
+    </ul>
+    
+  </div>
+
+  <div class="warning-block">
+    <strong>不在範圍內：</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>傷害差距比較：等 PLAN-065 的傷害模式；在那之前只比裝備、重量與技能效果</li>
+      <li>改裝、晶片數值、科研與倉庫的匯入：站上目前沒有對應欄位</li>
+      <li>自動搜尋最佳組合：由用戶指定想試的裝備</li>
+      <li>方案名稱與備註的公開：自由文字需要審核，第一版不做</li>
+      <li>按讚、留言與排行榜</li>
+    </ul>
+    
+  </div>
+
+  <div class="info-block">
+    <strong>階段之間的關卡：</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>A → B／C：Phase A 上線滿 28 天，套用次數達到門檻（見進度表 A-8）</li>
+      <li>C 之前：PLAN-053 的 A-2、A-3、A-4（收緊用戶文件、寫入節流、時間戳）必須先完成</li>
+      <li>D 之前：公開的配裝多到看得出分布</li>
+    </ul>
+    
+  </div>
+
+</section>
+
+<!-- 關聯文件 -->
+<section class="section">
+  <div class="section-label pink">相關文件</div>
+  <div class="section-title">關聯資料</div>
+  <div class="doc-grid">
+    <a class="doc-item" href="進度表.html">
+      <div class="doc-tag">Progress</div>
+      <h4>◆ PLAN-052-H 進度表</h4>
+      <p>各工作項目狀態追蹤</p>
+    </a>
+    <a class="doc-item" href="../PLAN-052_配裝模擬器改版_總綱/計畫書.html">
+      <div class="doc-tag">Master</div>
+      <h4>◆ PLAN-052 總綱</h4>
+      <p>配裝模擬器改版的整體裁決與子計畫列表</p>
+    </a>
+    <a class="doc-item" href="../PLAN-053_模擬器開放後護欄與觀察/進度表.html">
+      <div class="doc-tag">Guard</div>
+      <h4>◆ PLAN-053 護欄與觀察</h4>
+      <p>Phase C 的前置條件</p>
+    </a>
+    <a class="doc-item" href="../../歷史記錄/PLAN-052-E_雲端存檔與配額/計畫書.html">
+      <div class="doc-tag">Storage</div>
+      <h4>◆ PLAN-052-E 雲端存檔</h4>
+      <p>現有書架的資料模型與規則</p>
+    </a>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 階段性開發計畫 · PLAN-052-H — <a href="../index.html" style="color:var(--accent-pink);text-decoration:none;">← 執行中</a>
+</footer>
+
+</body>
+</html>
