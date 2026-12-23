@@ -16,8 +16,8 @@ export interface SiteLoadout {
   /** 武器 doc id，**同一把裝兩把就出現兩次** */
   weapons: string[]
   backpack?: string
-  /** 科研「改」技能的名稱。站上還沒有這類技能的資料（見 LoadoutSkills.mod），套用後不會有，畫面要照實寫出來 */
-  missing?: string[]
+  /** 四部位的模組 doc id，照 軀幹→左臂→右臂→腿部；**同一顆裝幾個就出現幾次**。完全沒裝就沒有這欄 */
+  modules?: string[]
   /** 分享碼。套用走的就是 `?b=` 那條路 */
   code: string
 }
@@ -42,8 +42,8 @@ export function siteLoadoutsOf(file: SiteLoadoutFile, pilotId: string): SiteLoad
   return file.loadouts.filter((l) => l.pilot === pilotId)
 }
 
-/** 武器清單收成「名稱 × 數量」：左右手同一把只列一次。順序照第一次出現。 */
-export function countWeapons(ids: readonly string[]): { id: string; count: number }[] {
+/** 裝備清單收成「編號 × 數量」：左右手同一把、四部位同一顆模組只列一次。順序照第一次出現。 */
+export function countIds(ids: readonly string[]): { id: string; count: number }[] {
   const out: { id: string; count: number }[] = []
   for (const id of ids) {
     const hit = out.find((x) => x.id === id)

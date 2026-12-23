@@ -10,7 +10,8 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { decodeLoadout, loadoutKey, type ShareIndexes } from '../utils/loadoutCode/codec.ts'
 import { buildShareIndex, type ShareIdKind } from '../utils/loadoutCode/shareId.ts'
-import { countWeapons, siteLoadoutsOf, type SiteLoadoutFile } from './siteLoadouts.ts'
+import { MECH_PART_ORDER } from '../utils/chassisStats.ts'
+import { countIds, siteLoadoutsOf, type SiteLoadoutFile } from './siteLoadouts.ts'
 
 const read = <T,>(rel: string): T => JSON.parse(readFileSync(new URL(rel, import.meta.url), 'utf8')) as T
 const file = read<SiteLoadoutFile & { excluded: string[] }>('../data/siteLoadouts.json')
@@ -35,19 +36,19 @@ test('每一套都解得開，沒有查不到的裝備，而且欄位與分享�
     const set = r.draft.sets[r.draft.activeSetKey]
     assert.deepEqual(set.mounts.map((m) => m.weaponId), l.weapons)
     assert.equal(set.backpackId, l.backpack)
+    assert.deepEqual(MECH_PART_ORDER.map((p) => r.draft.modules?.[p]).filter(Boolean), l.modules ?? [])
     assert.ok(l.weapons.length > 0, `${l.pilot} 這一套沒有武器`)
   }
 })
 
 test('沒有方案名稱、備註，也沒有白名單以外的欄位', () => {
-  const allowed = new Set(['pilot', 'mech', 'weapons', 'backpack', 'missing', 'code'])
+  const allowed = new Set(['pilot', 'mech', 'weapons', 'backpack', 'modules', 'code'])
   assert.deepEqual(Object.keys(file).sort(), ['excluded', 'loadouts', 'updatedAt'])
   assert.match(file.updatedAt, /^\d{4}-\d{2}-\d{2}$/)
   for (const l of file.loadouts) {
     for (const k of Object.keys(l)) assert.ok(allowed.has(k), `多了不該公開的欄位：${k}`)
     const r = decodeLoadout(l.code, indexes)
     assert.ok(r.ok && !r.draft.name && !r.draft.note, `${l.pilot} 的分享碼帶著名稱或備註`)
-    for (const m of l.missing ?? []) assert.match(m, /·改$/)
   }
 })
 
@@ -62,9 +63,9 @@ test('沒有重複，剔除過的也沒有跑回來', () => {
   }
 })
 
-test('siteLoadoutsOf 只回該機師的；countWeapons 把左右手同一把收成一列', () => {
+test('siteLoadoutsOf 只回該機師的；countIds 把左右手同一把收成一列', () => {
   const first = file.loadouts[0].pilot
   assert.ok(siteLoadoutsOf(file, first).every((l) => l.pilot === first))
   assert.deepEqual(siteLoadoutsOf(file, 'pilot_不存在'), [])
-  assert.deepEqual(countWeapons(['a', 'b', 'a']), [{ id: 'a', count: 2 }, { id: 'b', count: 1 }])
+  assert.deepEqual(countIds(['a', 'b', 'a']), [{ id: 'a', count: 2 }, { id: 'b', count: 1 }])
 })

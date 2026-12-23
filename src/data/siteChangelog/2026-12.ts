@@ -3,6 +3,8 @@ import type { ChangelogMonth } from './types'
 const dec2026: ChangelogMonth = {
   month: '2026-12',
   entries: [
+    { date: '2026-12-24', type: 'style', summary: '機師頁「站長的配裝」縮成一列，不再把天賦與技能擠到下面；'
+      + '每套直接寫出<b>裝了哪些模組</b>，滑鼠停上去可看武器與背包名稱。' },
     { date: '2026-12-24', type: 'feat', summary: '機師頁新增「<b>站長的配裝</b>」，按一下就能套用到配裝模擬器再自己修改；'
       + '目前有 74 位機師、175 套。模擬器選好機師後，也可以「從現成配裝開始」。' },
     { date: '2026-12-24', type: 'feat', summary: '配裝模擬器載入別人的配裝時（分享連結、書架、現成配裝），'
