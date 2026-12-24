@@ -256,15 +256,18 @@
   <div class="section-title">資料格式</div>
   <div class="code-block"><span class="cm">// src/data/raidGuides/raid-19.json（腳本產生）</span>
 { season, seq, name, difficulty, difficultyName, updatedAt,
-  buffs: { <span class="nm">效果文件編號</span>: 名稱 },
+  buffs: { <span class="nm">效果編號</span>: { name, desc, icon, tone, max?, pile?, stats?, cond?, hidden?, doc? } },  <span class="cm">// 遊戲原文；stats：每層的加成</span>
   stages: [{
     group, name, win, clearedAt, turns,
     board: { cols, rows, cells },      <span class="cm">// 每格一個字元，由左下角開始</span>
-    units: { <span class="nm">單位編號</span>: { name, side, hp, ap, pilot?, face?, boss?, whole? } },
+    units: { <span class="nm">單位編號</span>: { name, side, hp, ap, pilot?, face?, boss?, whole?, area? } },  <span class="cm">// area：佔好幾格的單位</span>
     start: { <span class="nm">單位編號</span>: [x, y] },          <span class="cm">// 開場站位</span>
+    arms: [{ hand?, names }],                          <span class="cm">// 出手的武器，hits 用索引指過來</span>
     squad: [{ unit, potential, power, code,          <span class="cm">// code：配裝分享碼</span>
               build: { mech, sets, modules, skills, ex, nd, chips, trainings } }],
-    steps: [{ turn, unit, skill?, ref?, path?, at?, hits?, heals?, state, max?, buffs? }]  <span class="cm">// path：推算的移動路線</span>
+    steps: [{ turn, unit, skill?, ref?, path?, at?, range?, hits?, heals?, state, max?, has?, buffs?, aim? }]
+                                       <span class="cm">// path：推算的移動路線；range：技能的射程與作用格型；aim：普通攻擊範圍的變化</span>
+                                       <span class="cm">// has：第一次有紀錄時身上的效果；buffs：之後的增減</span>
   }] }
 
 <span class="cm">// src/data/raidGuides/index.json（腳本產生的目錄，入口卡片只載這一份）</span>
