@@ -6,6 +6,7 @@ import { FallbackImage } from '../common/FallbackImage'
 import { RefText } from '../refs/RefText'
 import { RefChip } from '../refs/RefChip'
 import { slotKey } from '../../types/slots'
+import { formAllowLabels } from '../../utils/forms'
 import { mountLabel } from '../../utils/mechSlots'
 import { buffDescriptionView } from '../../utils/buffDescription'
 
@@ -144,7 +145,7 @@ export function FormCard({ form }: { form: MechForm }) {
         ) : (
           <div className="flex items-center gap-2 flex-wrap text-text-secondary">
             <span>可裝備</span>
-            {(restrict?.allow ?? []).map((t) => (
+            {formAllowLabels(restrict).map((t) => (
               <span key={t} className="px-1.5 py-0.5 rounded border border-accent-cyan/30 bg-accent-cyan/10 text-accent-cyan">
                 {t}
               </span>

@@ -347,7 +347,7 @@ function FormEditPanel({
           {allowed ? (
             <div>
               <p className="text-[11px] text-text-dim mb-1.5">
-                勾選這個形態下可以裝備的武器類型。沒有「特殊」是故意的——那類是焊死在機體上的固定武裝，本來就換不掉，拿類型過濾它沒有意義。
+                勾選這個形態下可以裝備的武器類型。沒有「特殊」是故意的——那類是焊死在機體上的固定武裝，本來就換不掉，拿類型過濾它沒有意義。手盾也不必管：遊戲裡每個形態都能帶，模擬器會自動放行。
               </p>
               <div className="flex flex-wrap gap-3">
                 {FORM_ALLOW_TYPES.map((t) => (

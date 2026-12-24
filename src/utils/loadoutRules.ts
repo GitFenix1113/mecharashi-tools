@@ -28,7 +28,7 @@ import {
 } from './mechSlots.ts'
 import { weightBreakdown, type LoadoutWeightSet, type WeightBreakdown } from './loadoutWeight.ts'
 import { effectiveOutput, type OutputBreakdown } from './effectiveOutput.ts'
-import { DEFAULT_EQUIP_SET_KEY } from './forms.ts'
+import { DEFAULT_EQUIP_SET_KEY, formAllowsWeapon, formWeaponRule } from './forms.ts'
 import { isSameFamily, isWTypeComponent } from './componentRules.ts'
 import {
   interfaceAcceptsRarity, interfaceState, isModuleCandidate, moduleCandidates,
@@ -878,9 +878,8 @@ export function canEquipWeapon(ctx: LoadoutContext, weapon: Weapon, ref: WeaponS
   if (need && toArmorType(ctx.chassis.armorType) !== need && !ctx.talentMods.allowsWeapon(weapon)) {
     return reject('MECH_RESTRICTION', `僅${need}機甲可裝備`)
   }
-  const allow = ctx.form?.restrict.kind === 'weaponType' ? ctx.form.restrict.allow : null
-  if (allow && !(allow as readonly string[]).includes(weapon.type)) {
-    return reject('FORM_WEAPON_TYPE', `${ctx.form!.name}只能裝備${allow.join('／')}類武器`)
+  if (ctx.form && !formAllowsWeapon(ctx.form.restrict, weapon)) {
+    return reject('FORM_WEAPON_TYPE', formWeaponRule(ctx.form))
   }
 
   // ── 盾擇一：手盾與大盾**合計**每組一面 ──
@@ -1711,8 +1710,8 @@ function pickerOrder<T extends { weight: number; rarity?: string }>(
  * 某一格的武器清單。**已濾掉 `omitted`** —— 那些不是拒絕，是槽的定義
  * （把 180 把武器裡的 160 把「槽位不符」列進來，清單會長到沒人捲得完）。
  *
- * 回傳空陣列代表**這一格結構上沒有東西可裝**（例：戰術形態的手部 —— 戰術類武器
- * 全庫只有肩 22 與背 22，手部一把都沒有）。呼叫端該整格說明原因，不是給一個空清單。
+ * 回傳空陣列代表**這一格結構上沒有東西可裝**（例：先鋒形態的肩部 —— 格鬥與射擊
+ * 沒有肩部武器）。呼叫端該整格說明原因，不是給一個空清單。
  */
 export function weaponChoices(ctx: LoadoutContext, ref: WeaponSlotRef): PickerEntry<Weapon>[] {
   const out: PickerEntry<Weapon>[] = []
@@ -1890,12 +1889,12 @@ export function partSourceId(ctx: LoadoutContext, position: MechPartPosition): s
  * 專供槽位圖判斷「要不要整格說明原因」用，所以刻意寫成一次早退的掃描而不是走 `weaponChoices()`——
  * 後者對每一把武器都要算一次預算，而槽位圖每次 render 要問 7 格。
  *
- * 回 false 的實例：戰術形態的手部 —— 戰術類武器全庫只有肩 22 與背 22，手部一把都沒有。
- * 那一格會顯示「戰術形態沒有可裝在手部的武器」，而不是一個點不下去的空 `[+]`。
+ * 回 false 的實例：先鋒形態的肩部 —— 格鬥與射擊沒有肩部武器。
+ * 那一格會顯示「先鋒形態沒有可裝在左肩的武器」，而不是一個點不下去的空 `[+]`。
+ * （戰術形態的手部以前也是例子，後來查明手盾不受形態限制，見 `formAllowsWeapon`。）
  */
 export function slotHasCandidates(ctx: LoadoutContext, ref: WeaponSlotRef): boolean {
   if (!slotExists(ctx.capacity, ref)) return false
-  const allow = ctx.form?.restrict.kind === 'weaponType' ? (ctx.form.restrict.allow as readonly string[]) : null
   const armor = toArmorType(ctx.chassis?.armorType)
   for (const w of ctx.world.weapons.values()) {
     if (w.isFixedArmament) continue
@@ -1904,7 +1903,7 @@ export function slotHasCandidates(ctx: LoadoutContext, ref: WeaponSlotRef): bool
     const mount = mountRefFor(w, ref)
     if (w.equipSlot !== mount.slot) continue
     if (!slotExists(ctx.capacity, mount)) continue
-    if (allow && !allow.includes(w.type)) continue
+    if (!formAllowsWeapon(ctx.form?.restrict, w)) continue
     const need = restrictedTo(w.mechRestriction)
     if (need && armor !== need) continue
     return true

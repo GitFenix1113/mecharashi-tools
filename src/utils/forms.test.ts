@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  equipSetKeys, hasIndependentLoadouts, equipSetLabel, lockedFormCards, DEFAULT_EQUIP_SET_KEY,
+  equipSetKeys, formAllowLabels, formAllowsWeapon, formWeaponRule, hasIndependentLoadouts, equipSetLabel, lockedFormCards, DEFAULT_EQUIP_SET_KEY,
 } from './forms.ts'
 import type { MechForm } from '../types/index.ts'
 
@@ -110,4 +110,29 @@ test('lockedFormCards：只回該機師自己的，且依 order 排序', () => {
     { id: 'form_別人_鎖', pilotId: 'q', name: '別人', order: 1, restrict: { kind: 'fixedArmament', mounts: [] } },
   ] as never
   assert.deepEqual(lockedFormCards('p', 多鎖).map((f) => f.id), ['form_z_鎖A', 'form_z_鎖B'])
+})
+
+// ─── 形態的武器限制（對照台版遊戲資料的裝備類別，2026-12-24）────────────────────
+const 限制 = (id: string) => FORMS.find((f) => f.id === id)!
+
+test('手盾每個形態都能帶，大盾只有含格鬥的形態能帶', () => {
+  const 手盾 = { type: '格鬥', kind: '手盾' } as const, 大盾 = { type: '格鬥', kind: '大盾' } as const
+  const 可帶 = (w: typeof 手盾 | typeof 大盾) =>
+    ['form_海莉絲_先鋒', 'form_海莉絲_突擊', 'form_海莉絲_戰術', 'form_曜_機兵'].map((id) => formAllowsWeapon(限制(id).restrict, w))
+  assert.deepEqual(可帶(手盾), [true, true, true, true])
+  assert.deepEqual(可帶(大盾), [true, false, false, true])
+})
+
+test('手盾以外照類型擋；沒有形態時不限制', () => {
+  assert.equal(formAllowsWeapon(限制('form_海莉絲_戰術').restrict, { type: '戰術', kind: '導彈' }), true)
+  assert.equal(formAllowsWeapon(限制('form_海莉絲_戰術').restrict, { type: '格鬥', kind: '刀劍' }), false)
+  assert.equal(formAllowsWeapon(undefined, { type: '格鬥', kind: '刀劍' }), true)
+})
+
+test('畫面文字：類型不含格鬥時才另外寫手盾，還沒設定類型時不寫', () => {
+  assert.deepEqual(formAllowLabels(限制('form_海莉絲_戰術').restrict), ['戰術', '手盾'])
+  assert.deepEqual(formAllowLabels(限制('form_海莉絲_先鋒').restrict), ['格鬥', '射擊'])
+  assert.deepEqual(formAllowLabels({ kind: 'weaponType', allow: [] }), [])
+  assert.equal(formWeaponRule({ ...限制('form_海莉絲_戰術'), name: '戰術形態' }), '戰術形態只能裝備戰術類武器與手盾')
+  assert.equal(formWeaponRule({ ...限制('form_海莉絲_先鋒'), name: '先鋒形態' }), '先鋒形態只能裝備格鬥／射擊類武器')
 })

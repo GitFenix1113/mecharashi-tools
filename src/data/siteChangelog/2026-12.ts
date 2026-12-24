@@ -3,6 +3,7 @@ import type { ChangelogMonth } from './types'
 const dec2026: ChangelogMonth = {
   month: '2026-12',
   entries: [
+    { date: '2026-12-24', type: 'fix', summary: '配裝模擬器：海莉絲的突擊形態與戰術形態現在可以裝備<b>手盾</b>，與遊戲一致。' },
     { date: '2026-12-24', type: 'feat', summary: '後台「元件管理」（管理員限定）新增「<b>會賦予的 BUFF</b>」欄位：用搜尋挑選，'
       + '指不到的會標紅；刪除 BUFF 時也會找出用到它的元件。' },
     { date: '2026-12-24', type: 'feat', summary: '配裝分享連結貼到 Discord、LINE 時，會顯示那套配裝的機師、機甲、模組與武器' },

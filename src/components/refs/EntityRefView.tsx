@@ -8,6 +8,7 @@ import { mechPortraitCandidates, pilotPortraitCandidates } from '../../utils/ass
 import { backpackIconCandidates, gameIconCandidates, weaponIconCandidates } from '../../utils/gameIcons'
 import { pickLevel } from '../../utils/ndOverrides'
 import { buffDescriptionView, type BuffLevelLine } from '../../utils/buffDescription'
+import { formAllowLabels } from '../../utils/forms'
 import { mechModuleSet, type MechModuleSet } from '../../utils/mechModules'
 import { FallbackImage } from '../common/FallbackImage'
 import { BuffGlyph } from '../icons/BuffGlyph'
@@ -227,7 +228,7 @@ function resolve(ref: EntityRef, gd: ReturnType<typeof useGameData>): Resolved |
       const owner = gd.pilots.find(p => p.id === f.pilotId)
       const restrictLabel = f.restrict?.kind === 'fixedArmament'
         ? '固定武裝'
-        : f.restrict?.allow?.length ? `限 ${f.restrict.allow.join('・')}` : ''
+        : formAllowLabels(f.restrict).length ? `限 ${formAllowLabels(f.restrict).join('・')}` : ''
       return {
         title: f.name,
         subtitle: [owner?.name, f.isSignature ? '天賦專屬形態' : '形態', restrictLabel]

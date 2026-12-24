@@ -46,7 +46,7 @@ test('golden fixture ②突擊形態 ＝ 1895（備用兩把單手 420+500）', 
 })
 
 test('golden fixture ③戰術形態 ＝ 3125（無手部武器、肩＋背）', () => {
-  // 戰術類武器全庫只有 shoulder(22) 與 back(22)，手部一把都沒有 —— 手部空著是正確狀態
+  // 戰術類武器只有肩部與背部，手部只帶得了手盾 —— 這一套沒帶，手部空著是正確狀態
   const set = { shoulder: [熔火], back: 炬塔 }
   assert.equal(totalWeight(set, 彌造者), 3125)     // 825 + 0 + 1200 + 1100
 })

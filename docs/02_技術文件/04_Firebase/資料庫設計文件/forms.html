@@ -79,7 +79,8 @@
         <td><code>'weaponType'</code></td>
         <td><code>allow: WeaponType[]</code></td>
         <td>可自由換裝，但只能裝白名單內的武器類型（先鋒＝格鬥+射擊 / 突擊＝突擊 / 戰術＝戰術）。<br>
-          <strong>白名單不含「特殊」</strong>：那是焊死的固定武裝，本來就換不掉，拿類型過濾它沒有意義。</td>
+          <strong>白名單不含「特殊」</strong>：那是焊死的固定武裝，本來就換不掉，拿類型過濾它沒有意義。<br>
+          <strong>手盾不受白名單限制</strong>：類型雖是格鬥，但突擊與戰術形態在遊戲裡都帶得上（大盾不行）。這是程式裡的通則，不落盤，判斷走 <code>formAllowsWeapon()</code>（<code>src/utils/forms.ts</code>）。</td>
       </tr>
       <tr>
         <td><code>'fixedArmament'</code></td>

@@ -30,6 +30,9 @@ import type { FormGameRef } from './gameRef'
  *    切成無重疊無遺漏的 partition，PLAN-040 新增「特殊」後那個 partition 不再完整，
  *    正確表述是「特殊不參與過濾」而非「partition 壞了」。
  *
+ * ⚠ **手盾不受 `allow` 限制**（2026-12-24）：手盾的類型是「格鬥」，但戰術與突擊形態在遊戲裡都帶得上，
+ *    大盾則不行。判斷一律走 `formAllowsWeapon()`（src/utils/forms.ts），不要自己比對 `allow`。
+ *
  * 副作用（刻意）：「有無固定武裝」由 `kind === 'fixedArmament'` derive，不存平行布林；
  * union 也讓 TypeScript 逼你選邊、逼你填 weaponIds。
  */

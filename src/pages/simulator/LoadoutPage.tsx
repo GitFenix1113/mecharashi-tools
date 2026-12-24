@@ -10,7 +10,7 @@ import type { MechPartPosition } from '../../types/enums'
 import { useLoadoutGameData, type LoadoutStage } from '../../hooks/useFirestore'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useLayoutBreakpoint } from '../../hooks/useLayoutBreakpoint'
-import { equipSetKeys, equipSetLabel, hasIndependentLoadouts, lockedFormCards, DEFAULT_EQUIP_SET_KEY } from '../../utils/forms'
+import { equipSetKeys, equipSetLabel, formWeaponRule, hasIndependentLoadouts, lockedFormCards, DEFAULT_EQUIP_SET_KEY } from '../../utils/forms'
 import { slotLabel } from '../../utils/mechSlots'
 // ⏸ 部件混搭未開放前，四部位表暫時下架（見下方 JSX 內註解）。模組槽已於 052-G Phase C 開放
 import { MechPartsTable } from '../../components/mechs/MechSlotPanel'
@@ -2222,22 +2222,21 @@ const backpackRow = (b: Backpack): PickerRowItem => ({
  * ⚠ **這一條非有不可，因為那個規則今天在挑選器裡是完全隱形的。**
  *   `FORM_WEAPON_TYPE` 是 `structural` tier，而 052-I 驗收後 PickerShell
  *   把 structural 的項目**整批不列**（原本會摺疊成一行計數，改成不列的理由是
- *   「那一行對玩家沒有可行動的資訊」）。於是切到戰術形態、點開右手那一格，
+ *   「那一行對玩家沒有可行動的資訊」）。於是切到先鋒形態、點開肩部那一格，
  *   玩家看到的是一句「這一格沒有任何可裝的裝備。」—— 規則本身、以及規則講得
- *   一清二楚的那句「戰術形態只能裝備戰術類武器」，一個字都不會出現。
+ *   一清二楚的那句「先鋒形態只能裝備格鬥／射擊類武器」，一個字都不會出現。
  *
  *   `canEquipWeapon()` 的那句 reason 之所以到不了畫面，是因為它只掛在被濾掉的列上。
  *   本函式把同一件事講在**清單之上**：不論清單是短了一截還是整個空掉，都看得到。
  *
- * ⚠ 不重複實作 allow 清單的判斷 —— 直接讀 `ctx.form.restrict`，
+ * ⚠ 不重複實作限制的判斷 —— 句子來自 `formWeaponRule()`，
  *   與 `canEquipWeapon()` 的 `FORM_WEAPON_TYPE` 分支同一個來源。
  *   全鎖形態（`fixedArmament`）不走這裡：那是 `blockedReason()` 的 `ctx.lock`，
  *   整個挑選器降級，不是「清單短了一截」。
  */
 function formWeaponHint(ctx: ReturnType<typeof buildContext>): string | null {
-  const r = ctx.form?.restrict
-  if (r?.kind !== 'weaponType') return null
-  return `${ctx.form!.name}只能裝備${r.allow.join('／')}類武器，其餘不列入清單。`
+  if (ctx.form?.restrict.kind !== 'weaponType') return null
+  return `${formWeaponRule(ctx.form)}，其餘不列入清單。`
 }
 
 /**

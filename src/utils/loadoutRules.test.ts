@@ -726,6 +726,17 @@ test('形態武器類型白名單：先鋒（格鬥／射擊）擋得住突擊�
   assert.equal(canEquipWeapon(ctx, 群山之力, DUAL), null)
 })
 
+test('形態武器類型白名單：突擊與戰術形態帶得了手盾，其他格鬥武器仍擋', () => {
+  const 戰術形態 = form({ id: 'form_海莉絲_戰術', name: '戰術形態', order: 3, restrict: { kind: 'weaponType', allow: [WeaponType.Heavy] } })
+  const world = { ...WORLD, forms: [先鋒形態, 突擊形態, 戰術形態, 虛粒子形態] }
+  for (const f of [突擊形態, 戰術形態]) {
+    const ctx = buildContext({ pilotId: 海莉絲.id, mechId: 彌造者.id, sets: { [f.id]: { mounts: [] } } }, f.id, world)
+    assert.equal(canEquipWeapon(ctx, 聚合屏障, HAND_L), null, f.name)
+    assert.equal(canEquipWeapon(ctx, 群山之力, DUAL)?.reason, `${f.name}只能裝備${f === 戰術形態 ? '戰術' : '突擊'}類武器與手盾`)
+    assert.equal(slotHasCandidates(ctx, HAND_L), true, `${f.name}的手部有手盾可選`)
+  }
+})
+
 test('背包的 assemblableArmorType 是正向邏輯：[] 無限制、有值則必須包含本機甲', () => {
   assert.equal(canEquipBackpack(ctxOf({ mounts: [] }), 出力背包Ⅲ), null)
   const r = canEquipBackpack(ctxOf({ mounts: [] }), 輕型限定包)

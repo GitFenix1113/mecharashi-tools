@@ -70,7 +70,7 @@
     <tr><td>固定武裝</td><td>機甲部件的 <code>fixedArmament</code> 佔住的格不可更換；固定武裝本身不是可選裝備。</td><td><code>SLOT_OCCUPIED</code> / <code>FIXED_ARMAMENT</code></td></tr>
     <tr><td>形態全鎖</td><td><code>form.restrict.kind === 'fixedArmament'</code> 鎖死<strong>整套</strong>（虛粒子／巡航），不只被 mounts 佔住的那幾格。</td><td><code>FORM_LOCKED</code> · blocked</td></tr>
     <tr><td>機種限定</td><td><code>weapon.mechRestriction</code>。<strong>絕不可用 <code>type === '戰術'</code> 代替</strong>——實測 medium 49 筆 vs 戰術 44 筆，差 5 筆。</td><td><code>MECH_RESTRICTION</code> · structural</td></tr>
-    <tr><td>形態武器類型</td><td><code>form.restrict.allow</code> 白名單（「特殊」不參與過濾）。</td><td><code>FORM_WEAPON_TYPE</code> · structural</td></tr>
+    <tr><td>形態武器類型</td><td><code>form.restrict.allow</code> 白名單（「特殊」不參與過濾；手盾一律放行）。</td><td><code>FORM_WEAPON_TYPE</code> · structural</td></tr>
     <tr><td>背包機種</td><td><code>backpack.assemblableArmorType</code> 正向邏輯，<code>[]</code> ＝ 無限制。<strong>值是英文</strong>（Light／Medium／Heavy），必須走 <code>fromAssemblableArmorType()</code>；餵給 <code>toArmorType()</code> 會全部回 null、等於完全不過濾。</td><td><code>BACKPACK_ARMOR_TYPE</code> · structural</td></tr>
     <tr><td>背槽擇一</td><td>背包 <strong>XOR</strong> 背部武器（<code>SlotCapacity.back = 1</code>）。181/181 個背包 <code>slot='back'</code>。</td><td><code>BACK_SLOT_TAKEN</code> · situational</td></tr>
     <tr><td>負重</td><td><code>totalWeight() &lt;= effectiveOutput()</code>，判定的是<strong>裝上之後</strong>的總重。<strong>不阻擋</strong>，只提示 ＋ 提供解法。</td><td><code>OVERWEIGHT</code> · situational</td></tr>

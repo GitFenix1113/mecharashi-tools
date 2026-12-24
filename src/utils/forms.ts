@@ -7,6 +7,38 @@
 // 純函式、無 React / Firestore 依賴，可單測（npm test）。
 
 import type { MechForm } from '../types'
+import type { FormRestrict } from '../types/form'
+import type { Weapon } from '../types/weapon'
+import { WeaponKind, WeaponType } from '../types/enums.ts'
+
+/**
+ * 這個形態的武器類型限制，放不放行這把武器（全鎖形態不歸這裡管，見 `ctx.lock`）。
+ *
+ * ⚠ **手盾一律放行**，不看 `allow`：手盾的 type 是「格鬥」，但官方限制的是**種類**——
+ *   戰術＝五種戰術武器＋手盾、突擊＝四種突擊武器＋手盾（大盾都不行）。形態說明那句
+ *   「只能裝備戰術武器」沒提這個例外，但實戰確實帶得上。先鋒與機兵本來就含格鬥，不受影響。
+ *   目前每個限制類型的形態都放行手盾，所以寫成通則、不落盤；哪天有形態不放行，再加欄位。
+ */
+export function formAllowsWeapon(
+  restrict: FormRestrict | undefined,
+  weapon: Pick<Weapon, 'type' | 'kind'>,
+): boolean {
+  if (restrict?.kind !== 'weaponType') return true
+  return weapon.kind === WeaponKind.Buckler || (restrict.allow as readonly string[]).includes(weapon.type)
+}
+
+/** 畫面上要列出的「可裝備」清單：類型，加上不在那些類型裡的手盾。還沒設定類型時回空陣列。 */
+export function formAllowLabels(restrict: FormRestrict | undefined): string[] {
+  if (restrict?.kind !== 'weaponType' || !restrict.allow?.length) return []
+  return restrict.allow.includes(WeaponType.Melee) ? [...restrict.allow] : [...restrict.allow, WeaponKind.Buckler]
+}
+
+/** 「戰術形態只能裝備戰術類武器與手盾」——挑選器的提示與拒絕原因共用同一句。 */
+export function formWeaponRule(form: Pick<MechForm, 'name' | 'restrict'>): string {
+  const allow = form.restrict.kind === 'weaponType' ? form.restrict.allow : []
+  const extra = formAllowLabels(form.restrict).length > allow.length ? '與手盾' : ''
+  return `${form.name}只能裝備${allow.join('／')}類武器${extra}`
+}
 
 /**
  * 沒有獨立配裝的機師所用的單一分頁鍵。
