@@ -300,6 +300,7 @@ export interface RaidSeason {
   parserVersion: number
   /** 資料包 BuildNum，例 '376_ZiLongA' */
   sourceBuild: string
+  /** 待校欄位：'name'／'faction'＝該名稱旁標「待校」；'terms'＝這一期還有任何待校譯名（發布時寫入）。校完就沒有這個欄位 */
   i18nPending?: string[]
   /** 後台人工覆寫過的欄位路徑（PLAN-064 H；前台列成「人工修正」） */
   manualPaths?: string[]

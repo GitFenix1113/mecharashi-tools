@@ -13,7 +13,7 @@ import { RaidGuideLinks } from './RaidGuideLinks'
 // ─── 一期武裝討伐（PLAN-064 E-3）：/raids/:seasonId 與後台預覽共用 ─────────────────
 //
 // 難度分頁只畫該期實際有的難度（第 1 期只有初試、第 2–5 期沒有煉獄）。
-// 頁首來源說明：依陸版資料、面板是推算值、虛線底線＝譯名待校（E-8，措辭依開放問題 ① 選 A：不寫推算方式）。
+// 頁首來源說明：依陸版資料、面板是推算值；這一期還有待校譯名時才寫「尚在校對」與虛線底線的意思（E-8，措辭依開放問題 ① 選 A：不寫推算方式）。
 
 export interface RaidRewards {
   weapons: { name: string; pilot?: string }[]
@@ -51,6 +51,7 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
     setSeenReplay(replay)
     if (replay) setOpenGroup(replay)
   }
+  const translating = !!season.i18nPending?.length
   const weekApplies = season.weekBuffs.some((w) => w.difficulties.includes(difficulty))
   const totalLevels = stages.reduce((a, st) => a + Object.keys(st.raid?.variants ?? {}).length, 0)
   const idPrefix = preview ? 'preview-stage' : 'stage'
@@ -96,7 +97,7 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
 
       <p className="px-3 py-2 rounded border border-accent-cyan/25 bg-accent-cyan/5 text-[12px] text-text-secondary">
         ℹ 本頁依陸版遊戲資料整理，台版若有平衡調整可能不同。首領面板標「推算值」者是依資料推算的數字，未經台版實測、不含戰鬥中才成立的條件效果。
-        <span className="border-b border-dashed border-text-dim/70">虛線底線</span>的名稱是簡轉繁暫譯，尚在校對。
+        {translating && <><span className="border-b border-dashed border-text-dim/70">虛線底線</span>的名稱是簡轉繁暫譯，尚在校對。</>}
       </p>
 
       {/* 後台預覽不放捷徑：連結會離開審核頁 */}
@@ -208,7 +209,7 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
 
       <RaidManualNote paths={season.manualPaths} />
       <p className="text-[11px] text-text-dim">
-        資料來源：依陸版遊戲資料整理・譯名尚在校對，簡轉繁暫譯的名稱以虛線底線標示
+        資料來源：依陸版遊戲資料整理{translating && '・譯名尚在校對，簡轉繁暫譯的名稱以虛線底線標示'}
       </p>
     </div>
   )

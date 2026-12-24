@@ -27,7 +27,9 @@ export default function RaidsPage() {
         <div className="flex items-center gap-x-4 gap-y-1 flex-wrap mt-3 text-[11.5px] text-text-dim">
           <span className="inline-flex items-center gap-1.5"><span className="px-1.5 py-px rounded border border-accent-green/40 text-accent-green">台版 日期</span>台版已開放</span>
           <span className="inline-flex items-center gap-1.5"><span className="px-1.5 py-px rounded border border-dashed border-accent-yellow/60 text-accent-yellow">台版預計 日期</span>依時間線推估、尚未開放</span>
-          <span className="inline-flex items-center gap-1.5"><span className="border-b border-dashed border-text-dim/70">虛線底線</span>譯名待校</span>
+          {seasons.some((s) => s.i18nPending?.includes('name')) && (
+            <span className="inline-flex items-center gap-1.5"><span className="border-b border-dashed border-text-dim/70">虛線底線</span>譯名待校</span>
+          )}
         </div>
       </div>
 

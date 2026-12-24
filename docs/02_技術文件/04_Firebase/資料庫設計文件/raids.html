@@ -59,7 +59,7 @@
       <tr><td>groups</td><td>{ stageId, group, name, isFinal, bosses[] }[]</td><td>四個關卡組摘要，列表頁不必載 stages 就能畫首領名</td></tr>
       <tr><td>weekBuffs</td><td>{ week, name, desc?, effects[], difficulties[] }[]</td><td>支援協議Ⅰ～Ⅲ（第 4／5／6 週、只對初試與磨鍊有效）；effects 是屬性翻成的人讀文字</td></tr>
       <tr><td>published</td><td>boolean</td><td>公開開關：false＝已寫入但前台不列出（D-3）</td></tr>
-      <tr><td>parserVersion / sourceBuild / i18nPending</td><td>number / string / string[]?</td><td>擷取規則版本、資料包 BuildNum、待校欄位</td></tr>
+      <tr><td>parserVersion / sourceBuild / i18nPending</td><td>number / string / string[]?</td><td>擷取規則版本、資料包 BuildNum、待校欄位（<code>name</code>／<code>faction</code>；<code>terms</code>＝這一期還有任何待校譯名，發布時寫入）</td></tr>
       <tr><td>manualPaths</td><td>string[]?</td><td>後台覆寫過的欄位路徑（三個公開集合都有這欄，PLAN-064 H）；前台列成「人工修正（與陸版資料不同）」。只在發布時由覆寫產生，不要手寫</td></tr>
     </table>
   </div>

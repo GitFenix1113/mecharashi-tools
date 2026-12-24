@@ -177,7 +177,7 @@
 
   <div class="summary-row">
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-green)">42</div>
+      <div class="summary-num" style="color:var(--accent-green)">43</div>
       <div class="summary-lbl">已完成</div>
     </div>
     <div class="summary-card">
@@ -185,7 +185,7 @@
       <div class="summary-lbl">進行中</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-dim)">3</div>
+      <div class="summary-num" style="color:var(--text-dim)">2</div>
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
@@ -197,10 +197,10 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-red);">42 / 46</span>
+      <span style="color:var(--accent-red);">43 / 46</span>
     </div>
     <div class="progress-bar-bg">
-      <div class="progress-bar-fill" style="width: 91%"></div>
+      <div class="progress-bar-fill" style="width: 93%"></div>
     </div>
   </div>
 
@@ -262,7 +262,8 @@
     <strong style="color:var(--accent-green);">2026-12-24 譯名改取台版官方文字（C-4 補強）、F-5 第三筆實測（第 19 期）：</strong>
     匯入改成兩版資料逐欄位配對：台版已上線的期直接用官方繁中，記成「已校・台版官方」，人工校過的不覆蓋（<code>scripts/lib/raidTwText.mjs</code>，附測試）。第 19 期 296 條待校全部對上、待校歸零，其中 38 條改了字（宕機→當機、芯片→晶片、機兵→機甲、支援協議→支援協定…）；譯名表與第 19 期草稿已寫入正式庫，<b>仍由站長發布</b>。同日補完第 1～18 期（再新增 3,023 條）並重產 21 期草稿：第 1～19 期只剩 1 條待校（第 3、12 期共用的一段手槍描述，台版自己有兩種寫法），第 20、21 期台版還沒有、分別剩 141／154 條。報告新增譯名表容量檢查（最大一片 669 KB，單片上限約 1,000 KB）。
     同時更正兩處數值：每週加成的週次，台版是第 4／6／7 週（陸版 4／5／6）；推算段 v4 計入<b>手持盾牌</b>的護盾耐久（備份已同步），第 19 期辛迪、埃文、諾曼煉獄四部位與實測完全相同，回歸 13／13。影響 7 位持盾首領的單側手臂。21 期草稿都已是 v4。<br>
-    兩筆「磨煉未強化」的異常（第 10 期 <code>110202</code>、第 13 期 <code>113203</code>）已和台版資料比對：設定完全相同，第 6～19 期 56 關也只有這兩關的磨煉耐久等於初試，判定為官方設定如此，數值不改。前台註記改寫；後台把已查證的項目標成「可以發布」、不再算進異常數量（<code>raidAnomalies.json</code> 新增狀態 <code>tw-data</code>）。第 1～9 期已由站長發布。
+    兩筆「磨煉未強化」的異常（第 10 期 <code>110202</code>、第 13 期 <code>113203</code>）已和台版資料比對：設定完全相同，第 6～19 期 56 關也只有這兩關的磨煉耐久等於初試，判定為官方設定如此，數值不改。前台註記改寫；後台把已查證的項目標成「可以發布」、不再算進異常數量（<code>raidAnomalies.json</code> 新增狀態 <code>tw-data</code>）。<br>
+    同日站長把<b>第 1～19 期全部發布</b>（F-1），逐份與草稿比對相同、正式站各難度檢查正常。譯名校完的期不再顯示「尚在校對」：發布時若還有任何待校，會在該期 <code>i18nPending</code> 記 <code>terms</code>，前台依它決定要不要寫；第 20、21 期等台版上線後再發布。
   </div>
 </section>
 
@@ -749,11 +750,11 @@
       <div>
         <div class="task-name">F-1 &nbsp; 首次全量匯入與審核發布</div>
         <div class="task-desc">
-          照 A-7 報告跑 dry-run → 補譯名 → <code>--write</code> → 後台逐期審核發布 → 重跑確認全 ✅。先在本機演練一次備份（<code>backup-firestore.mjs</code>）。
+          照 A-7 報告跑 dry-run → 補譯名 → <code>--write</code> → 後台逐期審核發布 → 重跑確認全 ✅。先在本機演練一次備份（<code>backup-firestore.mjs</code>）。<br>2026-12-24 完成：第 1～19 期已發布、待校 0；第 20、21 期台版未開放，照例行流程處理。
         </div>
       </div>
       <div class="task-assignee">站長</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>

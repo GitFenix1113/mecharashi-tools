@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { applyTermOverrides, diffDraft, indexTerms, termHash, termKey } from './raidDraft.ts'
+import { applyTermOverrides, buildRaidDocs, diffDraft, indexTerms, termHash, termKey } from './raidDraft.ts'
 import type { Boss, RaidSeason, Stage } from '../types/boss.ts'
 
 const season = { id: 'raid-21', seq: 21, name: '伏影', nameCn: '伏影', difficulties: ['normal'], difficultyNames: { normal: '初試' },
@@ -50,6 +50,16 @@ test('applyTermOverrides：同一個草稿譯文對到兩種新譯名 → 不換
   assert.equal(r.bosses[0].name, '甲')
   assert.equal(r.applied.length, 0)
   assert.equal(r.stillPending.length, 2)
+})
+
+test('buildRaidDocs：還有任何待校（含說明文字）→ 該期標 terms；全部校完 → 沒有待校欄位', () => {
+  const draft = { season, stages: [stage], bosses: [boss], terms: [
+    { kind: 'text', cn: '击败卢克', tw: '擊敗盧克', status: 'pending' as const, source: 'machine', count: 1 },
+  ] }
+  assert.deepEqual(buildRaidDocs(draft, indexTerms([])).season.i18nPending, ['terms'])
+  assert.deepEqual(buildRaidDocs({ ...draft, season: { ...season, i18nPending: ['name'] } }, indexTerms([])).season.i18nPending, ['name', 'terms'])
+  const done = indexTerms([{ kind: 'text', entries: { a: { cn: '击败卢克', tw: '擊敗盧克', status: 'verified', source: 'official' } } }])
+  assert.equal('i18nPending' in buildRaidDocs(draft, done).season, false)
 })
 
 test('termKey', () => assert.equal(termKey('unit', '卢克'), 'unit\u0000卢克'))

@@ -238,5 +238,7 @@ export interface RaidBuildResult extends TermOverrideResult {
 export function buildRaidDocs(draft: Pick<RaidDraft, 'season' | 'stages' | 'bosses' | 'terms' | 'pending'>, terms: Map<string, RaidTermEntry>, overrides: RaidOverride[] = []): RaidBuildResult {
   const t = applyTermOverrides(draft, terms)
   const f = applyFieldOverrides(draft, t, overrides)
-  return { ...t, season: f.season, stages: f.stages, bosses: f.bosses, overrides: f.active, suspended: f.suspended }
+  // 名稱以外（技能、說明文字）的待校沒有逐項標記：整期記一個 'terms'，前台靠它決定要不要寫「尚在校對」
+  const season = t.stillPending.length ? { ...f.season, i18nPending: [...(f.season.i18nPending ?? []), 'terms'] } : f.season
+  return { ...t, season, stages: f.stages, bosses: f.bosses, overrides: f.active, suspended: f.suspended }
 }
