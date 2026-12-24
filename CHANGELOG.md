@@ -341,6 +341,7 @@
 
 ### ♻️ 重構
 
+- **research**: 舊科研資料與「研究所」頁退場，網址改轉到配裝模擬器（PLAN-066 D-1） (`34875ab`)
 - **lore**: 故事館元件泛化成兩館共用——LoreSubject 轉接層與 useLoreHall（PLAN-042-B Phase C） (`26c17ec`)
 - **icons**: PLAN-055 C — 圖示欄位只存官方檔名 key (`6e4e2bd`)
 - **docs**: 規劃書改為網站概要總覽，文件重新分級 (`1cea5f5`)
