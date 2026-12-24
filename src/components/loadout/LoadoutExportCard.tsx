@@ -4,7 +4,7 @@ import type { Component, NeuralDrive, NeuralDriveAbility, Pilot, PilotSkillDoc }
 import { hasMechArt, imageCandidates, pilotFullArtPath, mechKeyArtPath, mechPortraitCandidates } from '../../utils/assets'
 import { gameIconCandidates, weaponIconCandidates } from '../../utils/gameIcons'
 import { FallbackImage } from '../common/FallbackImage'
-import { moduleRows, slotComponents, wastedModuleStacks, weaponRows } from '../../utils/loadoutRows'
+import { moduleRows, slotComponents, wastedModuleStacks, wastedModuleText, weaponRows } from '../../utils/loadoutRows'
 import { ComponentsWType } from '../../types/enums'
 import type { WeaponSlotRef } from '../../types/slots'
 import { rigLayout, rigSlots } from '../../utils/rigLayout'
@@ -779,8 +779,7 @@ function ModuleBand({ ctx }: { ctx: LoadoutContext }) {
       }}>
         {wasted.map((st) => (
           <div key={moduleFamilyKey(st.mod)} style={{ color: C.yellow }}>
-            ⚠ {st.mod.name} 裝了 {st.positions.length} 顆、合計 {st.sum} 級，
-            但上限 {st.cap} 級 —— 超出的 {st.overflow} 級不生效
+            {wastedModuleText(st)}
           </div>
         ))}
         <div>模組等級由部位品質階與部位種類推算，效果取該等級的官方敘述。</div>

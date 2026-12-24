@@ -31,7 +31,7 @@
 import type { NeuralDriveAbility, PilotSkillDoc } from '../types'
 import type { LoadoutBudget, LoadoutContext } from './loadoutRules.ts'
 import { rigLayout, rigSlots } from './rigLayout.ts'
-import { moduleRows, slotComponentNames, wastedModuleStacks } from './loadoutRows.ts'
+import { moduleRows, slotComponentNames, wastedModuleStacks, wastedModuleText } from './loadoutRows.ts'
 import { defaultNdLevels, printedNdZones, zonePower } from './ndOverrides.ts'
 import type { NdPowerBonus } from './ndPowerBonus.ts'
 import { resolveNeuralDriveLevel } from './neuralDriveAbilities.ts'
@@ -178,10 +178,7 @@ export function loadoutSummaryText(input: LoadoutSummaryInput): string {
       if (m.dup) out.push('  同族疊加，效果不重複計算')
       else if (m.description) out.push(`  ${oneLine(m.description)}`)
     }
-    for (const st of wasted) {
-      out.push(`· ⚠ ${st.mod.name} 裝了 ${st.positions.length} 顆、合計 ${st.sum} 級，但上限 ${
-        st.cap} 級 —— 超出的 ${st.overflow} 級不生效`)
-    }
+    for (const st of wasted) out.push(`· ${wastedModuleText(st)}`)
   }
 
   // ── 神經驅動算力 ──────────────────────────────────────────────────────────

@@ -227,3 +227,16 @@ export function moduleRows(ctx: LoadoutContext): ModuleRow[] {
 export function wastedModuleStacks(ctx: LoadoutContext): ModuleStack[] {
   return [...ctx.stacks.values()].filter((st) => st.overflow > 0 && st.positions.length > 0)
 }
+
+/**
+ * 超限那一行的文字（匯出圖與純文字摘要共用）。
+ *
+ * ⚠ 有天生貢獻時一定要講出來：帕斯卡自帶出力模組 4 級，插兩顆Ⅱ 若只印
+ *   「合計 4 級，但上限 4 級 —— 超出的 4 級不生效」，讀起來像算錯。
+ */
+export function wastedModuleText(st: ModuleStack): string {
+  const total = st.innateSum > 0
+    ? `裝了 ${st.positions.length} 顆（${st.sum} 級）＋機甲自帶 ${st.innateSum} 級，合計 ${st.sum + st.innateSum} 級`
+    : `裝了 ${st.positions.length} 顆、合計 ${st.sum} 級`
+  return `⚠ ${st.mod.name} ${total}，但上限 ${st.cap} 級 —— 超出的 ${st.overflow} 級不生效`
+}

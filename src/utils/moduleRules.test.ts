@@ -21,7 +21,7 @@ import {
   EXCLUDED_MODULE_IDS, interfaceAcceptsRarity, interfaceState,
   isModuleCandidate, moduleCandidates,
   moduleLevelAt, moduleMaxLevel, moduleStatsAt, sumModuleStats,
-  moduleFamilyKey, moduleStacks, stackLevelOf,
+  moduleFamilyKey, moduleStacks, spareSlotsOf, stackLevelOf,
 } from './moduleRules.ts'
 import { buildShareIndex } from './loadoutCode/shareId.ts'
 
@@ -36,6 +36,8 @@ interface Fixture {
   moduleAddLevel: number | null
   source: unknown
   managedBy: string | null
+  /** 官方模組編號 —— 同族判定的正本（`moduleFamilyKey()`） */
+  gameRef?: { entryId: number }
   levels: { level: number }[]
   /** 頂層那排平坦數值欄位是不是全 0（鍵空間 ＝ 全庫 levels[] 出現過的數值鍵聯集） */
   flatAllZero: boolean
@@ -347,15 +349,80 @@ test('C-7 守門：候選池去階後恰為 169 族，其中 32 個雙人族全�
   }
 })
 
-test('C-7 守門：族鍵帶 slot 前綴，今天沒有跨槽位撞名（也不許有）', () => {
+/** 拿掉官方編號之後的族鍵 ＝ 沒回填 gameRef 的文件會走的那一條（slot＋名稱） */
+const nameKeyOf = (m: Pick<Fixture, 'name' | 'slot'>) => moduleFamilyKey({ name: m.name, slot: m.slot })
+
+test('族鍵守門：258 筆都有官方編號，缺一筆就會退回名稱鍵', () => {
+  assert.deepEqual(
+    MODULES.filter((m) => !m.gameRef?.entryId).map((m) => `${m.id}｜${m.name}`), [],
+    '有模組還沒回填 gameRef.entryId —— 同族的另一顆若有編號，兩顆會被算成兩族',
+  )
+})
+
+test('族鍵守門：天生副模組與同編號的通用模組Ⅰ／Ⅱ算同一族，共 11 族', () => {
+  // 遊戲內證據（2026-12-24）見 moduleRules.ts 的「族鍵」那一段：模組清單只列一列。
+  const merged = MODULES
+    .filter((m) => m.slot === ModuleSlot.BUILT_IN)
+    .map((sub) => ({ sub, mates: POOL.filter((m) => moduleFamilyKey(m) === moduleFamilyKey(sub)) }))
+    .filter(({ mates }) => mates.length > 0)
+  assert.deepEqual(
+    merged.map(({ sub }) => sub.gameRef!.entryId).sort((a, b) => a - b),
+    [4001, 4002, 4003, 4004, 4005, 4006, 4007, 4008, 4009, 4026, 4027],
+  )
+  for (const { sub, mates } of merged) {
+    assert.deepEqual(mates.map((m) => m.moduleAddLevel).sort(), [1, 2], `${sub.name} 應該配到Ⅰ與Ⅱ各一顆`)
+    assert.ok(mates.every((m) => m.slot === ModuleSlot.UNIVERSAL), `${sub.name} 配到的不是通用模組`)
+    // 三者共用一份等級，階數不同的話封頂值會取決於誰先建桶
+    assert.ok(mates.every((m) => m.levels.length === sub.levels.length), `${sub.name} 的階數與通用模組不一致`)
+  }
+})
+
+test('族鍵守門：編號分族與名稱分族只差三處，每一處都講得出理由', () => {
+  // 官方哪天把編號改掉、或站上填錯一筆，會先在這裡被看見。
+  const split = new Map<string, Set<string>>()   // 名稱同族、編號不同
+  const joined = new Map<string, Set<string>>()  // 編號同族、名稱不同
+  for (const m of MODULES) {
+    const byName = nameKeyOf(m)
+    const byEntry = moduleFamilyKey(m)
+    split.set(byName, (split.get(byName) ?? new Set()).add(byEntry))
+    joined.set(byEntry, (joined.get(byEntry) ?? new Set()).add(byName))
+  }
+  assert.deepEqual(
+    Object.fromEntries([...split].filter(([, v]) => v.size > 1).map(([k, v]) => [k, [...v].sort()])),
+    {
+      // mod_2030 是官方廢案（不進候選池），與 mod_2041 同名但不是同一顆
+      [`${ModuleSlot.SLOT_4}:自擬合模組`]: ['entry:2030', 'entry:2041'],
+      // 破曉者-02 的兩顆：一顆翻倍軀幹插槽、一顆翻倍腿部插槽，同名而效果不同
+      [`${ModuleSlot.EXCLUSIVE}:匯流樞紐`]: ['entry:20391', 'entry:20394'],
+    },
+  )
+  assert.deepEqual(
+    Object.fromEntries([...joined].filter(([, v]) => v.size > 1).map(([k, v]) => [k, [...v].sort()])),
+    // 台版官方文字是「防爆模組」；站上的通用模組Ⅰ／Ⅱ 2026-08-26 改名成「防暴」。
+    // 改回來之後這一筆會消失，把整個物件清空即可。
+    { 'entry:4008': [`${ModuleSlot.UNIVERSAL}:防暴模組`, `${ModuleSlot.UNIVERSAL}:防爆模組`] },
+  )
+})
+
+test('族鍵：沒有官方編號時退回名稱，副模組仍視同通用模組', () => {
+  const U = ModuleSlot.UNIVERSAL
+  assert.equal(moduleFamilyKey({ name: '出力模組Ⅱ', slot: U }), moduleFamilyKey({ name: '出力模組Ⅰ', slot: U }))
+  assert.equal(moduleFamilyKey({ name: '出力模組', slot: ModuleSlot.BUILT_IN }), moduleFamilyKey({ name: '出力模組Ⅱ', slot: U }))
+  // 特性／8 級／專屬不可因為同名就併進來
+  for (const slot of [ModuleSlot.SLOT_4, ModuleSlot.SLOT_8, ModuleSlot.EXCLUSIVE]) {
+    assert.notEqual(moduleFamilyKey({ name: '出力模組', slot }), moduleFamilyKey({ name: '出力模組Ⅱ', slot: U }), slot)
+  }
+})
+
+test('C-7 守門：名稱鍵帶 slot 前綴，今天沒有跨槽位撞名（也不許有）', () => {
   const byBase = new Map<string, Set<string>>()
   for (const m of POOL) {
-    const base = moduleFamilyKey(m).split(':').slice(1).join(':')
+    const base = nameKeyOf(m).split(':').slice(1).join(':')
     if (!byBase.has(base)) byBase.set(base, new Set())
     byBase.get(base)!.add(m.slot)
   }
   const cross = [...byBase.entries()].filter(([, slots]) => slots.size > 1)
-  assert.deepEqual(cross.map(([b]) => b), [], '有基底名跨兩種槽位 —— 幸好族鍵帶前綴，但要知道這件事發生了')
+  assert.deepEqual(cross.map(([b]) => b), [], '有基底名跨兩種槽位 —— 幸好名稱鍵帶前綴，但要知道這件事發生了')
 })
 
 test('C-7 守門：三種槽位的 addLevel 與階數', () => {
@@ -423,6 +490,15 @@ test('C-7：不同族各自獨立計算，互不影響', () => {
   assert.equal(stackLevelOf(stacks, a), 4)          // 2 ＋ 2，剛好滿
   assert.equal(stackLevelOf(stacks, b), 2)          // 1 ＋ 1，離 8 階還很遠
   assert.equal([...stacks.values()].filter((s) => s.overflow > 0).length, 0)
+})
+
+test('超限提醒：能換掉幾格，看的是拿掉之後會不會掉級', () => {
+  const spare = (adds: number[], overflow: number) => spareSlotsOf({ adds, overflow })
+  assert.equal(spare([2, 2, 2, 2], 4), 2, '四顆Ⅱ：拿掉兩顆仍滿級')
+  assert.equal(spare([2, 2], 4), 2, '天生已滿 ＋ 兩顆Ⅱ：兩顆都白費')
+  assert.equal(spare([2], 1), 0, '天生 3 級 ＋ 一顆Ⅱ：超出 1 級，但拿掉就掉回 3 級')
+  assert.equal(spare([2, 2, 1], 1), 1, 'Ⅱ＋Ⅱ＋Ⅰ：拿掉的是Ⅰ')
+  assert.equal(spare([], 0), 0)
 })
 
 test('C-7：查不到的 id 跳過，不讓整份堆疊爛掉', () => {

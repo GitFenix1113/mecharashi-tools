@@ -5,7 +5,7 @@ import { MECH_PART_ORDER } from '../../utils/chassisStats'
 import { partLabel } from '../../utils/moduleSlots'
 import {
   interfaceState, moduleLevelAt, moduleStatsAt, sumModuleStats,
-  moduleFamilyKey, type ModuleStack,
+  moduleFamilyKey, spareSlotsOf, type ModuleStack,
 } from '../../utils/moduleRules'
 import { ModuleSlot } from '../../types/enums'
 import { activeStacks, type LoadoutContext } from '../../utils/loadoutRules'
@@ -294,7 +294,8 @@ export function EquippedEffects({ ctx }: { ctx: LoadoutContext }) {
           {st.innateSum > 0 && <>，加上機甲自帶的 <strong>{st.innateSum}</strong> 級</>}
           ，合計 <strong>{st.sum + st.innateSum}</strong> 級，但它只有 <strong>{st.cap}</strong> 階
           —— 超出的 <strong>{st.overflow}</strong> 級<strong>不會生效</strong>。
-          把多的那幾格換成別的模組，等於白拿一份加成。
+          {/* 有一半在生效的那一格不能勸他換掉（見 `spareSlotsOf()`） */}
+          {spareSlotsOf(st) > 0 && <>其中 <strong>{spareSlotsOf(st)}</strong> 格換成別的模組，等於白拿一份加成。</>}
         </p>
       ))}
 
@@ -516,6 +517,10 @@ function SlotRow({ merged, ctx }: { merged: MergedLine; ctx: LoadoutContext }) {
           {/* 佔了幾格：合併之後「四格都是它」這件事沒有別的地方講得出來 */}
           {positions.length > 1 && (
             <span className={`${HUD.num} text-[10px] text-text-dim shrink-0`}>×{positions.length}</span>
+          )}
+          {/* 機甲也自帶這一族 ⇒ 上面那個 Lv 不全是插上去的（與自帶那一列的「含接口 N 格」對稱） */}
+          {stack && stack.innateSum > 0 && (
+            <span className="text-[10px] text-text-dim shrink-0">含自帶 {stack.innateSum} 級</span>
           )}
         </span>
         {fallbackId && !mod && (

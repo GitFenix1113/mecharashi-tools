@@ -65,6 +65,8 @@ const items = snap.docs
       moduleAddLevel: m.moduleAddLevel ?? null,
       source: m.source ?? null,
       managedBy: m.managedBy ?? null,
+      // 官方模組編號：同族判定（`moduleFamilyKey()`）的正本。只留 entryId，itemId 與分族無關。
+      gameRef: m.gameRef?.entryId ? { entryId: m.gameRef.entryId } : null,
       levels: (m.levels ?? []).map((l) => ({ level: l.level })),
       // PLAN-052-K 的兩個結構化欄位。帶進 fixture 是為了讓守門測試盯的是**正式庫的那 8 格**，
       // 而不是測試自己捏出來的假物件 —— 這兩個欄位今天只有 8 筆有值，

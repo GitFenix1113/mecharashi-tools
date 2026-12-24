@@ -37,7 +37,7 @@ const 一般模組 = mod('mod_3001', '攻堅模組', 8)
 /** 一份 `ctx.stacks`：`level` 給多少就是多少（本支不重算堆疊）。 */
 const stacksOf = (...entries: [Module, number][]): Map<string, ModuleStack> =>
   new Map(entries.map(([m, level]) => [moduleFamilyKey(m), {
-    mod: m, positions: [], sum: 0, innatePositions: [], innateSum: 0,
+    mod: m, positions: [], adds: [], sum: 0, innatePositions: [], innateSum: 0,
     cap: m.levels?.length ?? 0, level, overflow: 0,
   } as ModuleStack]))
 

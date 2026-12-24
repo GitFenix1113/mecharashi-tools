@@ -263,7 +263,25 @@ export function sumModuleStats(all: readonly ModuleStats[]): ModuleStats {
 //   遊戲自己的模組畫面就是把**同族加總**列成一條、並在預覽替換時標出 ∧／∨ 的增減，
 //   與本檔的 `moduleStacks()` ＋ 超限提醒是同一套語意。
 //
-// ── 為什麼族鍵是「名稱去掉尾端的 Ⅰ／Ⅱ」──────────────────────────────────
+// ── 族鍵：官方模組編號優先，沒有編號才看名稱（2026-12-24 改）──────────────────
+// 遊戲用「模組編號」（`gameRef.entryId`）計級：編號相同就是同一條等級，不管那幾級
+// 是機甲天生的（副模組）還是插上去的（通用模組Ⅰ／Ⅱ）。原本只看「slot＋名稱」，
+// 於是 `機甲副模組:出力模組` 與 `通用模組:出力模組` 被算成兩族、各自封頂 ——
+// 帕斯卡天生〈出力模組〉已滿級，再插兩顆〈出力模組Ⅱ〉會多算 +100 出力。
+//
+// 遊戲內證據（2026-12-24，站長帳號的既有虛擬換裝）：
+//   · 帕斯卡軀幹（天生出力 1 級）＋腿部〈出力模組Ⅱ〉→ 模組清單只有**一列**「出力模組 LV.3/4」
+//   · 殉道士四件（天生校準 4 級）＋雙臂〈校準模組Ⅱ〉→ **一列**「校準模組 超限」，
+//     說明停在 LV.MAX（命中 +10%）⇒ 「超限」只是提示超過上限，沒有更高的一階
+//
+// 會合併的共 11 族（編號 4001–4009、4026、4027）。其餘模組的分族結果與名稱鍵相同，
+// 只有一處例外：破曉者-02 兩顆同名、效果不同的〈匯流樞紐〉（20391／20394）
+// 原本被名稱併成一族，現在正確分開。
+//
+// ⚠ 沒有編號的文件（後台剛建檔、還沒回填 gameRef）退回名稱鍵，此時副模組視同通用模組，
+//   兩邊都還沒回填也照樣會合併。只回填了一邊時會暫時分成兩族 —— 補上編號就好。
+//
+// ── 名稱鍵：「名稱去掉尾端的 Ⅰ／Ⅱ」──────────────────────────────────────
 // 2026-08-27 全庫實測：候選池 186 筆去階後恰為 **155 族**，其中 31 族有兩名成員、
 // 124 族只有一名，**零跨槽位撞名**。31 個雙人族全部是通用模組的
 // `校準模組Ⅰ`(A 級／add 1) ／ `校準模組Ⅱ`(S 級／add 2) 這種配對，
@@ -272,9 +290,9 @@ export function sumModuleStats(all: readonly ModuleStats[]): ModuleStats {
 //
 // ⇒ 一顆 Ⅱ ＝ 兩顆 Ⅰ；混裝 Ⅰ＋Ⅱ 也照樣相加（1 ＋ 2 ＝ 3 級）。
 //
-// ⚠ 族鍵**帶 slot 前綴**。今天不帶也不會錯（零跨槽撞名），但官方哪天出一顆與既有通用模組
-//   同名的特性模組時，不帶前綴的版本會把兩族靜默併成一族 —— 與 `componentFamilyKey()`
-//   帶觸／應前綴是同一條理由。
+// ⚠ 名稱鍵**帶 slot 前綴**（副模組與通用模組共用「通用模組」）。官方哪天出一顆與既有
+//   通用模組同名的特性模組時，不帶前綴的版本會把兩族靜默併成一族 —— 與
+//   `componentFamilyKey()` 帶觸／應前綴是同一條理由。
 //
 // ── 天生模組也進同一個池（PLAN-052-K）──────────────────────────────────────
 // 「機甲自帶的那一顆」與「玩家插上去的那些」**共用同一個等級條目** ——
@@ -305,15 +323,23 @@ const TIER_SUFFIX = /[ⅠⅡ]$/
 export const moduleAddLevel = (mod: Pick<Module, 'moduleAddLevel'>): number =>
   mod.moduleAddLevel ?? 1
 
+/** 分族只需要這三個欄位。`gameRef` 選填：沒有就退回名稱鍵。 */
+type ModuleFamilyInput = Pick<Module, 'name' | 'slot' | 'gameRef'>
+
 /**
- * 同族鍵。**全站判斷「兩顆模組是不是同一顆的兩個階」的唯一入口。**
+ * 同族鍵。**全站判斷「兩顆模組是不是算同一條等級」的唯一入口。**
  *
- * 判準就是名稱（見上方那一段）。落一個 Firestore 欄位只是把同一件事寫第二遍，
- * 而官方改了名，資料上的 familyKey 不會跟著動 —— 與 `componentFamilyKey()` 逐字同一條理由。
- * 代價是它跟著官方的命名規則走，所以配一組 CI 守門測試釘住「155 族、31 個雙人族」。
+ * 有官方編號（`gameRef.entryId`）就用編號；沒有才用「slot＋去掉Ⅰ／Ⅱ的名稱」。
+ * 理由與遊戲內證據見上方那一段，CI 守門測試釘住族數與每一族的編號一致。
+ *
+ * ⚠ 這是頁面內部的鍵，**不可寫進資料庫、分享碼或網址**：補上編號的那一刻它會變。
  */
-export const moduleFamilyKey = (mod: Pick<Module, 'name' | 'slot'>): string =>
-  `${mod.slot}:${mod.name.trim().replace(TIER_SUFFIX, '')}`
+export function moduleFamilyKey(mod: ModuleFamilyInput): string {
+  const entryId = mod.gameRef?.entryId
+  if (entryId) return `entry:${entryId}`
+  const slot = mod.slot === ModuleSlot.BUILT_IN ? ModuleSlot.UNIVERSAL : mod.slot
+  return `${slot}:${mod.name.trim().replace(TIER_SUFFIX, '')}`
+}
 
 /** 一族模組在這台機體上的堆疊結果。 */
 export interface ModuleStack {
@@ -321,6 +347,8 @@ export interface ModuleStack {
   mod: Module
   /** 這一族**裝在**哪些接口，依 `MECH_PART_ORDER` 的順序。天生的不算在這裡 */
   positions: MechPartPosition[]
+  /** 每一格的插槽貢獻（含部位倍率），順序與 `positions` 相同 */
+  adds: number[]
   /** Σ 插槽貢獻（`moduleAddLevel` × 部位倍率，**未封頂**；超限提醒看的就是這個數） */
   sum: number
   /** 這一族的**天生**貢獻來自哪些部位（PLAN-052-K）。沒傳 `opts.innate` 時恆為空 */
@@ -367,7 +395,7 @@ export function moduleStacks(
     const key = moduleFamilyKey(mod)
     let st = out.get(key)
     if (!st) {
-      st = { mod, positions: [], sum: 0, innatePositions: [], innateSum: 0, cap: moduleMaxLevel(mod), level: 0, overflow: 0 }
+      st = { mod, positions: [], adds: [], sum: 0, innatePositions: [], innateSum: 0, cap: moduleMaxLevel(mod), level: 0, overflow: 0 }
       out.set(key, st)
     }
     // 代表取貢獻高的那一顆（Ⅱ 勝過 Ⅰ）—— 只影響顯示用的名稱與圖示，數值兩者相同
@@ -392,8 +420,10 @@ export function moduleStacks(
     const mod = lookup(id)
     if (!mod) continue
     const st = bucket(mod)
+    const add = moduleAddLevel(mod) * (opts.positionMultiplier?.[position] ?? 1)
     st.positions.push(position)
-    st.sum += moduleAddLevel(mod) * (opts.positionMultiplier?.[position] ?? 1)
+    st.adds.push(add)
+    st.sum += add
   }
 
   for (const st of out.values()) {
@@ -411,6 +441,23 @@ export function moduleStacks(
  *   那一支不知道別的格子裝了什麼，只答得出「這顆模組最高幾階」。
  *   兩者的差別正是本段機制：裝一顆通用Ⅱ 是 Lv2，裝兩顆才是 Lv4。
  */
-export function stackLevelOf(stacks: ReadonlyMap<string, ModuleStack>, mod: Pick<Module, 'name' | 'slot'>): number {
+export function stackLevelOf(stacks: ReadonlyMap<string, ModuleStack>, mod: ModuleFamilyInput): number {
   return stacks.get(moduleFamilyKey(mod))?.level ?? 0
+}
+
+/**
+ * 這一族最多能拿掉幾格而**不掉級**。超限提醒靠它決定要不要勸玩家換掉。
+ *
+ * ⚠ 不可寫成「有超限就能換一格」：天生 3 級＋一顆Ⅱ ＝ 5／4，超出 1 級，
+ *   但拿掉那顆會掉回 3 級 —— 它有一半在生效。
+ */
+export function spareSlotsOf(stack: Pick<ModuleStack, 'adds' | 'overflow'>): number {
+  let left = stack.overflow
+  let n = 0
+  for (const add of [...stack.adds].sort((a, b) => a - b)) {
+    if (add > left) break
+    left -= add
+    n++
+  }
+  return n
 }

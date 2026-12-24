@@ -9,7 +9,7 @@ import { HUD, HUD_ACTIONABLE, HUD_BTN, HUD_BTN_DANGER, HUD_INPUT, HUD_PANEL } fr
 import { ActionChevron } from './ActionChevron'
 import { CATALOG_SLOTS, SLOT_LABELS, partLabel } from '../../utils/moduleSlots'
 import {
-  interfaceState, moduleStatsAt, moduleFamilyKey, moduleAddLevel, moduleMaxLevel,
+  interfaceState, moduleStatsAt, moduleFamilyKey, moduleAddLevel, moduleMaxLevel, spareSlotsOf,
 } from '../../utils/moduleRules'
 import {
   moduleChoices, canEquipModule, planModuleFill, REJECTION_LABEL, structuralCounts,
@@ -427,7 +427,10 @@ function ModuleRow({ entry, ctx, stacks, onEquip, onFill }: {
    * 等玩家裝完第四顆再說「其實兩顆就滿了」，那兩格已經被他花掉了。
    */
   const stack = stacks.get(moduleFamilyKey(mod)) ?? null
-  const wouldWaste = stack !== null && stack.sum >= cap
+  // ⚠ 一律含**天生貢獻**：機甲自帶的副模組與同名通用模組算同一條等級，
+  //   只看插槽那一段會對「自帶已滿」的機甲說「再裝這顆 → Lv2」。
+  const have = stack ? stack.sum + stack.innateSum : 0
+  const wouldWaste = stack !== null && have >= cap
 
   /**
    * 一鍵裝滿的計畫。**在這裡算而不是塞進按鈕裡**：footer 那一行要不要存在，
@@ -491,8 +494,8 @@ function ModuleRow({ entry, ctx, stacks, onEquip, onFill }: {
                 {stack && (
                   <span className={`text-[12px] min-w-0 ${wouldWaste ? 'text-accent-yellow/90' : 'text-text-dim'}`}>
                     {wouldWaste
-                      ? `已裝 ${stack.positions.length} 顆同族、Lv${stack.level} / ${stack.cap} 已滿 —— 再裝一顆不會再提升`
-                      : `已裝 ${stack.positions.length} 顆同族、Lv${stack.level} / ${stack.cap}，再裝這顆 → Lv${Math.min(stack.sum + add, cap)}`}
+                      ? `${stackSourceText(stack)}、Lv${stack.level} / ${stack.cap} 已滿 —— 再裝一顆不會再提升`
+                      : `${stackSourceText(stack)}、Lv${stack.level} / ${stack.cap}，再裝這顆 → Lv${Math.min(have + add, cap)}`}
                   </span>
                 )}
                 <span className="ml-auto shrink-0"><FillButton plan={fill} onFill={onFill} /></span>
@@ -577,6 +580,14 @@ function fillTitle(plan: ModuleFillPlan): string {
   return parts.join('\n')
 }
 
+/** 這一族目前的等級從哪來：插在接口上的、機甲自帶的，或兩者都有。 */
+function stackSourceText(stack: ModuleStack): string {
+  const parts: string[] = []
+  if (stack.positions.length > 0) parts.push(`已裝 ${stack.positions.length} 顆同族`)
+  if (stack.innateSum > 0) parts.push(`機甲自帶 ${stack.innateSum} 級`)
+  return parts.join('＋')
+}
+
 /**
  * 超限提醒（使用者裁決 2026-08-27）。
  *
@@ -586,12 +597,14 @@ function fillTitle(plan: ModuleFillPlan): string {
  */
 function StackNote({ stack }: { stack: ModuleStack }) {
   if (stack.overflow > 0) {
+    const spare = spareSlotsOf(stack)
     return (
       <p className="mt-1.5 text-[12px] leading-relaxed text-accent-yellow/90">
-        ⚠ 這一族已裝 <strong>{stack.positions.length}</strong> 顆，合計
-        <strong> {stack.sum} </strong>級，但它只有 <strong>{stack.cap}</strong> 階 ——
-        超出的 <strong>{stack.overflow}</strong> 級<strong>不會生效</strong>，
-        那 {Math.ceil(stack.overflow / Math.max(1, stack.sum / stack.positions.length))} 格可以換別的模組。
+        ⚠ 這一族已裝 <strong>{stack.positions.length}</strong> 顆
+        {stack.innateSum > 0 && <>（{stack.sum} 級），加上機甲自帶的 <strong>{stack.innateSum}</strong> 級</>}
+        ，合計<strong> {stack.sum + stack.innateSum} </strong>級，但它只有 <strong>{stack.cap}</strong> 階 ——
+        超出的 <strong>{stack.overflow}</strong> 級<strong>不會生效</strong>
+        {spare > 0 ? <>，其中 {spare} 格可以換別的模組。</> : '。'}
       </p>
     )
   }

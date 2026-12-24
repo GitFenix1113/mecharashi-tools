@@ -10,6 +10,9 @@
   "moduleAddLevel": 1,
   "source": "拆機甲",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1001
+  },
   "levels": [
    {
     "level": 1
@@ -42,6 +45,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1002
+  },
   "levels": [
    {
     "level": 1
@@ -74,6 +80,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1003
+  },
   "levels": [
    {
     "level": 1
@@ -106,6 +115,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1004
+  },
   "levels": [
    {
     "level": 1
@@ -138,6 +150,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1005
+  },
   "levels": [
    {
     "level": 1
@@ -170,6 +185,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1006
+  },
   "levels": [
    {
     "level": 1
@@ -202,6 +220,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1007
+  },
   "levels": [
    {
     "level": 1
@@ -234,6 +255,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1008
+  },
   "levels": [
    {
     "level": 1
@@ -266,6 +290,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1009
+  },
   "levels": [
    {
     "level": 1
@@ -298,6 +325,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1010
+  },
   "levels": [
    {
     "level": 1
@@ -330,6 +360,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 1011
+  },
   "levels": [
    {
     "level": 1
@@ -362,6 +395,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2001
+  },
   "levels": [
    {
     "level": 1
@@ -394,6 +430,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2002
+  },
   "levels": [
    {
     "level": 1
@@ -426,6 +465,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2003
+  },
   "levels": [
    {
     "level": 1
@@ -455,6 +497,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2004
+  },
   "levels": [
    {
     "level": 1
@@ -487,6 +532,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2005
+  },
   "levels": [
    {
     "level": 1
@@ -519,6 +567,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2006
+  },
   "levels": [
    {
     "level": 1
@@ -551,6 +602,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2007
+  },
   "levels": [
    {
     "level": 1
@@ -583,6 +637,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2008
+  },
   "levels": [
    {
     "level": 1
@@ -615,6 +672,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2009
+  },
   "levels": [
    {
     "level": 1
@@ -647,6 +707,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2010
+  },
   "levels": [
    {
     "level": 1
@@ -679,6 +742,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2011
+  },
   "levels": [
    {
     "level": 1
@@ -711,6 +777,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2012
+  },
   "levels": [
    {
     "level": 1
@@ -740,6 +809,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2013
+  },
   "levels": [
    {
     "level": 1
@@ -769,6 +841,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2014
+  },
   "levels": [
    {
     "level": 1
@@ -801,6 +876,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2015
+  },
   "levels": [
    {
     "level": 1
@@ -830,6 +908,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2016
+  },
   "levels": [
    {
     "level": 1
@@ -862,6 +943,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2017
+  },
   "levels": [
    {
     "level": 1
@@ -891,6 +975,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2018
+  },
   "levels": [
    {
     "level": 1
@@ -923,6 +1010,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2019
+  },
   "levels": [
    {
     "level": 1
@@ -955,6 +1045,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2020
+  },
   "levels": [
    {
     "level": 1
@@ -987,6 +1080,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2021
+  },
   "levels": [
    {
     "level": 1
@@ -1016,6 +1112,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2022
+  },
   "levels": [
    {
     "level": 1
@@ -1048,6 +1147,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2023
+  },
   "levels": [
    {
     "level": 1
@@ -1080,6 +1182,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2024
+  },
   "levels": [
    {
     "level": 1
@@ -1112,6 +1217,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2025
+  },
   "levels": [
    {
     "level": 1
@@ -1141,6 +1249,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2026
+  },
   "levels": [
    {
     "level": 1
@@ -1170,6 +1281,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2027
+  },
   "levels": [
    {
     "level": 1
@@ -1199,6 +1313,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2028
+  },
   "levels": [
    {
     "level": 1
@@ -1231,6 +1348,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2029
+  },
   "levels": [
    {
     "level": 1
@@ -1260,6 +1380,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2030
+  },
   "levels": [
    {
     "level": 1
@@ -1292,6 +1415,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2031
+  },
   "levels": [
    {
     "level": 1
@@ -1324,6 +1450,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2032
+  },
   "levels": [
    {
     "level": 1
@@ -1356,6 +1485,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2033
+  },
   "levels": [
    {
     "level": 1
@@ -1388,6 +1520,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2035
+  },
   "levels": [
    {
     "level": 1
@@ -1420,6 +1555,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2036
+  },
   "levels": [
    {
     "level": 1
@@ -1451,6 +1589,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2037
+  },
   "levels": [
    {
     "level": 1
@@ -1483,6 +1624,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2040
+  },
   "levels": [
    {
     "level": 1
@@ -1515,6 +1659,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2041
+  },
   "levels": [
    {
     "level": 1
@@ -1547,6 +1694,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2042
+  },
   "levels": [
    {
     "level": 1
@@ -1579,6 +1729,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2043
+  },
   "levels": [
    {
     "level": 1
@@ -1611,6 +1764,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2044
+  },
   "levels": [
    {
     "level": 1
@@ -1642,6 +1798,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2045
+  },
   "levels": [
    {
     "level": 1
@@ -1674,6 +1833,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2046
+  },
   "levels": [
    {
     "level": 1
@@ -1706,6 +1868,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2047
+  },
   "levels": [
    {
     "level": 1
@@ -1738,6 +1903,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2049
+  },
   "levels": [
    {
     "level": 1
@@ -1770,6 +1938,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2050
+  },
   "levels": [
    {
     "level": 1
@@ -1802,6 +1973,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2051
+  },
   "levels": [
    {
     "level": 1
@@ -1834,6 +2008,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2052
+  },
   "levels": [
    {
     "level": 1
@@ -1866,6 +2043,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2053
+  },
   "levels": [
    {
     "level": 1
@@ -1898,6 +2078,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2054
+  },
   "levels": [
    {
     "level": 1
@@ -1930,6 +2113,9 @@
    "拆機甲"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2055
+  },
   "levels": [
    {
     "level": 1
@@ -1962,6 +2148,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2056
+  },
   "levels": [
    {
     "level": 1
@@ -1993,6 +2182,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2057
+  },
   "levels": [
    {
     "level": 1
@@ -2024,6 +2216,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2058
+  },
   "levels": [
    {
     "level": 1
@@ -2056,6 +2251,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2059
+  },
   "levels": [
    {
     "level": 1
@@ -2088,6 +2286,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2060
+  },
   "levels": [
    {
     "level": 1
@@ -2120,6 +2321,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2061
+  },
   "levels": [
    {
     "level": 1
@@ -2152,6 +2356,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2062
+  },
   "levels": [
    {
     "level": 1
@@ -2184,6 +2391,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2064
+  },
   "levels": [
    {
     "level": 1
@@ -2209,6 +2419,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2065
+  },
   "levels": [
    {
     "level": 1
@@ -2241,6 +2454,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2067
+  },
   "levels": [
    {
     "level": 1
@@ -2273,6 +2489,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2068
+  },
   "levels": [
    {
     "level": 1
@@ -2305,6 +2524,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2069
+  },
   "levels": [
    {
     "level": 1
@@ -2337,6 +2559,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2070
+  },
   "levels": [
    {
     "level": 1
@@ -2369,6 +2594,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 2084
+  },
   "levels": [
    {
     "level": 1
@@ -2401,6 +2629,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3001
+  },
   "levels": [
    {
     "level": 1
@@ -2445,6 +2676,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3002
+  },
   "levels": [
    {
     "level": 1
@@ -2489,6 +2723,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3003
+  },
   "levels": [
    {
     "level": 1
@@ -2533,6 +2770,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3004
+  },
   "levels": [
    {
     "level": 1
@@ -2577,6 +2817,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3005
+  },
   "levels": [
    {
     "level": 1
@@ -2618,6 +2861,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3006
+  },
   "levels": [
    {
     "level": 1
@@ -2662,6 +2908,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3007
+  },
   "levels": [
    {
     "level": 1
@@ -2706,6 +2955,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3008
+  },
   "levels": [
    {
     "level": 1
@@ -2750,6 +3002,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3009
+  },
   "levels": [
    {
     "level": 1
@@ -2794,6 +3049,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3010
+  },
   "levels": [
    {
     "level": 1
@@ -2838,6 +3096,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3011
+  },
   "levels": [
    {
     "level": 1
@@ -2881,6 +3142,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3012
+  },
   "levels": [
    {
     "level": 1
@@ -2925,6 +3189,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3013
+  },
   "levels": [
    {
     "level": 1
@@ -2969,6 +3236,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3014
+  },
   "levels": [
    {
     "level": 1
@@ -3013,6 +3283,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3015
+  },
   "levels": [
    {
     "level": 1
@@ -3057,6 +3330,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3016
+  },
   "levels": [
    {
     "level": 1
@@ -3101,6 +3377,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3017
+  },
   "levels": [
    {
     "level": 1
@@ -3144,6 +3423,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3018
+  },
   "levels": [
    {
     "level": 1
@@ -3188,6 +3470,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3019
+  },
   "levels": [
    {
     "level": 1
@@ -3231,6 +3516,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3020
+  },
   "levels": [
    {
     "level": 1
@@ -3274,6 +3562,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3021
+  },
   "levels": [
    {
     "level": 1
@@ -3318,6 +3609,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3022
+  },
   "levels": [
    {
     "level": 1
@@ -3362,6 +3656,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3023
+  },
   "levels": [
    {
     "level": 1
@@ -3406,6 +3703,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3024
+  },
   "levels": [
    {
     "level": 1
@@ -3450,6 +3750,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3025
+  },
   "levels": [
    {
     "level": 1
@@ -3494,6 +3797,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3026
+  },
   "levels": [
    {
     "level": 1
@@ -3535,6 +3841,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3027
+  },
   "levels": [
    {
     "level": 1
@@ -3576,6 +3885,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3028
+  },
   "levels": [
    {
     "level": 1
@@ -3619,6 +3931,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3030
+  },
   "levels": [
    {
     "level": 1
@@ -3662,6 +3977,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3031
+  },
   "levels": [
    {
     "level": 1
@@ -3705,6 +4023,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3032
+  },
   "levels": [
    {
     "level": 1
@@ -3748,6 +4069,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3033
+  },
   "levels": [
    {
     "level": 1
@@ -3791,6 +4115,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3034
+  },
   "levels": [
    {
     "level": 1
@@ -3834,6 +4161,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3035
+  },
   "levels": [
    {
     "level": 1
@@ -3878,6 +4208,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3036
+  },
   "levels": [
    {
     "level": 1
@@ -3921,6 +4254,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3037
+  },
   "levels": [
    {
     "level": 1
@@ -3964,6 +4300,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3038
+  },
   "levels": [
    {
     "level": 1
@@ -4007,6 +4346,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3039
+  },
   "levels": [
    {
     "level": 1
@@ -4050,6 +4392,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3040
+  },
   "levels": [
    {
     "level": 1
@@ -4093,6 +4438,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3041
+  },
   "levels": [
    {
     "level": 1
@@ -4136,6 +4484,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3042
+  },
   "levels": [
    {
     "level": 1
@@ -4179,6 +4530,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3043
+  },
   "levels": [
    {
     "level": 1
@@ -4222,6 +4576,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3044
+  },
   "levels": [
    {
     "level": 1
@@ -4265,6 +4622,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3045
+  },
   "levels": [
    {
     "level": 1
@@ -4308,6 +4668,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3046
+  },
   "levels": [
    {
     "level": 1
@@ -4349,6 +4712,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3047
+  },
   "levels": [
    {
     "level": 1
@@ -4390,6 +4756,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3049
+  },
   "levels": [
    {
     "level": 1
@@ -4433,6 +4802,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3050
+  },
   "levels": [
    {
     "level": 1
@@ -4476,6 +4848,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3051
+  },
   "levels": [
    {
     "level": 1
@@ -4519,6 +4894,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3052
+  },
   "levels": [
    {
     "level": 1
@@ -4560,6 +4938,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3053
+  },
   "levels": [
    {
     "level": 1
@@ -4601,6 +4982,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3054
+  },
   "levels": [
    {
     "level": 1
@@ -4644,6 +5028,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3055
+  },
   "levels": [
    {
     "level": 1
@@ -4687,6 +5074,9 @@
    "機甲不可拆"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3056
+  },
   "levels": [
    {
     "level": 1
@@ -4730,6 +5120,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3057
+  },
   "levels": [
    {
     "level": 1
@@ -4773,6 +5166,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3058
+  },
   "levels": [
    {
     "level": 1
@@ -4816,6 +5212,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 3070
+  },
   "levels": [
    {
     "level": 1
@@ -4859,6 +5258,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4001
+  },
   "levels": [
    {
     "level": 1
@@ -4890,6 +5292,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4001
+  },
   "levels": [
    {
     "level": 1
@@ -4921,6 +5326,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4002
+  },
   "levels": [
    {
     "level": 1
@@ -4952,6 +5360,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4002
+  },
   "levels": [
    {
     "level": 1
@@ -4983,6 +5394,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4003
+  },
   "levels": [
    {
     "level": 1
@@ -5014,6 +5428,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4003
+  },
   "levels": [
    {
     "level": 1
@@ -5045,6 +5462,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4004
+  },
   "levels": [
    {
     "level": 1
@@ -5076,6 +5496,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4004
+  },
   "levels": [
    {
     "level": 1
@@ -5107,6 +5530,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4005
+  },
   "levels": [
    {
     "level": 1
@@ -5138,6 +5564,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4005
+  },
   "levels": [
    {
     "level": 1
@@ -5169,6 +5598,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4006
+  },
   "levels": [
    {
     "level": 1
@@ -5200,6 +5632,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4006
+  },
   "levels": [
    {
     "level": 1
@@ -5231,6 +5666,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4007
+  },
   "levels": [
    {
     "level": 1
@@ -5262,6 +5700,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4007
+  },
   "levels": [
    {
     "level": 1
@@ -5293,6 +5734,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4008
+  },
   "levels": [
    {
     "level": 1
@@ -5324,6 +5768,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4008
+  },
   "levels": [
    {
     "level": 1
@@ -5355,6 +5802,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4009
+  },
   "levels": [
    {
     "level": 1
@@ -5386,6 +5836,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4009
+  },
   "levels": [
    {
     "level": 1
@@ -5417,6 +5870,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4010
+  },
   "levels": [
    {
     "level": 1
@@ -5448,6 +5904,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4010
+  },
   "levels": [
    {
     "level": 1
@@ -5477,6 +5936,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4011
+  },
   "levels": [
    {
     "level": 1
@@ -5508,6 +5970,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4011
+  },
   "levels": [
    {
     "level": 1
@@ -5539,6 +6004,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4012
+  },
   "levels": [
    {
     "level": 1
@@ -5570,6 +6038,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4012
+  },
   "levels": [
    {
     "level": 1
@@ -5601,6 +6072,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4013
+  },
   "levels": [
    {
     "level": 1
@@ -5632,6 +6106,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4013
+  },
   "levels": [
    {
     "level": 1
@@ -5663,6 +6140,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4014
+  },
   "levels": [
    {
     "level": 1
@@ -5694,6 +6174,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4014
+  },
   "levels": [
    {
     "level": 1
@@ -5725,6 +6208,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4015
+  },
   "levels": [
    {
     "level": 1
@@ -5756,6 +6242,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4015
+  },
   "levels": [
    {
     "level": 1
@@ -5787,6 +6276,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4016
+  },
   "levels": [
    {
     "level": 1
@@ -5818,6 +6310,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4016
+  },
   "levels": [
    {
     "level": 1
@@ -5849,6 +6344,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4017
+  },
   "levels": [
    {
     "level": 1
@@ -5880,6 +6378,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4017
+  },
   "levels": [
    {
     "level": 1
@@ -5911,6 +6412,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4018
+  },
   "levels": [
    {
     "level": 1
@@ -5942,6 +6446,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4018
+  },
   "levels": [
    {
     "level": 1
@@ -5973,6 +6480,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4019
+  },
   "levels": [
    {
     "level": 1
@@ -6004,6 +6514,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4019
+  },
   "levels": [
    {
     "level": 1
@@ -6035,6 +6548,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4020
+  },
   "levels": [
    {
     "level": 1
@@ -6066,6 +6582,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4020
+  },
   "levels": [
    {
     "level": 1
@@ -6097,6 +6616,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4021
+  },
   "levels": [
    {
     "level": 1
@@ -6128,6 +6650,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4021
+  },
   "levels": [
    {
     "level": 1
@@ -6159,6 +6684,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4022
+  },
   "levels": [
    {
     "level": 1
@@ -6190,6 +6718,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4022
+  },
   "levels": [
    {
     "level": 1
@@ -6221,6 +6752,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4023
+  },
   "levels": [
    {
     "level": 1
@@ -6252,6 +6786,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4023
+  },
   "levels": [
    {
     "level": 1
@@ -6283,6 +6820,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4024
+  },
   "levels": [
    {
     "level": 1
@@ -6314,6 +6854,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4024
+  },
   "levels": [
    {
     "level": 1
@@ -6345,6 +6888,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4025
+  },
   "levels": [
    {
     "level": 1
@@ -6376,6 +6922,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4025
+  },
   "levels": [
    {
     "level": 1
@@ -6407,6 +6956,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4026
+  },
   "levels": [
    {
     "level": 1
@@ -6438,6 +6990,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4026
+  },
   "levels": [
    {
     "level": 1
@@ -6469,6 +7024,9 @@
    "未知"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4027
+  },
   "levels": [
    {
     "level": 1
@@ -6500,6 +7058,9 @@
    "未知"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4027
+  },
   "levels": [
    {
     "level": 1
@@ -6531,6 +7092,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4028
+  },
   "levels": [
    {
     "level": 1
@@ -6562,6 +7126,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4028
+  },
   "levels": [
    {
     "level": 1
@@ -6593,6 +7160,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4029
+  },
   "levels": [
    {
     "level": 1
@@ -6624,6 +7194,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4029
+  },
   "levels": [
    {
     "level": 1
@@ -6655,6 +7228,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4030
+  },
   "levels": [
    {
     "level": 1
@@ -6686,6 +7262,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4030
+  },
   "levels": [
    {
     "level": 1
@@ -6717,6 +7296,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4032
+  },
   "levels": [
    {
     "level": 1
@@ -6748,6 +7330,9 @@
    "商店"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4032
+  },
   "levels": [
    {
     "level": 1
@@ -6779,6 +7364,9 @@
    "商店"
   ],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 4033
+  },
   "levels": [
    {
     "level": 1
@@ -6810,6 +7398,9 @@
    "拆機甲"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2073
+  },
   "levels": [
    {
     "level": 1
@@ -6841,6 +7432,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3067
+  },
   "levels": [
    {
     "level": 1
@@ -6884,6 +7478,9 @@
    "拆機甲"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2074
+  },
   "levels": [
    {
     "level": 1
@@ -6915,6 +7512,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20344
+  },
   "levels": [
    {
     "level": 1
@@ -6937,6 +7537,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20343
+  },
   "levels": [
    {
     "level": 1
@@ -6959,6 +7562,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20342
+  },
   "levels": [
    {
     "level": 1
@@ -6981,6 +7587,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20341
+  },
   "levels": [
    {
     "level": 1
@@ -7004,6 +7613,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20483
+  },
   "levels": [
    {
     "level": 1
@@ -7030,6 +7642,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20481
+  },
   "levels": [
    {
     "level": 1
@@ -7055,6 +7670,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3061
+  },
   "levels": [
    {
     "level": 1
@@ -7100,6 +7718,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20761
+  },
   "levels": [
    {
     "level": 1
@@ -7130,6 +7751,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3060
+  },
   "levels": [
    {
     "level": 1
@@ -7173,6 +7797,9 @@
    "拆機甲"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2077
+  },
   "levels": [
    {
     "level": 1
@@ -7204,6 +7831,9 @@
    "拆機甲"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2071
+  },
   "levels": [
    {
     "level": 1
@@ -7235,6 +7865,9 @@
    "未知"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4033
+  },
   "levels": [
    {
     "level": 1
@@ -7267,6 +7900,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20383
+  },
   "levels": [
    {
     "level": 1
@@ -7293,6 +7929,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20381
+  },
   "levels": [
    {
     "level": 1
@@ -7318,6 +7957,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20394
+  },
   "levels": [
    {
     "level": 1
@@ -7342,6 +7984,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20393
+  },
   "levels": [
    {
     "level": 1
@@ -7364,6 +8009,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20392
+  },
   "levels": [
    {
     "level": 1
@@ -7386,6 +8034,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20391
+  },
   "levels": [
    {
     "level": 1
@@ -7410,6 +8061,9 @@
    "拆機甲"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2072
+  },
   "levels": [
    {
     "level": 1
@@ -7441,6 +8095,9 @@
    "拆機甲"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2079
+  },
   "levels": [
    {
     "level": 1
@@ -7472,6 +8129,9 @@
    "拆機甲"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2078
+  },
   "levels": [
    {
     "level": 1
@@ -7503,6 +8163,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3063
+  },
   "levels": [
    {
     "level": 1
@@ -7546,6 +8209,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2082
+  },
   "levels": [
    {
     "level": 1
@@ -7577,6 +8243,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20455
+  },
   "levels": [
    {
     "level": 1
@@ -7602,6 +8271,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20457
+  },
   "levels": [
    {
     "level": 1
@@ -7627,6 +8299,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20456
+  },
   "levels": [
    {
     "level": 1
@@ -7652,6 +8327,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20458
+  },
   "levels": [
    {
     "level": 1
@@ -7677,6 +8355,9 @@
    "未知"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3062
+  },
   "levels": [
    {
     "level": 1
@@ -7720,6 +8401,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3066
+  },
   "levels": [
    {
     "level": 1
@@ -7763,6 +8447,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3065
+  },
   "levels": [
    {
     "level": 1
@@ -7806,6 +8493,9 @@
    "拆機甲"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2080
+  },
   "levels": [
    {
     "level": 1
@@ -7837,6 +8527,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 20581
+  },
   "levels": [
    {
     "level": 1
@@ -7862,6 +8555,9 @@
    "拆機甲"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2081
+  },
   "levels": [
    {
     "level": 1
@@ -7893,6 +8589,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 30482
+  },
   "levels": [
    {
     "level": 1
@@ -7918,6 +8617,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 30481
+  },
   "levels": [
    {
     "level": 1
@@ -7943,6 +8645,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 30484
+  },
   "levels": [
    {
     "level": 1
@@ -7968,6 +8673,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "auto",
+  "gameRef": {
+   "entryId": 30483
+  },
   "levels": [
    {
     "level": 1
@@ -7993,6 +8701,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2075
+  },
   "levels": [
    {
     "level": 1
@@ -8026,6 +8737,9 @@
    "未知"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20661
+  },
   "levels": [
    {
     "level": 1
@@ -8056,6 +8770,9 @@
    "未知"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3059
+  },
   "levels": [
    {
     "level": 1
@@ -8099,6 +8816,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3064
+  },
   "levels": [
    {
     "level": 1
@@ -8142,6 +8862,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3069
+  },
   "levels": [
    {
     "level": 1
@@ -8185,6 +8908,9 @@
    "未知"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3068
+  },
   "levels": [
    {
     "level": 1
@@ -8226,6 +8952,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4027
+  },
   "levels": [
    {
     "level": 1
@@ -8255,6 +8984,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4026
+  },
   "levels": [
    {
     "level": 1
@@ -8284,6 +9016,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4004
+  },
   "levels": [
    {
     "level": 1
@@ -8313,6 +9048,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4008
+  },
   "levels": [
    {
     "level": 1
@@ -8342,6 +9080,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4007
+  },
   "levels": [
    {
     "level": 1
@@ -8371,6 +9112,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4005
+  },
   "levels": [
    {
     "level": 1
@@ -8400,6 +9144,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4001
+  },
   "levels": [
    {
     "level": 1
@@ -8431,6 +9178,9 @@
    "機甲不可拆"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4034
+  },
   "levels": [
    {
     "level": 1
@@ -8464,6 +9214,9 @@
    "未知"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20833
+  },
   "levels": [
    {
     "level": 1
@@ -8488,6 +9241,9 @@
    "未知"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20832
+  },
   "levels": [
    {
     "level": 1
@@ -8512,6 +9268,9 @@
    "未知"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20831
+  },
   "levels": [
    {
     "level": 1
@@ -8536,6 +9295,9 @@
    "未知"
   ],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20834
+  },
   "levels": [
    {
     "level": 1
@@ -8556,6 +9318,9 @@
   "moduleAddLevel": 1,
   "source": "未知",
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4003
+  },
   "levels": [
    {
     "level": 1
@@ -8585,6 +9350,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4002
+  },
   "levels": [
    {
     "level": 1
@@ -8614,6 +9382,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4006
+  },
   "levels": [
    {
     "level": 1
@@ -8643,6 +9414,9 @@
   "moduleAddLevel": 1,
   "source": [],
   "managedBy": "manual",
+  "gameRef": {
+   "entryId": 4009
+  },
   "levels": [
    {
     "level": 1

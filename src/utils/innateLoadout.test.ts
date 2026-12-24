@@ -24,13 +24,24 @@ import type { Mech, Module, Pilot } from '../types/index.ts'
 import { ArmorType, MechPartPosition } from '../types/enums.ts'
 import { resolveChassis } from './chassisStats.ts'
 import { moduleFamilyKey } from './moduleRules.ts'
-import { activeStacks, buildContext, buildWorld } from './loadoutRules.ts'
+import { activeStacks, buildContext, buildWorld, loadoutBudget, planModuleFill } from './loadoutRules.ts'
+import { moduleRows, wastedModuleStacks, wastedModuleText } from './loadoutRows.ts'
 import { DEFAULT_EQUIP_SET_KEY } from './forms.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const MODS = JSON.parse(
   fs.readFileSync(path.join(here, '__fixtures__', 'modules.json'), 'utf8'),
 ) as Module[]
+/**
+ * 出力模組三顆（天生／Ⅰ／Ⅱ）補回各階出力值。
+ *
+ * fixture 刻意不留數值欄位（見 gen-module-fixture.mjs 檔頭），而「可用出力有沒有多算」
+ * 正是天生與插槽分兩族時會錯的那個數字。
+ */
+for (const m of MODS) {
+  if (m.gameRef?.entryId !== 4026) continue
+  m.levels = [25, 50, 75, 100].map((output_bonus, i) => ({ level: i + 1, output_bonus })) as never
+}
 const MODULE_MAP = new Map<string, Module>(MODS.map((m) => [m.id, m]))
 const nameOf = (id: string) => MODULE_MAP.get(id)?.name ?? id
 
@@ -88,12 +99,24 @@ const 彌造者 = mech({
   moduleFixedIds: ['mod_彌造者_fixed_1', 'sub_mod_火力模組'],
 })
 
+/** 馬爾薩斯（正式庫）：副＝耐久 */
+const 馬爾薩斯 = mech({
+  id: 'mech_017_馬爾薩斯', name: '馬爾薩斯',
+  module4Id: 'mod_2009', module8Id: 'mod_3007', moduleFixedIds: ['sub_mod_耐久模組'],
+})
+
+/** 開拓者（正式庫）：副＝防爆。站上的通用模組叫「防暴模組Ⅰ／Ⅱ」，名稱對不起來 */
+const 開拓者 = mech({
+  id: 'mech_007_開拓者', name: '開拓者',
+  module4Id: 'mod_2011', module8Id: 'mod_3023', moduleFixedIds: ['sub_mod_防爆模組'],
+})
+
 const 海莉絲 = { id: 'pilot_049_海莉絲', name: '海莉絲' } as unknown as Pilot
 const 別人 = { id: 'pilot_001_誰', name: '誰' } as unknown as Pilot
 
 const world = buildWorld({
   pilots: [海莉絲, 別人],
-  mechs: [帕斯卡, 輝龍, 復仇女神, 彌造者],
+  mechs: [帕斯卡, 輝龍, 復仇女神, 彌造者, 馬爾薩斯, 開拓者],
   weapons: [], backpacks: [], modules: MODS,
 })
 
@@ -210,7 +233,7 @@ test('D-2 部位倍率一併從機體解出來（破曉者-02〈匯流樞紐〉�
 
 test('D-1 ctx.stacks 是全頁唯一的等級池：插槽貢獻疊在天生之上', () => {
   // 帕斯卡的天生出力模組已 4 級（＝滿），再插一顆同族的上去只會超限
-  const ctx = ctxOf({ mechId: 帕斯卡.id, modules: { torso: 'sub_mod_出力模組' } })
+  const ctx = ctxOf({ mechId: 帕斯卡.id, modules: { torso: 'mod_4026' } })
   const st = ctx.stacks.get(moduleFamilyKey(MODULE_MAP.get('sub_mod_出力模組')!))!
   assert.equal(st.innateSum, 4)
   assert.equal(st.sum, 1, '插槽那一顆')
@@ -227,6 +250,74 @@ test('D-1 換掉部位之後，原本超限的插槽模組會**開始生效**', 
   assert.equal(st.innateSum, 6)
   assert.equal(st.level, 7)
   assert.equal(st.overflow, 0)
+})
+
+// ─── 天生副模組與同編號的通用模組算同一條等級（2026-12-24 遊戲內確認）────────
+
+test('帕斯卡＋兩顆〈出力模組Ⅱ〉：出力只加 100，不是 200', () => {
+  const 原廠 = ctxOf({ mechId: 帕斯卡.id })
+  assert.equal(loadoutBudget(原廠).output.modules, 100, '天生 4 級 ＝ 滿級')
+
+  const ctx = ctxOf({ mechId: 帕斯卡.id, modules: { leftArm: 'mod_4026_2', rightArm: 'mod_4026_2' } })
+  assert.equal(loadoutBudget(ctx).output.modules, 100, '插的那兩顆全部超限，一點都不能多給')
+
+  const same = activeStacks(ctx).filter((st) => st.mod.gameRef?.entryId === 4026)
+  assert.equal(same.length, 1, '遊戲的模組清單只有一列')
+  assert.deepEqual(
+    { innate: same[0].innateSum, slot: same[0].sum, level: same[0].level, overflow: same[0].overflow },
+    { innate: 4, slot: 4, level: 4, overflow: 4 },
+  )
+})
+
+test('天生未滿＋插槽：兩邊相加（站長虛擬換裝的實際畫面 LV.3/4）', () => {
+  // 帕斯卡只留軀幹（天生出力 1 級），其餘三件換馬爾薩斯，腿部插〈出力模組Ⅱ〉
+  const ctx = ctxOf({
+    mechId: 帕斯卡.id,
+    parts: { leftArm: 馬爾薩斯.id, rightArm: 馬爾薩斯.id, legs: 馬爾薩斯.id },
+    modules: { legs: 'mod_4026_2' },
+  })
+  assert.equal(levelOf(ctx, 'mod_4026_2'), 3, '天生 1 ＋ 插槽 2')
+  assert.equal(levelOf(ctx, 'sub_mod_出力模組'), 3, '從天生那一顆查也是同一個數字')
+  assert.equal(levelOf(ctx, 'sub_mod_耐久模組'), 3, '馬爾薩斯三件各 1 級（同一張畫面的另一列）')
+  assert.equal(loadoutBudget(ctx).output.modules, 75)
+  assert.equal(wastedModuleStacks(ctx).length, 0)
+})
+
+test('站上名稱不一致也要合併：〈防爆模組〉與〈防暴模組Ⅱ〉同編號 4008', () => {
+  const ctx = ctxOf({ mechId: 開拓者.id, modules: { torso: 'mod_4008_2' } })
+  assert.equal(levelOf(ctx, 'mod_4008_2'), 4)
+  assert.equal(wastedModuleStacks(ctx).length, 1, '天生已滿，插的那顆全部超限')
+})
+
+test('超限提醒：純天生不提醒；插了才提醒，而且講得出天生佔幾級', () => {
+  assert.deepEqual(wastedModuleStacks(ctxOf({ mechId: 帕斯卡.id })), [], '玩家沒插任何東西，沒有東西可換')
+
+  const ctx = ctxOf({ mechId: 帕斯卡.id, modules: { leftArm: 'mod_4026_2', rightArm: 'mod_4026_2' } })
+  const [st, ...rest] = wastedModuleStacks(ctx)
+  assert.equal(rest.length, 0)
+  assert.deepEqual(st.positions, ['leftArm', 'rightArm'], '只列玩家插的那兩格')
+  assert.equal(
+    wastedModuleText(st),
+    '⚠ 出力模組Ⅱ 裝了 2 顆（4 級）＋機甲自帶 4 級，合計 8 級，但上限 4 級 —— 超出的 4 級不生效',
+  )
+  // 匯出圖與文字摘要的模組列：同族第二格不重印
+  assert.deepEqual(moduleRows(ctx).map((r) => [r.name, r.stack?.level, r.dup]), [
+    ['出力模組Ⅱ', 4, false], ['出力模組Ⅱ', 4, true],
+  ])
+})
+
+test('一鍵裝滿：天生已滿的族不給按鈕，差幾級才補幾格', () => {
+  const 出力Ⅱ = MODULE_MAP.get('mod_4026_2')!
+  const pilotId = 別人.id   // 沒選機師時四格都不能裝，noop 會是另一個原因
+  const full = planModuleFill(ctxOf({ mechId: 帕斯卡.id, pilotId }), 出力Ⅱ)
+  assert.deepEqual([full.noop, full.blockedSlots, full.levelBefore], [true, 0, 4])
+
+  // 換掉三件 ⇒ 天生只剩 1 級，兩顆Ⅱ 就滿（1＋2＋2 ≥ 4）
+  const plan = planModuleFill(ctxOf({
+    mechId: 帕斯卡.id, pilotId,
+    parts: { leftArm: 馬爾薩斯.id, rightArm: 馬爾薩斯.id, legs: 馬爾薩斯.id },
+  }), 出力Ⅱ)
+  assert.deepEqual([plan.levelBefore, plan.targets.length, plan.levelAfter], [1, 2, 4])
 })
 
 // ─── D-3：觸發式模組失效 ────────────────────────────────────────────────────
