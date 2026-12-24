@@ -167,7 +167,7 @@
 
   <div class="summary-row">
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-green)">14</div>
+      <div class="summary-num" style="color:var(--accent-green)">20</div>
       <div class="summary-lbl">已完成</div>
     </div>
     <div class="summary-card">
@@ -175,11 +175,11 @@
       <div class="summary-lbl">進行中</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-dim)">3</div>
+      <div class="summary-num" style="color:var(--text-dim)">2</div>
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-primary)">13</div>
+      <div class="summary-num" style="color:var(--text-primary)">18</div>
       <div class="summary-lbl">開發者任務</div>
     </div>
   </div>
@@ -187,10 +187,10 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-green);">14 / 17</span>
+      <span style="color:var(--accent-green);">20 / 22</span>
     </div>
     <div class="progress-bar-bg">
-      <div class="progress-bar-fill" style="width: 82%"></div>
+      <div class="progress-bar-fill" style="width: 91%"></div>
     </div>
   </div>
 
@@ -397,11 +397,11 @@
     <div class="task-group-header">
       <div class="task-group-title">D-2 &nbsp; 補齊四號通道的紀錄</div>
       <div class="task-group-meta">站長</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc">在遊戲的「錄影倉庫」把四號通道那場從頭播放一次，再重跑 A-1 的腳本</div>
+        <div class="task-desc">2026-12-24 站長在「錄影倉庫」重播後重產：四號通道 2 回合 19 步、沒有缺步，四關的逐擊加總與耐久減少全部相符</div>
       </div>
     </div>
   </div>
@@ -465,6 +465,83 @@
       <div>
         <div class="task-desc">2026-12-24 比對：首領四部位耐久的推算值與實戰 12 個部位有 11 個相同（諾曼左臂少 2,982，疑似漏算手盾，當日已修正為全部相同），開場敵機數量一致。同日發布，三關重播在正式站逐步檢查正常</div>
         <div class="task-file">後台 /admin/raids</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Phase F -->
+<section class="section">
+  <div class="section-label green">Phase F</div>
+  <div class="section-title">通關陣容、出戰配置與播放呈現</div>
+  <div class="section-desc">2026-12-24 站長看過正式站後提出：進場前要先看得到出戰角色與完整配置，篇幅用分頁收，移動與傷害要更清楚。</div>
+
+  <div class="task-group" id="F-1">
+    <div class="task-group-header">
+      <div class="task-group-title">F-1 &nbsp; 通關陣容清單</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">仿遊戲選關畫面：左邊首領半身像與關卡名，右邊五格機師頭像與潛能，沒上場的格子留空；同時當作該難度的關卡選單。其他難度只放一行捷徑</div>
+        <div class="task-file">RaidStageRoster、RaidSeasonView</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="F-2">
+    <div class="task-group-header">
+      <div class="task-group-title">F-2 &nbsp; 關卡分頁</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">關卡情報／出戰配置／戰鬥重播三頁，有紀錄的關卡才出現；網址 <code>?squad=2</code>、<code>?replay=2</code> 各自指到分頁</div>
+        <div class="task-file">RaidStageSection、RaidStageGuide、RaidSeasonPage</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="F-3">
+    <div class="task-group-header">
+      <div class="task-group-title">F-3 &nbsp; 詳細出戰配置</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">每位機師一頁：武器、背包、模組、技能、EX 技能、神經驅動、晶片屬性、科研特訓；元件與神經驅動縮成圖示，點了看說明；海莉絲三種形態分開列。與分享碼的內容一致由測試把關</div>
+        <div class="task-file">ReplaySquad、RefTile</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="F-4">
+    <div class="task-group-header">
+      <div class="task-group-title">F-4 &nbsp; 移動路線</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">走過的格子上色並畫出轉折箭頭，棋子沿路線逐格走到定點，再出現攻擊。紀錄只有起點與終點，中間依地形推算最短路，頁面有註明</div>
+        <div class="task-file">ReplayBoard、RaidReplay</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="F-5">
+    <div class="task-group-header">
+      <div class="task-group-title">F-5 &nbsp; 傷害呈現</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">棋盤上直接跳出每個目標的傷害；右欄改成一個目標一張卡：合計、各部位前後耐久、破壞或擊破標記、由誰打出幾擊</div>
+        <div class="task-file">ReplayDetail、ReplayBoard</div>
       </div>
     </div>
   </div>

@@ -12,7 +12,8 @@ import { test } from 'node:test'
 import { decodeLoadout, type ShareIndexes } from '../utils/loadoutCode/codec.ts'
 import { buildShareIndex, type ShareIdKind } from '../utils/loadoutCode/shareId.ts'
 import {
-  buildFrames, buildMaxHp, cellKind, damageByUnit, damageLines, isDown, raidGuidePath, stepAction, stepDamage, unitLabels, usedBounds,
+  buildFrames, buildMaxHp, cellKind, damageByUnit, isDown, pathLength, raidGuidePath, raidStageView, shortNumber, stepAction, stepDamage, stepImpacts,
+  stepMs, unitLabels, usedBounds, walkMs,
   type RaidGuide, type RaidGuideEntry, type RaidGuideNotes, type ReplayStage, type UnitState,
 } from './raidGuides.ts'
 
@@ -41,7 +42,11 @@ test('目錄與各期內容一致', () => {
   for (const g of guides) {
     const e = index.find((x) => x.season === g.season)!
     assert.deepEqual([e.seq, e.name, e.difficulty, e.difficultyName], [g.seq, g.name, g.difficulty, g.difficultyName])
-    assert.deepEqual(e.stages, g.stages.map(({ group, name, win, turns }) => ({ group, name, win, turns })))
+    assert.deepEqual(e.stages, g.stages.map(({ group, name, win, turns, units, squad }) => ({
+      group, name, win, turns,
+      bosses: Object.values(units).filter((u) => u.boss).map((u) => ({ name: u.name, ...(u.face ? { face: u.face } : {}) })),
+      squad: squad.map((m) => ({ unit: m.unit, name: units[m.unit].name, face: units[m.unit].face, potential: m.potential })),
+    })))
   }
 })
 
@@ -51,13 +56,14 @@ test('只有白名單欄位，沒有面板攻擊值、裝甲或帳號資訊', ()
   }
   for (const g of guides) only(g, 'season seq name difficulty difficultyName updatedAt buffs stages', g.season)
   each((s, label) => {
-    only(s, 'group name win clearedAt turns board units start squad steps', label)
+    only(s, 'group name win clearedAt turns maxed board units start squad steps', label)
     for (const u of Object.values(s.units)) only(u, 'name side hp ap pilot face boss whole', label)
     for (const m of s.squad) {
-      only(m, 'unit potential power loadout missing', label)
-      only(m.loadout, 'pilot mech weapons backpack modules code', label)
+      only(m, 'unit potential power code build', label)
+      only(m.build, 'mech parts sets modules skills ex nd ndBonus chips trainings', label)
+      for (const x of m.build.sets) only(x, 'form used weapons backpack', label)
     }
-    for (const q of s.steps) only(q, 'turn unit skill ref at hits state max buffs', label)
+    for (const q of s.steps) only(q, 'turn unit skill ref at path hits heals state max buffs', label)
   })
 })
 
@@ -86,7 +92,7 @@ test('盤面連貫：都站在能站的格子、不重疊、耐久在上限內�
   })
 })
 
-test('敵方少掉的耐久，等於紀錄裡的傷害（打爆部位時實扣可以較少）', () => {
+test('敵方少掉的耐久，等於傷害減回復（打爆部位時實扣可以較少，不會被擊破的留 1 點）', () => {
   each((s, label) => {
     const frames = buildFrames(s)
     s.steps.forEach((q, i) => {
@@ -95,10 +101,29 @@ test('敵方少掉的耐久，等於紀錄裡的傷害（打爆部位時實扣�
         if (!prev || s.units[id].side !== 'enemy') continue
         for (let p = 0; p < 4; p++) {
           const lost = (prev[2 + p] as number) - (u[2 + p] as number)
-          const dealt = (q.hits ?? []).reduce((n, h) => n + (h[1] === id && h[2] === p ? h[4] : 0), 0)
-          assert.ok(lost === dealt || (dealt > lost && u[2 + p] === 0) || lost < 0, `${label} 第 ${i + 1} 步 ${s.units[id].name} 部位 ${p}：少 ${lost}、傷害 ${dealt}`)
+          const sum = (list: [string, string, number, ...number[]][] | undefined) => (list ?? []).reduce((n, h) => n + (h[1] === id && h[2] === p ? h.at(-1) as number : 0), 0)
+          const dealt = sum(q.hits) - sum(q.heals)
+          assert.ok(lost === dealt || (dealt > lost && (u[2 + p] as number) <= 1), `${label} 第 ${i + 1} 步 ${s.units[id].name} 部位 ${p}：少 ${lost}、傷害減回復 ${dealt}`)
         }
       }
+    })
+  })
+})
+
+test('路線從原地出發、走在棋盤上，終點就是出手的位置', () => {
+  each((s, label) => {
+    const frames = buildFrames(s)
+    s.steps.forEach((q, i) => {
+      if (!q.path) return
+      const where = `${label} 第 ${i + 1} 步`, from = frames[i][q.unit]
+      assert.deepEqual(q.path[0], [from[0], from[1]], `${where} 起點不對`)
+      q.path.slice(1).forEach(([x, y], k) => {
+        const [px, py] = q.path![k]
+        assert.ok((x === px) !== (y === py), `${where} 有一段不是直線`)
+        assert.ok(x >= 0 && y >= 0 && x < s.board.cols && y < s.board.rows, `${where} 走出棋盤`)
+      })
+      const [x, y] = q.path.at(-1)!
+      assert.ok(['floor', 'water'].includes(cellKind(s.board.cells[y * s.board.cols + x])), `${where} 停在不能站的格子`)
     })
   })
 })
@@ -106,13 +131,30 @@ test('敵方少掉的耐久，等於紀錄裡的傷害（打爆部位時實扣�
 test('配裝解得開、頭像檔存在、效果都有名稱', () => {
   each((s, label, g) => {
     for (const m of s.squad) {
-      const r = decodeLoadout(m.loadout.code, indexes), u = s.units[m.unit]
+      const r = decodeLoadout(m.code, indexes), u = s.units[m.unit]
       assert.ok(r.ok, `${label} ${u.name} 的分享碼解不開`)
       assert.deepEqual(r.unresolved, [], `${label} ${u.name} 有站上查不到的裝備`)
       assert.equal(r.draft.pilotId, u.pilot)
+      // 頁面列的配置與「套用到模擬器」的分享碼要是同一套
+      assert.equal(r.draft.mechId, m.build.mech)
+      assert.deepEqual(r.draft.skills?.carried ?? [], m.build.skills)
+      assert.equal(r.draft.skills?.mod, m.build.ex)
+      assert.deepEqual(r.draft.trainings, m.build.trainings)
+      const ids = (list: (string | undefined)[]) => list.filter((x) => !!x).sort()
+      assert.deepEqual(ids(Object.values(r.draft.modules ?? {})), ids(m.build.modules.flatMap((x) => x.parts.map(() => x.id))))
+      for (const [key, set] of Object.entries(r.draft.sets)) {
+        const b = m.build.sets.find((x) => (x.form ?? 'default') === key)!
+        assert.deepEqual(ids(set.mounts.map((x) => x.weaponId)), ids(b.weapons.filter((w) => !w.fixed).map((w) => w.id)), `${label} ${u.name} 的武器`)
+        assert.deepEqual(
+          ids(set.mounts.flatMap((x) => [...(x.setup?.triggerComponentIds ?? []), ...(x.setup?.effectComponentIds ?? [])])),
+          ids(b.weapons.flatMap((w) => w.components ?? [])), `${label} ${u.name} 的元件`)
+        assert.equal(set.backpackId, b.backpack)
+      }
+      assert.equal(m.build.sets.filter((x) => x.used).length, 1, `${label} ${u.name} 要有一套出戰中的武裝`)
       assert.ok(!r.draft.name && !r.draft.note, `${label} ${u.name} 的分享碼帶著名稱或備註`)
       assert.ok(existsSync(at(`../../public/images/game/${u.face}_head.webp`)), `${label} ${u.name} 沒有頭像`)
     }
+    for (const u of Object.values(s.units)) if (u.boss && u.face) for (const k of ['head', 'half']) assert.ok(existsSync(at(`../../public/images/game/${u.face}_${k}.webp`)), `${label} ${u.name} 沒有 ${k} 圖`)
     for (const q of s.steps) for (const [, b] of q.buffs ?? []) assert.ok(g.buffs[b], `${label} 效果 ${b} 沒有名稱`)
   })
 })
@@ -157,12 +199,29 @@ test('buildFrames：差分疊加，還沒登場的單位不在盤面上', () => 
   assert.ok(f[3][4002])
 })
 
-test('damageLines：同一組出手者與目標合併，分得出聯動與回擊', () => {
-  assert.deepEqual(damageLines(demo.steps[0], demo.units).map((l) => [l.from, l.to, l.total, l.relation, l.parts.length]), [
-    ['1001', '4001', 8, 'self', 2], ['1002', '4001', 3, 'link', 1], ['4001', '1001', 4, 'counter', 1],
-  ])
-  assert.equal(stepDamage(demo.steps[0], demo.units), 11)
+test('stepImpacts：依目標合計，分得出聯動、回擊與效果，並附各部位前後耐久', () => {
+  const f = buildFrames(demo), step = demo.steps[0]
+  const [boss, me] = stepImpacts(step, demo.units, f[0], f[1], buildMaxHp(demo)[1])
+  assert.deepEqual([boss.to, boss.damage, boss.down], ['4001', 11, false])
+  assert.deepEqual(boss.sources.map((x) => [x.from, x.relation, x.damage, x.hits]), [['1001', 'self', 8, 3], ['1002', 'link', 3, 1]])
+  assert.deepEqual(boss.parts.map((p) => [p.part, p.damage, p.before, p.after, p.max]), [[0, 9, 20, 11, 20], [1, 2, 5, 3, 5]])
+  assert.deepEqual([me.to, me.sources[0].relation], ['1001', 'counter'])
+  assert.equal(stepDamage(step, demo.units), 11)
   assert.deepEqual(damageByUnit(demo), { 1001: 8, 1002: 3 })
+
+  const last: typeof step = { turn: 1, unit: '1001', hits: [['fx', '4001', 0, 1, 11]], heals: [['1002', '1001', 0, 4]], state: { 1001: [1, 2, 10, 5, 5, 8, 3], 4001: [3, 3, 0, 3, 5, 8, 6] } }
+  const [k, h] = stepImpacts(last, demo.units, f[1], { ...f[1], ...last.state }, buildMaxHp(demo)[1])
+  assert.deepEqual([k.sources[0].relation, k.down, k.parts[0].broken], ['effect', true, true])
+  assert.deepEqual([h.to, h.damage, h.heal, h.parts[0].after], ['1001', 0, 4, 10])
+})
+
+test('路線長度、播放時間與棋盤上的數字', () => {
+  const path: [number, number][] = [[1, 1], [1, 4], [3, 4]]
+  assert.equal(pathLength(path), 5)
+  assert.equal(walkMs(undefined), 0)
+  assert.ok(walkMs(path) > walkMs([[1, 1], [1, 2]]))
+  assert.ok(stepMs({ turn: 1, unit: '1', path, state: {} }) > stepMs({ turn: 1, unit: '1', state: {} }))
+  assert.deepEqual([980, 10000, 26913, 105432].map(shortNumber), ['980', '1萬', '2.7萬', '11萬'])
 })
 
 test('棋子短標：同一關的敵方不重複', () => {
@@ -184,9 +243,13 @@ test('stepAction 與 usedBounds', () => {
   assert.deepEqual(usedBounds(demo, f), { x0: 0, y0: 0, x1: 5, y1: 4 })
 })
 
-test('重播連結帶難度與關卡，沒收錄的關卡退回第一個有收錄的', () => {
+test('連結帶難度、關卡與分頁，沒收錄的關卡退回第一個有收錄的', () => {
   const e = index.find((x) => x.season === 'raid-19')!
   assert.equal(raidGuidePath(e, 2), '/raids/raid-19?d=d4&replay=2')
   assert.equal(raidGuidePath(e), '/raids/raid-19?d=d4&replay=1')
   assert.equal(raidGuidePath(e, 9), '/raids/raid-19?d=d4&replay=1')
+  assert.equal(raidGuidePath(e, 4, 'squad'), '/raids/raid-19?d=d4&squad=4')
+  assert.deepEqual(raidStageView(new URLSearchParams('d=d4&replay=2')), { group: 2, tab: 'replay' })
+  assert.deepEqual(raidStageView(new URLSearchParams('squad=3')), { group: 3, tab: 'squad' })
+  assert.equal(raidStageView(new URLSearchParams('d=d4&replay=x')), undefined)
 })

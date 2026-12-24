@@ -7,10 +7,12 @@ import { RaidTimeline } from './RaidTimeline'
 import { Tx } from './RaidTx'
 import { RaidManualNote } from './RaidManualNote'
 import { unitMechs, type RaidSeasonLink } from '../../utils/raidView'
-import type { RaidGuideEntry } from '../../lib/raidGuides'
-import { RaidStageReplay } from './replay/RaidStageReplay'
+import type { RaidGuideEntry, RaidStageTab } from '../../lib/raidGuides'
+import { RaidStageGuide } from './replay/RaidStageGuide'
 
 // ─── 一個關卡組在某個難度（PLAN-064 E-3／E-5／E-6）───────────────────────────
+
+const TABS: [RaidStageTab, string][] = [['info', '關卡情報'], ['squad', '出戰配置'], ['replay', '戰鬥重播']]
 
 function Chip({ label, children, tone = 'border-border text-text-secondary' }: { label: string; children: React.ReactNode; tone?: string }) {
   return (
@@ -29,7 +31,7 @@ function SectionLabel({ zh, en }: { zh: string; en: string }) {
   )
 }
 
-export function RaidStageSection({ stage, difficulty, bosses, related, defaultOpen, open: openProp, onToggle, idPrefix = 'stage', guide, autoReplay }: {
+export function RaidStageSection({ stage, difficulty, bosses, related, defaultOpen, open: openProp, onToggle, idPrefix = 'stage', guide, tab = 'info', onTab }: {
   stage: Stage
   difficulty: RaidDifficulty
   bosses: Record<string, Boss>
@@ -40,9 +42,10 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
   open?: boolean
   onToggle?: () => void
   idPrefix?: string
-  /** 這一關、這個難度有通關重播時才傳 */
+  /** 這一關、這個難度有通關紀錄時才傳；有才分頁 */
   guide?: RaidGuideEntry
-  autoReplay?: boolean
+  tab?: RaidStageTab
+  onTab?: (tab: RaidStageTab) => void
 }) {
   const [openState, setOpenState] = useState(!!defaultOpen)
   const open = openProp ?? openState
@@ -88,8 +91,24 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
 
       {!open && summary && <div className="px-4 pb-3 -mt-1 text-[12.5px] text-text-secondary">{summary}</div>}
 
-      {open && (
-        <div className="px-4 pb-4 space-y-4 border-t border-border/60 pt-3">
+      {open && guide && (
+        <div role="tablist" aria-label={`${v.name}的內容`} className="flex gap-1 border-b border-border px-3">
+          {TABS.map(([key, label]) => (
+            <button
+              key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => onTab?.(key)}
+              className={`-mb-px min-h-11 border-b-2 px-3 text-[14px] transition-colors cursor-pointer sm:px-4 ${
+                tab === key ? 'border-accent-orange font-bold text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {open && guide && tab !== 'info' && <div className="px-4 pb-4 pt-3"><RaidStageGuide entry={guide} group={raid.group} tab={tab} /></div>}
+
+      {open && !(guide && tab !== 'info') && (
+        <div className={`px-4 pb-4 space-y-4 pt-3 ${guide ? '' : 'border-t border-border/60'}`}>
           {(v.anomalies?.length ?? 0) > 0 && v.anomalies!.map((a, i) => (
             <div key={`a${i}`} className="px-3 py-1.5 rounded border border-accent-yellow/30 bg-accent-yellow/10 text-[12px] text-accent-yellow">⚠ {a}</div>
           ))}
@@ -172,7 +191,6 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
             <SectionLabel zh="增援與回合事件" en="Timeline" />
             <RaidTimeline variant={v} refDict={refDict} unitDict={unitDict} />
           </div>
-          {guide && <RaidStageReplay entry={guide} group={raid.group} autoOpen={autoReplay} />}
           <RaidManualNote paths={stage.manualPaths} difficulty={difficulty} />
         </div>
       )}

@@ -227,6 +227,7 @@
   <div class="decision-block">
     <strong>決策五：配裝沿用站長配裝卡（PLAN-052-H）</strong><br>
     出戰機師各附一套配裝，直接寫出模組名稱，點了就帶進模擬器。另外標出潛能與戰力，讓讀者判斷自己的練度差多少。
+    <b>2026-12-24 改</b>：武裝討伐要在進場前看清楚整套配置，改成自己的詳細版面，見決策八；「套用到模擬器」不變。
   </div>
   <div class="decision-block">
     <strong>決策六：看得出數字的來源</strong><br>
@@ -235,6 +236,14 @@
   <div class="decision-block">
     <strong>決策七：效果與技能連到既有說明</strong><br>
     每一步列出獲得與失去的效果，技能和效果都用站上的引用浮窗（PLAN-019）查看說明。站上沒收錄的效果不列，也不顯示編號。
+  </div>
+  <div class="decision-block">
+    <strong>決策八（2026-12-24）：陣容當選單，每關分三頁</strong><br>
+    有紀錄的難度用「通關陣容」清單選關，版面參考遊戲的選關畫面（首領半身像＋五格機師頭像），進場前一眼看得到誰上場。關卡內分成關卡情報、出戰配置、戰鬥重播；配置再以機師分頁，元件與神經驅動縮成可點查的圖示。
+  </div>
+  <div class="decision-block">
+    <strong>決策九（2026-12-24）：移動路線是推算的，而且要寫明</strong><br>
+    紀錄只有移動的起點與終點。中間依棋盤地形推算四方向最短路（敵方擋路、可以穿過友軍，同長度取轉彎少的），圖例直接寫「中間依地形推算」。先走到定點再出現攻擊連線與傷害數字；系統設定減少動態效果時直接顯示結果。
   </div>
   <div class="warning-block">
     <strong>邊界情況</strong><br>
@@ -253,12 +262,13 @@
     board: { cols, rows, cells },      <span class="cm">// 每格一個字元，由左下角開始</span>
     units: { <span class="nm">單位編號</span>: { name, side, hp, ap, pilot?, face?, boss?, whole? } },
     start: { <span class="nm">單位編號</span>: [x, y] },          <span class="cm">// 開場站位</span>
-    squad: [{ unit, potential, power, loadout, missing? }],  <span class="cm">// missing：模擬器規則帶不進去的裝備</span>
-    steps: [{ turn, unit, skill?, ref?, at?, hits?, state, max?, buffs? }]
+    squad: [{ unit, potential, power, code,          <span class="cm">// code：配裝分享碼</span>
+              build: { mech, sets, modules, skills, ex, nd, chips, trainings } }],
+    steps: [{ turn, unit, skill?, ref?, path?, at?, hits?, heals?, state, max?, buffs? }]  <span class="cm">// path：推算的移動路線</span>
   }] }
 
 <span class="cm">// src/data/raidGuides/index.json（腳本產生的目錄，入口卡片只載這一份）</span>
-[{ season, seq, name, difficulty, difficultyName, stages: [{ group, name, win, turns }] }]
+[{ season, seq, name, difficulty, difficultyName, stages: [{ group, name, win, turns, bosses, squad }] }]
 
 <span class="cm">// src/data/raidGuides/raid-19.notes.json（站長手寫，可以留空）</span>
 { <span class="st">"1"</span>: { <span class="st">"summary"</span>: <span class="st">"打法總覽"</span>, <span class="st">"steps"</span>: { <span class="st">"12"</span>: <span class="st">"這一步為什麼這樣打"</span> } } }</div>
@@ -270,7 +280,7 @@
   <div class="section-title">實作範圍與不在範圍內</div>
   <div class="decision-block">
     <strong>在範圍內：</strong><br>
-    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>第 19 期「歸途」煉獄：一、二、三號通道；四號通道補齊紀錄後加入</li><li>播放器：棋盤、步驟清單、首領耐久、播放與拖曳、鍵盤與手機操作</li><li>出戰配裝、傷害統計、站長註解</li><li>單期頁內嵌重播、攻略頁入口、舊網址轉址、使用統計（播放、套用配裝）</li><li>產生資料的腳本（只在站長本機）</li></ul>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>第 19 期「歸途」煉獄：四個通道</li><li>播放器：棋盤、步驟清單、首領耐久、播放與拖曳、鍵盤與手機操作</li><li>出戰配裝、傷害統計、站長註解</li><li>單期頁內嵌重播、攻略頁入口、舊網址轉址、使用統計（播放、套用配裝）</li><li>產生資料的腳本（只在站長本機）</li></ul>
   </div>
   <div class="warning-block">
     <strong>不在範圍內：</strong><br>

@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react'
+import { loadRaidGuide } from '../../../lib/raidGuideData'
+import type { RaidGuide, RaidGuideEntry, RaidGuideNotes, RaidStageView } from '../../../lib/raidGuides'
+import { RaidReplay } from './RaidReplay'
+import { ReplaySquad } from './ReplaySquad'
+
+// ─── 關卡區塊的「出戰配置」與「戰鬥重播」兩頁（PLAN-069 E、F）──────────────────
+//
+// 分頁列在 RaidStageSection；點進其中一頁才下載那一期的紀錄。
+
+export function RaidStageGuide({ entry, group, tab }: { entry: RaidGuideEntry; group: number; tab: RaidStageView['tab'] }) {
+  const [loaded, setLoaded] = useState<{ guide: RaidGuide; notes: RaidGuideNotes } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let alive = true
+    loadRaidGuide(entry.season)
+      .then((r) => { if (alive) setLoaded(r) })
+      .catch((e: unknown) => { if (alive) setError(e instanceof Error ? e.message : String(e)) })
+    return () => { alive = false }
+  }, [entry.season])
+
+  const stage = loaded?.guide.stages.find((s) => s.group === group)
+  if (error) return <p className="py-10 text-center text-[13.5px] text-text-secondary">通關紀錄載入失敗：{error}</p>
+  if (!loaded || !stage) return <p className="py-10 text-center text-[13.5px] text-text-secondary">通關紀錄載入中…</p>
+
+  const note = loaded.notes[group]
+  const cleared = `${stage.clearedAt.replaceAll('-', '/')} 站長的${entry.difficultyName}通關，共 ${stage.turns} 回合 ${stage.steps.length} 步`
+  return (
+    <div className="space-y-3">
+      <p className="text-[13px] leading-relaxed text-text-secondary">
+        {cleared}。{tab === 'squad'
+          ? `${stage.maxed ? '全員的機師、機甲、武器與改裝都練滿，' : ''}配裝和練度不同，傷害也會不同。`
+          : '配裝和練度不同，傷害也會不同，請當成思路參考。'}
+      </p>
+      {note?.summary && <p className="max-w-3xl whitespace-pre-line text-[14px] leading-relaxed text-text-primary">{note.summary}</p>}
+      {tab === 'squad'
+        ? <ReplaySquad key={group} stage={stage} />
+        : (
+          <>
+            {/* 手機上貼齊關卡卡片的邊，棋盤格子才夠大 */}
+            <div className="-mx-4 sm:mx-0"><RaidReplay key={group} stage={stage} buffNames={loaded.guide.buffs} notes={note?.steps} /></div>
+            <p className="text-[12.5px] text-text-secondary">效果變化只列站上有收錄的；第 1 步的效果變化沒有紀錄。</p>
+          </>
+        )}
+    </div>
+  )
+}

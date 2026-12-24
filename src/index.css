@@ -1903,3 +1903,11 @@ a.lore-pilotcard:hover .lore-pilotcard__go { color: var(--lore-red); }
   .lore-story-end { grid-template-columns: minmax(0, 1fr); }
   .lore-story-end__card.is-ghost { display: none; }
 }
+
+/* ── 武裝討伐通關重播（PLAN-069 F）：先走到位，再出現攻擊連線與傷害數字。
+   --raid-walk 是走路的時間，由 ReplayBoard 給；數字從目標身上往上彈出來。 */
+@keyframes raid-hit { from { opacity: 0; } to { opacity: 1; } }
+@keyframes raid-number { 0% { opacity: 0; transform: translateY(16px) scale(0.6); } 55% { opacity: 1; transform: translateY(-3px) scale(1.12); } 100% { opacity: 1; transform: none; } }
+.raid-hit { animation: raid-hit 0.25s ease-out var(--raid-walk, 0ms) both; }
+.raid-number { animation: raid-number 0.4s ease-out calc(var(--raid-walk, 0ms) + 0.12s) both; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .raid-hit, .raid-number { animation: none; } }

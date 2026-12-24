@@ -1,15 +1,17 @@
 import type { ReactNode } from 'react'
 import { RefChip } from '../../refs/RefChip'
-import { REPLAY_PARTS, isDown, stepAction, type DamageLine, type Frame, type PartHp, type ReplayStage, type ReplayStep } from '../../../lib/raidGuides'
+import { EFFECT_SOURCE, REPLAY_PARTS, isDown, stepAction, stepDamage, type DamageRelation, type Frame, type Impact, type PartHp, type ReplayStage, type ReplayStep } from '../../../lib/raidGuides'
 import { ReplayFace } from './ReplayFace'
 
-// ─── 這一步的說明與單位耐久（PLAN-069 B-2）──────────────────────────────────
+// ─── 這一步的說明與單位耐久（PLAN-069 B-2、F）───────────────────────────────
+//
+// 傷害以「目標」為單位：誰少了多少、哪個部位被打爆、是誰打的。前兩個目標直接攤開，其餘點開看。
 
 const fmt = (n: number) => n.toLocaleString('en-US')
 type Labels = Record<string, { name: string; tag: string }>
-const RELATION: Record<DamageLine['relation'], string> = { self: '', link: '聯動', counter: '回擊' }
+const RELATION: Record<DamageRelation, string> = { self: '', link: '聯動', counter: '回擊', effect: '' }
 
-export function ReplayDetail({ stage, step, index, before, frame, labels, lines, buffNames, note }: {
+export function ReplayDetail({ stage, step, index, before, frame, labels, impacts, buffNames, note }: {
   stage: ReplayStage
   /** 沒有 ⇒ 開場站位 */
   step?: ReplayStep
@@ -17,7 +19,7 @@ export function ReplayDetail({ stage, step, index, before, frame, labels, lines,
   before: Frame
   frame: Frame
   labels: Labels
-  lines: DamageLine[]
+  impacts: Impact[]
   buffNames: Record<string, string>
   note?: string
 }) {
@@ -33,7 +35,8 @@ export function ReplayDetail({ stage, step, index, before, frame, labels, lines,
     )
   }
   const unit = stage.units[step.unit], ap = frame[step.unit]?.[6], action = stepAction(step, before)
-  const gains = groupBuffs(step)
+  const gains = groupBuffs(step), total = stepDamage(step, stage.units)
+  const hurt = impacts.filter((t) => t.damage || t.heal), unhurt = impacts.filter((t) => !t.damage && !t.heal)
   return (
     <div className="min-h-[190px]">
       <p className="text-[12.5px] text-text-secondary tabular-nums">第 {step.turn} 回合・第 {index}／{stage.steps.length} 步</p>
@@ -47,27 +50,26 @@ export function ReplayDetail({ stage, step, index, before, frame, labels, lines,
           </p>
           {ap != null && <p className="text-[12.5px] text-text-secondary tabular-nums">行動後剩 {ap} AP</p>}
         </div>
+        {total > 0 && (
+          <p className="ml-auto shrink-0 text-right">
+            <span className="block text-[12px] text-text-secondary">合計傷害</span>
+            <b className="font-[JetBrains_Mono,monospace] text-[20px] leading-tight text-accent-yellow tabular-nums">{fmt(total)}</b>
+          </p>
+        )}
       </div>
       {note && (
         <p className="mt-2 rounded border border-accent-orange/40 bg-accent-orange/10 px-3 py-2 text-[13.5px] leading-relaxed text-text-primary whitespace-pre-line">
           <span className="mr-1.5 font-bold text-accent-orange">站長</span>{note}
         </p>
       )}
-      {lines.length > 0 && (
-        <ul className="mt-2 space-y-1 text-[13.5px]">
-          {lines.map((l) => (
-            <li key={`${l.from}>${l.to}`} className="flex flex-wrap items-baseline gap-x-2 text-text-secondary">
-              <span>{labels[l.from].name} → {labels[l.to].name}{RELATION[l.relation] && `（${RELATION[l.relation]}）`}</span>
-              <b className="font-[JetBrains_Mono,monospace] text-text-primary tabular-nums">{fmt(l.total)}</b>
-              {!stage.units[l.to].whole && l.total > 0 && (
-                <span className="text-[12px] tabular-nums">{l.parts.map((p) => `${REPLAY_PARTS[p.part]} ${fmt(p.damage)}`).join('・')}</span>
-              )}
-            </li>
-          ))}
-        </ul>
+      {impacts.length > 0 && (
+        <div className="mt-3 space-y-2">
+          {hurt.map((t, i) => <ImpactCard key={`${index}-${t.to}`} impact={t} stage={stage} labels={labels} open={i < 2} />)}
+          {unhurt.length > 0 && <p className="text-[13px] text-text-secondary">沒有造成傷害：{unhurt.map((t) => labels[t.to].name).join('、')}</p>}
+        </div>
       )}
       {gains.length > 0 && (
-        <ul className="mt-2 space-y-1 text-[13px] text-text-secondary">
+        <ul className="mt-3 space-y-1 text-[13px] text-text-secondary">
           {gains.map(({ unit: id, items }) => (
             <li key={id}>
               {labels[id].name}：
@@ -85,6 +87,58 @@ export function ReplayDetail({ stage, step, index, before, frame, labels, lines,
     </div>
   )
 }
+
+/** 一個目標這一步受到的傷害或回復 */
+function ImpactCard({ impact: t, stage, labels, open }: { impact: Impact; stage: ReplayStage; labels: Labels; open: boolean }) {
+  const u = stage.units[t.to], enemy = u.side === 'enemy'
+  const broken = t.down || u.whole ? [] : t.parts.filter((p) => p.broken).map((p) => REPLAY_PARTS[p.part])
+  return (
+    <details open={open} className={`rounded-lg border bg-bg-dark/40 ${enemy ? 'border-accent-red/40' : 'border-accent-cyan/40'}`}>
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-2.5 py-2 [&::-webkit-details-marker]:hidden">
+        <ReplayFace unit={u} tag={labels[t.to].tag} className="w-8 h-8 text-[13px]" />
+        <span className="min-w-0 flex-1 text-[14px] font-bold leading-snug text-text-primary">
+          {labels[t.to].name}
+          {t.down && <Badge>擊破</Badge>}
+          {broken.length > 0 && <Badge>{broken.join('、')}破壞</Badge>}
+        </span>
+        <span className="shrink-0 text-right font-[JetBrains_Mono,monospace] text-[17px] font-bold leading-tight tabular-nums">
+          {t.damage > 0 && <span className={`block ${enemy ? 'text-accent-yellow' : 'text-accent-red'}`}>−{fmt(t.damage)}</span>}
+          {t.heal > 0 && <span className="block text-accent-green">+{fmt(t.heal)}</span>}
+        </span>
+      </summary>
+      <div className="space-y-1.5 px-2.5 pb-2.5">
+        {t.parts.map((p) => {
+          const w = (n: number) => `${p.max ? Math.max(0, Math.min(100, (n / p.max) * 100)) : 0}%`
+          return (
+            <div key={p.part} className="grid grid-cols-[32px_minmax(0,1fr)_60px_62px] items-center gap-2 text-[12.5px]">
+              <span className="text-text-secondary">{u.whole ? '耐久' : REPLAY_PARTS[p.part]}</span>
+              {/* 亮色那段是這一步少掉（或補回）的耐久 */}
+              <span className="relative h-2.5 overflow-hidden rounded-full bg-bg-card" aria-hidden>
+                <span className={`absolute inset-y-0 left-0 ${p.after > p.before ? 'bg-accent-green' : 'bg-accent-yellow'}`} style={{ width: w(Math.max(p.before, p.after)) }} />
+                <span className={`absolute inset-y-0 left-0 ${enemy ? 'bg-[#b03a3a]' : 'bg-[#0a7f95]'}`} style={{ width: w(Math.min(p.before, p.after)) }} />
+              </span>
+              <b className={`text-right font-[JetBrains_Mono,monospace] tabular-nums ${p.heal && !p.damage ? 'text-accent-green' : 'text-text-primary'}`}>{p.damage ? `−${fmt(p.damage)}` : p.heal ? `+${fmt(p.heal)}` : '0'}</b>
+              <span className="text-right font-[JetBrains_Mono,monospace] text-text-secondary tabular-nums">{p.broken ? '破壞' : fmt(p.after)}</span>
+            </div>
+          )
+        })}
+        {t.sources.length > 0 && (
+          <p className="flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5 text-[12.5px] text-text-secondary">
+            {t.sources.map((s) => (
+              <span key={s.from}>
+                {s.from === EFFECT_SOURCE ? '效果傷害' : labels[s.from].name}{RELATION[s.relation] && `（${RELATION[s.relation]}）`}
+                {t.sources.length > 1 && <b className="ml-1 font-[JetBrains_Mono,monospace] text-text-primary tabular-nums">{fmt(s.damage)}</b>}
+                {s.relation !== 'effect' && `・${s.hits} 擊`}
+              </span>
+            ))}
+          </p>
+        )}
+      </div>
+    </details>
+  )
+}
+
+const Badge = ({ children }: { children: ReactNode }) => <span className="ml-2 inline-block rounded bg-accent-red/25 px-1.5 text-[12px] font-bold text-text-primary">{children}</span>
 
 function groupBuffs(step: ReplayStep): { unit: string; items: [string, number][] }[] {
   const out = new Map<string, [string, number][]>()

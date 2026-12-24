@@ -1,14 +1,15 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import type { Boss, RaidSeason, Stage } from '../../types/boss'
 import { RAID_DIFFICULTY_ORDER, type RaidDifficulty } from '../../types/enums'
 import { DIFFICULTY_TONE, type RaidSeasonLink } from '../../utils/raidView'
-import type { RaidGuideEntry } from '../../lib/raidGuides'
+import { raidGuidePath, type RaidGuideEntry, type RaidStageTab, type RaidStageView } from '../../lib/raidGuides'
 import { FactionLogo } from '../icons/FactionLogo'
 import { PendingName, RaidRichText } from './RaidRichText'
 import { RaidStageSection } from './RaidStageSection'
 import { Tx } from './RaidTx'
 import { RaidManualNote } from './RaidManualNote'
-import { RaidGuideLinks } from './RaidGuideLinks'
+import { RaidStageRoster } from './RaidStageRoster'
 
 // ─── 一期武裝討伐（PLAN-064 E-3）：/raids/:seasonId 與後台預覽共用 ─────────────────
 //
@@ -27,7 +28,7 @@ function twStatusChip(s: RaidSeason) {
   return <span className="px-1.5 py-px text-[11px] rounded border border-accent-green/40 text-accent-green">{s.twDate ? `台版 ${s.twDate}` : '台版已開放'}</span>
 }
 
-export function RaidSeasonView({ season, stages, bosses, related, rewards, difficulty, onDifficultyChange, guide, replay, preview = false }: {
+export function RaidSeasonView({ season, stages, bosses, related, rewards, difficulty, onDifficultyChange, guide, view, onViewChange, preview = false }: {
   season: RaidSeason
   stages: Stage[]
   bosses: Record<string, Boss>
@@ -36,29 +37,53 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
   rewards?: RaidRewards
   difficulty: RaidDifficulty
   onDifficultyChange: (d: RaidDifficulty) => void
-  /** 這一期的通關重播；只出現在有收錄的關卡與難度 */
+  /** 這一期的通關紀錄；只出現在有收錄的關卡與難度 */
   guide?: RaidGuideEntry
-  /** 網址指名要看哪一關的重播（關卡組編號） */
-  replay?: number
+  /** 網址指名要看哪一關的出戰配置或重播 */
+  view?: RaidStageView
+  /** 換關或換分頁時同步回網址；關卡情報傳 undefined */
+  onViewChange?: (view: RaidStageView | undefined) => void
   /** 後台預覽：不顯示來源說明以外的頁尾，關卡全部展開 */
   preview?: boolean
 }) {
   const diffs = RAID_DIFFICULTY_ORDER.filter((d) => season.difficulties.includes(d))
-  const [openGroup, setOpenGroup] = useState<number | null>(replay ?? stages[0]?.raid?.group ?? null)
-  // 同一頁內點另一關的重播捷徑：網址變了但元件沒重掛，展開的關卡要跟著換
-  const [seenReplay, setSeenReplay] = useState(replay)
-  if (replay !== seenReplay) {
-    setSeenReplay(replay)
-    if (replay) setOpenGroup(replay)
+  const [openGroup, setOpenGroup] = useState<number | null>(view?.group ?? stages[0]?.raid?.group ?? null)
+  // 分頁在關卡之間共用：看完一號通道的出戰配置，換到二號還是出戰配置
+  const [tab, setTab] = useState<RaidStageTab>(view?.tab ?? 'info')
+  // 網址指名的關卡：展開並捲過去。自己換分頁寫回網址的那次不捲（內容已經在眼前）
+  const asked = view ? `${view.tab}:${view.group}` : ''
+  const [seenView, setSeenView] = useState(asked)
+  const [jump, setJump] = useState(view ? 1 : 0)
+  if (asked !== seenView) {
+    setSeenView(asked)
+    if (view && (view.group !== openGroup || view.tab !== tab)) {
+      setOpenGroup(view.group)
+      setTab(view.tab)
+      setJump(jump + 1)
+    }
   }
+  const roster = guide?.difficulty === difficulty ? guide : undefined
   const translating = !!season.i18nPending?.length
   const weekApplies = season.weekBuffs.some((w) => w.difficulties.includes(difficulty))
   const totalLevels = stages.reduce((a, st) => a + Object.keys(st.raid?.variants ?? {}).length, 0)
   const idPrefix = preview ? 'preview-stage' : 'stage'
 
-  const jumpTo = (group: number) => {
+  const scrollTo = (group: number | null, behavior: ScrollBehavior) =>
+    requestAnimationFrame(() => document.getElementById(`${idPrefix}-${group}`)?.scrollIntoView({ behavior, block: 'start' }))
+  useEffect(() => {
+    if (jump) scrollTo(openGroup, 'auto')
+    // 只在網址指名時捲一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [jump])
+
+  const choose = (group: number, next: RaidStageTab) => {
     setOpenGroup(group)
-    requestAnimationFrame(() => document.getElementById(`${idPrefix}-${group}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    setTab(next)
+    onViewChange?.(next === 'info' ? undefined : { group, tab: next })
+  }
+  const jumpTo = (group: number, next: RaidStageTab = tab) => {
+    choose(group, next)
+    scrollTo(group, 'smooth')
   }
 
   return (
@@ -100,8 +125,16 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
         {translating && <><span className="border-b border-dashed border-text-dim/70">虛線底線</span>的名稱是簡轉繁暫譯，尚在校對。</>}
       </p>
 
-      {/* 後台預覽不放捷徑：連結會離開審核頁 */}
-      {guide && !preview && <RaidGuideLinks entry={guide} />}
+      {/* 其他難度只留一行捷徑；後台預覽不放，連結會離開審核頁 */}
+      {guide && !roster && !preview && (
+        <Link
+          to={raidGuidePath(guide, undefined, 'squad')}
+          className="flex min-h-11 flex-wrap items-center gap-x-3 rounded border border-accent-orange/50 bg-accent-orange/10 px-3 py-2 text-[13.5px] text-text-primary no-underline transition-colors hover:border-accent-orange"
+        >
+          <b>站長已通關{guide.difficultyName} {guide.stages.length} 關</b>
+          <span className="font-bold text-accent-orange">看通關陣容、出戰配置與戰鬥重播 →</span>
+        </Link>
+      )}
 
       {/* ── 難度分頁 ── */}
       <div role="tablist" aria-label="難度" className="flex gap-1 border-b border-border overflow-x-auto">
@@ -131,8 +164,13 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
         </span>
       </div>
 
-      {/* ── 關卡選單 ── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+      {/* ── 關卡選單：有通關紀錄的難度直接用陣容清單選關 ── */}
+      {roster ? (
+        <RaidStageRoster
+          season={season} stages={stages} difficulty={difficulty} guide={roster} activeGroup={openGroup}
+          onSelect={(group) => jumpTo(group, tab === 'info' ? 'squad' : tab)}
+        />
+      ) : <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
         {stages.map((st) => {
           const raid = st.raid!
           const v = raid.variants[difficulty]
@@ -156,7 +194,7 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
             </button>
           )
         })}
-      </div>
+      </div>}
 
       {/* ── 各關 ── */}
       <div className="space-y-3">
@@ -171,8 +209,9 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
             defaultOpen={preview}
             onToggle={preview ? undefined : () => setOpenGroup((g) => (g === st.raid!.group ? null : st.raid!.group))}
             idPrefix={idPrefix}
-            guide={guide?.difficulty === difficulty && guide.stages.some((s) => s.group === st.raid!.group) ? guide : undefined}
-            autoReplay={replay === st.raid!.group}
+            guide={roster?.stages.some((s) => s.group === st.raid!.group) ? roster : undefined}
+            tab={tab}
+            onTab={(next) => choose(st.raid!.group, next)}
           />
         ))}
       </div>

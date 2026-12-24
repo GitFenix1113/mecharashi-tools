@@ -4,11 +4,13 @@ import { usePatchVersions } from '../../hooks/usePatchVersions'
 import { usePageTitle } from '../../contexts/PageTitleContext'
 import { RaidSeasonView } from '../../components/raids/RaidSeasonView'
 import { raidGuideEntry } from '../../lib/raidGuideData'
+import { raidStageView } from '../../lib/raidGuides'
 import { raidRewardsFromTimeline } from '../../utils/raidView'
 import { RAID_DIFFICULTY_ORDER, type RaidDifficulty } from '../../types/enums'
 
 // ─── /raids/:seasonId 一期武裝討伐（PLAN-064 E-3）──────────────────────────────
-// 難度記在網址參數 ?d=hell，方便分享「這一期的死境」；?replay=2 展開該關的通關重播（PLAN-069 E）。
+// 難度記在網址參數 ?d=hell，方便分享「這一期的死境」；
+// ?squad=2／?replay=2 直接打開該關的出戰配置或戰鬥重播（PLAN-069 E、F）。
 
 export default function RaidSeasonPage() {
   const { seasonId } = useParams<{ seasonId: string }>()
@@ -48,7 +50,8 @@ export default function RaidSeasonPage() {
           rewards={raidRewardsFromTimeline(versions, data.season.name) ?? undefined}
           difficulty={difficulty}
           guide={guide}
-          replay={Number(params.get('replay')) || undefined}
+          view={raidStageView(params)}
+          onViewChange={(v) => setParams({ ...(difficulty === available[0] ? {} : { d: difficulty }), ...(v ? { [v.tab]: String(v.group) } : {}) }, { replace: true })}
           onDifficultyChange={(d) => setParams(d === available[0] ? {} : { d }, { replace: true })}
         />
       </div>
