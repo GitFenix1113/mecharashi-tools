@@ -347,7 +347,7 @@ class Assembler {
           const known = anomaliesCfg.levels[String(lv.levelId)]
           if (known) anomalies.push(known.note)
           else this.report.newAnomalies.push({ season: seq, code, levelId: lv.levelId, battleId: lv.battleId, bossIdField: lv.bossIdField, actual: bossTids })
-          seasonAnoms.push({ levelId: lv.levelId, code, type: cls, registered: !!known })
+          seasonAnoms.push(stripUndefined({ levelId: lv.levelId, code, type: cls, registered: !!known, status: known?.status, note: known?.note }))
         } else if (cls === 'displayOnly') {
           this.report.displayOnly.push({ season: seq, code, levelId: lv.levelId, bossIdField: lv.bossIdField, actual: bossTids })
         }

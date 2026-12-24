@@ -68,7 +68,7 @@ export interface BossVariant {
   notCounted?: string[]
   /** 面板是推算值（未經遊戲內實測）。沒有面板時為 false。 */
   estimated: boolean
-  /** 異常註記，例：「陸版資料中此關磨鍊未套用難度強化…」 */
+  /** 異常註記，例：「官方資料中，此關磨煉的首領與初試相同…」 */
   anomaly?: string
 }
 
@@ -376,7 +376,8 @@ export interface RaidDraft {
   terms?: RaidTermUse[]
   /** 舊草稿只有待校清單（新草稿改存 terms） */
   pending?: RaidPendingTerm[]
-  anomalies: { levelId: number; code: string; type: string; registered: boolean }[]
+  /** status 見 scripts/lib/raidAnomalies.json：unverified 以外＝已查證，只是官方設定特別 */
+  anomalies: { levelId: number; code: string; type: string; registered: boolean; status?: string; note?: string }[]
   /** 匯入當下與已發布版本的比較 */
   diff: { status: 'new' | 'changed' | 'same'; changed: string[] }
   /** 最近一次從這份草稿發布的紀錄（摘要，不存全文） */

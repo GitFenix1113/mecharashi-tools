@@ -29,6 +29,8 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'diff', label: '差異' }, { key: 'terms', label: '譯名校對' }, { key: 'preview', label: '預覽' },
   { key: 'fix', label: '修正' }, { key: 'anecdotes', label: '逸聞' }, { key: 'anomalies', label: '異常' },
 ]
+/** 還要處理的異常：未登記、或登記了但還沒查證（查證過的只是官方設定特別，不擋發布） */
+const openAnomalies = (d: RaidDraft) => d.anomalies.filter((a) => !a.registered || !a.status || a.status === 'unverified')
 const DIFF_LABEL: Record<DocDiff['status'], string> = { new: '新增', changed: '變動', removed: '將刪除' }
 const DOC_LABEL: Record<DocDiff['kind'], string> = { season: '期', stage: '關卡組', boss: '首領' }
 
@@ -293,7 +295,7 @@ export default function AdminRaidsPage() {
                     <div className="text-[10.5px] mt-0.5 flex gap-2">
                       <span className={st.cls}>{st.text}</span>
                       <span className="text-text-dim">待校 {r.applied.stillPending.length}</span>
-                      {r.draft.anomalies.length > 0 && <span className="text-accent-yellow">異常 {r.draft.anomalies.length}</span>}
+                      {openAnomalies(r.draft).length > 0 && <span className="text-accent-yellow">異常 {openAnomalies(r.draft).length}</span>}
                       {r.overrides.length > 0 && <span className="text-accent-cyan">修正 {r.applied.overrides.length}</span>}
                       {r.applied.suspended.length > 0 && <span className="text-accent-yellow">⚠ {r.applied.suspended.length}</span>}
                       <span className="text-text-dim">{r.draft.season.twStatus === 'planned' ? '台版預計' : '台版已開'}</span>
@@ -342,7 +344,7 @@ export default function AdminRaidsPage() {
                     {t.key === 'diff' && row.diff.length > 0 && ` ${row.diff.length}`}
                     {t.key === 'anecdotes' && ` ${row.draft.anecdotes.length}`}
                     {t.key === 'fix' && row.overrides.length > 0 && ` ${row.applied.overrides.length}${row.applied.suspended.length ? ` ⚠${row.applied.suspended.length}` : ''}`}
-                    {t.key === 'anomalies' && row.draft.anomalies.length > 0 && ` ${row.draft.anomalies.length}`}
+                    {t.key === 'anomalies' && openAnomalies(row.draft).length > 0 && ` ${openAnomalies(row.draft).length}`}
                   </button>
                 ))}
               </div>
@@ -448,10 +450,13 @@ export default function AdminRaidsPage() {
                   ) : row.draft.anomalies.map((a) => (
                     <div key={`${a.levelId}-${a.code}`}>
                       關卡 {a.levelId}（{row.draft.season.difficultyNames[a.code as RaidDifficulty] ?? a.code}）：高難度實際用了初試的首領、且沒有強化來源
-                      {a.registered ? '（已登記；前台顯示註記）' : <span className="text-accent-yellow">（未登記：確認後登記到 scripts/lib/raidAnomalies.json）</span>}
+                      {!a.registered
+                        ? <span className="text-accent-yellow">（未登記：確認後登記到 scripts/lib/raidAnomalies.json）</span>
+                        : openAnomalies(row.draft).includes(a) ? '（已登記、未查證；可以發布）' : <span className="text-accent-green">（已查證：官方設定如此，可以發布）</span>}
+                      {a.note && <div className="text-[11.5px] text-text-dim">前台註記：{a.note}</div>}
                     </div>
                   ))}
-                  <p className="text-[11px] text-text-dim pt-1">遊戲內確認後，改 raidAnomalies.json 的 status 與 note，重跑匯入再發布，前台註記跟著變（F-5）。</p>
+                  <p className="text-[11px] text-text-dim pt-1">異常不影響發布。要改註記就改 raidAnomalies.json 的 status 與 note，重跑匯入再發布，前台跟著變（F-5）。</p>
                 </div>
               )}
             </div>
