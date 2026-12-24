@@ -52,7 +52,7 @@ export interface ReplayBuff {
   tone?: BuffIconTone
   /** 層數上限 */
   max?: number
-  /** 紀錄只寫「有沒有」、不寫目前幾層 */
+  /** 這一期有關卡還原不出層數：只知道有沒有，層數寫成範圍 */
   pile?: true
   /** 沒有條件就生效的加成（每層） */
   stats?: Partial<Record<ReplayStat, number>>
@@ -82,6 +82,9 @@ export interface ReplayRange {
 /** 出手者、目標、部位、擊數、傷害、武器（關卡 arms 的索引，EXTRA_DAMAGE ＝ 不是武器打的，沒有 ＝ 認不出來） */
 export type ReplayHit = [from: string, to: string, part: ReplayPart, hits: number, damage: number, arm?: number]
 
+/** 效果編號（guide.buffs 的鍵）、層數、剩餘回合。沒有回合數 ＝ 不會倒數；第四個是各層剩餘不同時最久的那層 */
+export type HeldBuff = [id: number, count: number, left?: number, longest?: number]
+
 export interface ReplayStep {
   turn: number
   unit: string
@@ -103,10 +106,12 @@ export interface ReplayStep {
   state: Record<string, UnitState>
   /** 耐久上限有變的單位（海莉絲切換形態時會變，目前耐久跟著等比例調整） */
   max?: Record<string, PartHp>
-  /** 第一次有紀錄的單位身上的整份效果（編號、層數）。第 1 步之前沒有紀錄，所以不算「獲得」 */
-  has?: Record<string, [number, number][]>
-  /** 單位、效果編號（guide.buffs 的鍵）、層數增減 */
+  /** 這一步才有紀錄的單位（中途登場）身上的整份效果，不算「獲得」 */
+  has?: Record<string, HeldBuff[]>
+  /** 單位、效果編號、層數增減 */
   buffs?: [string, number, number][]
+  /** 剩餘回合有變的效果：單位、效果編號、剩餘回合、最久的那層（各層不同才有） */
+  turns?: [unit: string, id: number, left: number, longest?: number][]
   /** 這一步之後普通攻擊的範圍有變的單位：手上每種射程各一個格型，空的 ＝ 沒有武器能用 */
   aim?: Record<string, string[]>
 }
@@ -165,6 +170,10 @@ export interface ReplayStage {
   units: Record<string, ReplayUnit>
   /** 開場站位 */
   start: Record<string, [number, number]>
+  /** 開場那一刻身上的效果。沒有 ⇒ 還原不出來，第 1 步之後才有 */
+  open?: Record<string, HeldBuff[]>
+  /** 疊層上限被別的效果提高的：單位 → 效果編號 → 實際上限 */
+  caps?: Record<string, Record<string, number>>
   arms: ReplayArm[]
   squad: ReplaySquadMember[]
   steps: ReplayStep[]
@@ -255,13 +264,14 @@ export function buildAims(stage: ReplayStage): Record<string, string[]>[] {
 
 /** 效果編號 → 層數 */
 export type ActiveBuffs = Record<string, number>
-/** 逐步的身上效果，與 buildFrames 同一套索引。沒有鍵 ＝ 還沒有紀錄（開場、尚未登場） */
+const countsOf = (list: HeldBuff[]): ActiveBuffs => Object.fromEntries(list.map(([id, n]) => [id, n]))
+/** 逐步的身上效果，與 buildFrames 同一套索引。沒有鍵 ＝ 還沒有紀錄（尚未登場，或開場還原不出來） */
 export function buildBuffs(stage: ReplayStage): Record<string, ActiveBuffs>[] {
-  let cur: Record<string, ActiveBuffs> = {}
+  let cur: Record<string, ActiveBuffs> = Object.fromEntries(Object.entries(stage.open ?? {}).map(([u, list]) => [u, countsOf(list)]))
   return [cur, ...stage.steps.map((s) => {
     if (!s.has && !s.buffs) return cur
     cur = { ...cur }
-    for (const [u, list] of Object.entries(s.has ?? {})) cur[u] = Object.fromEntries(list)
+    for (const [u, list] of Object.entries(s.has ?? {})) cur[u] = countsOf(list)
     for (const [u, id, n] of s.buffs ?? []) {
       const own = { ...cur[u] }, left = (own[id] ?? 0) + n
       if (left > 0) own[id] = left
@@ -271,6 +281,29 @@ export function buildBuffs(stage: ReplayStage): Record<string, ActiveBuffs>[] {
     return cur
   })]
 }
+
+/** 效果編號 → 剩餘回合 [最短的那層, 最久的那層]。效果消失後舊值還留著，要搭配 buildBuffs 一起看 */
+export type BuffTurns = Record<string, [number, number]>
+/** 逐步的剩餘回合，與 buildFrames 同一套索引 */
+export function buildTurns(stage: ReplayStage): Record<string, BuffTurns>[] {
+  let cur: Record<string, BuffTurns> = {}
+  const put = (u: string, id: number, left?: number, longest = left) => {
+    if (left !== undefined) cur[u] = { ...cur[u], [id]: [left, longest!] }
+  }
+  const all = (held: Record<string, HeldBuff[]> = {}) => {
+    for (const [u, list] of Object.entries(held)) for (const [id, , left, longest] of list) put(u, id, left, longest)
+  }
+  all(stage.open)
+  return [cur, ...stage.steps.map((s) => {
+    if (!s.has && !s.turns) return cur
+    cur = { ...cur }
+    all(s.has)
+    for (const x of s.turns ?? []) put(...x)
+    return cur
+  })]
+}
+
+export const turnsText = ([left, longest]: [number, number]) => `剩 ${left === longest ? left : `${left}～${longest}`} 回合`
 
 /** good：數字變大對這個單位有利 */
 export const REPLAY_STATS: { key: ReplayStat; label: string; good: boolean; unit?: string }[] = [
@@ -296,7 +329,7 @@ export interface BuffTotal {
   label: string
   /** 對這個單位有利 */
   good: boolean
-  /** 例：+18%。層數沒有紀錄的效果寫成範圍 +2～16%：一層到疊滿 */
+  /** 例：+18%。層數還原不出來的效果寫成範圍 +2～16%：一層到疊滿 */
   text: string
   ranged: boolean
   /** 由哪些效果加出來。hidden 的合成一筆、沒有名稱 */
@@ -392,7 +425,7 @@ export function stepRange(stage: ReplayStage, step: ReplayStep, before: Frame, a
 /** 效果造成的傷害沒有出手者 */
 export const EFFECT_SOURCE = 'fx'
 
-/** self 本人出手；link 隊友聯動；counter 對方回擊；effect 效果造成 */
+/** self 本人出手；link 隊友協力攻擊；counter 對方回擊；effect 效果造成 */
 export type DamageRelation = 'self' | 'link' | 'counter' | 'effect'
 export interface DamageSource {
   from: string
@@ -469,7 +502,7 @@ export function stepDamage(step: ReplayStep, units: Record<string, ReplayUnit>):
   return (step.hits ?? []).reduce((n, h) => n + (units[h[1]].side === foe ? h[4] : 0), 0)
 }
 
-/** 每個我方單位整場對敵方造成的傷害（含聯動與回擊；效果傷害分不出是誰的，不計） */
+/** 每個我方單位整場對敵方造成的傷害（含協力攻擊與回擊；效果傷害分不出是誰的，不計） */
 export function damageByUnit(stage: ReplayStage): Record<string, number> {
   const out: Record<string, number> = {}
   for (const s of stage.steps) for (const [from, to, , , damage] of s.hits ?? []) {

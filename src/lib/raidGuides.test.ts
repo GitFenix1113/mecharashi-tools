@@ -13,8 +13,8 @@ import { decodeLoadout, type ShareIndexes } from '../utils/loadoutCode/codec.ts'
 import { buildShareIndex, type ShareIdKind } from '../utils/loadoutCode/shareId.ts'
 import { gridFormCells } from '../utils/gridForms.ts'
 import {
-  EXTRA_DAMAGE, REPLAY_STATS, aimRange, buffTotals, buildAims, buildBuffs, buildFrames, buildMaxHp, cellKind, cellsOfUnit, damageByUnit, isDown, pathLength,
-  raidGuidePath, raidStageView, shortNumber, stepAction, stepDamage, stepImpacts, stepMs, stepRange, unitLabels, usedBounds, walkMs,
+  EXTRA_DAMAGE, REPLAY_STATS, aimRange, buffTotals, buildAims, buildBuffs, buildFrames, buildMaxHp, buildTurns, cellKind, cellsOfUnit, damageByUnit, isDown, pathLength,
+  raidGuidePath, raidStageView, shortNumber, stepAction, stepDamage, stepImpacts, stepMs, stepRange, turnsText, unitLabels, usedBounds, walkMs,
   type RaidGuide, type RaidGuideEntry, type RaidGuideNotes, type ReplayStage, type UnitState,
 } from './raidGuides.ts'
 
@@ -60,7 +60,7 @@ test('只有白名單欄位，沒有面板攻擊值、裝甲或帳號資訊', ()
     for (const [id, b] of Object.entries(g.buffs)) only(b, b.hidden ? 'hidden stats' : 'name desc icon tone max pile stats cond doc', `${g.season} 效果 ${id}`)
   }
   each((s, label) => {
-    only(s, 'group name win clearedAt turns maxed board units start arms squad steps', label)
+    only(s, 'group name win clearedAt turns maxed board units start open caps arms squad steps', label)
     for (const u of Object.values(s.units)) only(u, 'name side hp ap pilot face boss whole area', label)
     for (const a of s.arms) only(a, 'hand names', label)
     for (const m of s.squad) {
@@ -68,7 +68,7 @@ test('只有白名單欄位，沒有面板攻擊值、裝甲或帳號資訊', ()
       only(m.build, 'mech parts sets modules skills ex nd ndBonus chips trainings', label)
       for (const x of m.build.sets) only(x, 'form used weapons backpack', label)
     }
-    for (const q of s.steps) only(q, 'turn unit skill ref at range path hits heals state max has buffs aim', label)
+    for (const q of s.steps) only(q, 'turn unit skill ref at range path hits heals state max has buffs turns aim', label)
   })
 })
 
@@ -168,7 +168,8 @@ test('配裝解得開、頭像檔存在、效果都有名稱', () => {
 
 test('效果：都查得到名稱、說明與圖示，層數不會變成負的也不超過上限', () => {
   each((s, label, g) => {
-    for (const q of s.steps) for (const id of [...(q.buffs ?? []).map((x) => x[1]), ...Object.values(q.has ?? {}).flat().map((x) => x[0])]) {
+    const seen = [s.open ?? {}, ...s.steps.map((q) => q.has ?? {})].flatMap((h) => Object.values(h).flat().map((x) => x[0]))
+    for (const id of [...seen, ...s.steps.flatMap((q) => (q.buffs ?? []).map((x) => x[1]))]) {
       const b = g.buffs[id]
       assert.ok(b && (b.hidden ? b.stats : b.name && b.desc && b.tone && b.icon), `${label} 效果 ${id} 缺名稱、說明或圖示`)
       if (b.icon) assert.ok(existsSync(at(`../../public/images/game/icons/buff/${b.icon}.webp`)), `${label} ${b.name} 沒有圖檔 ${b.icon}`)
@@ -176,14 +177,36 @@ test('效果：都查得到名稱、說明與圖示，層數不會變成負的�
     }
     // 自己把增減再疊一次：扣到負的代表增減與快照對不起來
     const own = new Map<string, number>()
+    for (const [u, list] of Object.entries(s.open ?? {})) for (const [id, n] of list) own.set(`${u}|${id}`, n)
     s.steps.forEach((q, i) => {
       for (const [u, list] of Object.entries(q.has ?? {})) for (const [id, n] of list) own.set(`${u}|${id}`, n)
       for (const [u, id, n] of q.buffs ?? []) own.set(`${u}|${id}`, (own.get(`${u}|${id}`) ?? 0) + n)
-      for (const [k, n] of own) assert.ok(n >= 0 && n <= Math.max(1, g.buffs[k.split('|')[1]].max ?? 1), `${label} 第 ${i + 1} 步 ${k} 變成 ${n} 層`)
+      for (const [k, n] of own) {
+        const [u, id] = k.split('|')
+        assert.ok(n >= 0 && n <= (s.caps?.[u]?.[id] ?? g.buffs[id].max ?? 1), `${label} 第 ${i + 1} 步 ${k} 變成 ${n} 層`)
+      }
     })
     const last = buildBuffs(s).at(-1)!
     for (const [k, n] of own) { const [u, id] = k.split('|'); assert.equal(last[u][id] ?? 0, n) }
   })
+})
+
+test('剩餘回合：只寫在身上有的效果，由少到多，至少 1 回合', () => {
+  each((s, label) => {
+    const active = buildBuffs(s)
+    buildTurns(s).forEach((turns, i) => {
+      for (const [u, own] of Object.entries(turns)) for (const [id, [left, longest]] of Object.entries(own)) {
+        if (active[i][u]?.[id]) assert.ok(left >= 1 && longest >= left, `${label} 第 ${i} 步 ${u} 的 ${id} 剩 ${left}～${longest} 回合`)
+      }
+    })
+    s.steps.forEach((q, i) => { for (const [u, id] of q.turns ?? []) assert.ok(active[i + 1][u]?.[id], `${label} 第 ${i + 1} 步寫了 ${u} 身上沒有的 ${id}`) })
+  })
+})
+
+test('帕洛瑪的陣地優勢Ⅱ：說明寫 8 層，上限被提高到 12，實際也疊滿 12', () => {
+  const g = guides.find((x) => x.season === 'raid-19')!, s = g.stages[0]
+  const unit = Object.keys(s.units).find((k) => s.units[k].name === '帕洛瑪')!, id = Object.keys(g.buffs).find((k) => g.buffs[k].name === '陣地優勢Ⅱ')!
+  assert.deepEqual([g.buffs[id].max, s.caps?.[unit][id], Math.max(...buildBuffs(s).map((x) => x[unit]?.[id] ?? 0))], [8, 12, 12])
 })
 
 test('站長回報過的兩步：瑪麗戰略轟炸獲得的效果、諾曼被挾制失去的效果都有列', () => {
@@ -194,7 +217,8 @@ test('站長回報過的兩步：瑪麗戰略轟炸獲得的效果、諾曼被�
   }
   const mary = changes(2, '瑪麗', '戰略轟炸', '瑪麗')
   for (const x of ['遠雷火控儀 3', 'R型超腦 3', '傷害提升Ⅴ 1']) assert.ok(mary.includes(x), x)
-  assert.ok(changes(3, '芙烈達', '挾制', '諾曼').includes('電磁屏障 -1'))
+  // 每受一次主動攻擊扣一層，挾制打了兩次，開場的 2 層一起扣完
+  assert.ok(changes(3, '芙烈達', '挾制', '諾曼').includes('電磁屏障 -2'))
 })
 
 test('攻擊範圍畫得出來：格型都會換算，指定的格子在射程內（鎖定與任命除外），武器索引都存在', () => {
@@ -262,7 +286,7 @@ test('buildFrames：差分疊加，還沒登場的單位不在盤面上', () => 
   assert.ok(f[3][4002])
 })
 
-test('stepImpacts：依目標合計，分得出聯動、回擊與效果，並附各部位前後耐久', () => {
+test('stepImpacts：依目標合計，分得出協力攻擊、回擊與效果，並附各部位前後耐久', () => {
   const f = buildFrames(demo), step = demo.steps[0]
   const [boss, me] = stepImpacts(step, demo.units, f[0], f[1], buildMaxHp(demo)[1])
   assert.deepEqual([boss.to, boss.damage, boss.down], ['4001', 11, false])
@@ -303,6 +327,18 @@ test('buffTotals：乘上層數加總，層數不明的寫成範圍，有條件�
   assert.deepEqual(t.map((x) => [x.key, x.text, x.good, x.ranged]), [['dmg', '+47～67%', true, true], ['taken', '−2～6%', true, true], ['critTaken', '+10%', false, false], ['move', '−1', false, false]])
   assert.deepEqual(t[0].from, [{ name: '甲 ×3', text: '+18%' }, { name: '乙', text: '+10～30%' }, { text: '+19%' }])
   assert.deepEqual(buffTotals({ 3: 1 }, dict), [])
+})
+
+test('buildBuffs、buildTurns：由開場疊起，中途登場的另外列，沒有開場紀錄就從空的開始', () => {
+  const s: ReplayStage = {
+    ...demo, open: { 1001: [[7, 2, 1, 3], [8, 1]], 1002: [] },
+    steps: [{ turn: 1, unit: '1001', buffs: [['1001', 7, -1], ['1001', 8, -1], ['1002', 9, 1]], turns: [['1001', 7, 3], ['1002', 9, 2]], state: {} }, { turn: 1, unit: '4001', has: { 4002: [[7, 1, 2]] }, state: {} }],
+  }
+  assert.deepEqual(buildBuffs(s), [{ 1001: { 7: 2, 8: 1 }, 1002: {} }, { 1001: { 7: 1 }, 1002: { 9: 1 } }, { 1001: { 7: 1 }, 1002: { 9: 1 }, 4002: { 7: 1 } }])
+  const t = buildTurns(s)
+  assert.deepEqual([t[0], t[1], t[2][4002]], [{ 1001: { 7: [1, 3] } }, { 1001: { 7: [3, 3] }, 1002: { 9: [2, 2] } }, { 7: [2, 2] }])
+  assert.deepEqual([turnsText([1, 3]), turnsText([2, 2])], ['剩 1～3 回合', '剩 2 回合'])
+  assert.deepEqual([buildBuffs(demo)[0], buildTurns(demo)[0]], [{}, {}])
 })
 
 test('stepRange：有指定目標的畫技能範圍，對自己施放或待機的畫普通攻擊；倒下與沒紀錄的不畫', () => {

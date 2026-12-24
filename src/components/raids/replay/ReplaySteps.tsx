@@ -22,7 +22,7 @@ export function ReplaySteps({ stage, frames, labels, index, notes, onSelect }: {
   }, [index])
 
   return (
-    <ol ref={box} aria-label="步驟" className="max-h-[300px] overflow-y-auto rounded-lg border border-border bg-bg-dark/40 p-1.5">
+    <ol ref={box} aria-label="步驟" className="max-h-[300px] overflow-y-auto rounded-lg border border-border bg-bg-dark/40 p-1.5 @min-[1340px]:absolute @min-[1340px]:inset-0 @min-[1340px]:max-h-none">
       {stage.steps.map((s, i) => {
         const n = i + 1, damage = stepDamage(s, stage.units), enemy = stage.units[s.unit].side === 'enemy'
         return (

@@ -10,7 +10,7 @@ import {
 // 資料的 y 往上、SVG 的 y 往下，換算只在 px() 一處。我方圓形、敵方方形，不只靠顏色分敵我。
 // 一步的演出順序：沿路線逐格走到位 → 攻擊連線 → 目標頭上跳出傷害數字。
 // 攻擊範圍墊在最底下：淺色是可以指定的格子，深色是會打到的格子。
-// 傷害連線：實線＝這一步的出手者，虛線＝隊友聯動或對方回擊。
+// 傷害連線：實線＝這一步的出手者，虛線＝隊友協力攻擊或對方回擊。
 
 const C = 40
 const SIDE = { ally: 'var(--color-accent-cyan)', enemy: 'var(--color-accent-red)' } as const
@@ -258,7 +258,7 @@ export function ReplayLegend({ stage, bounds }: { stage: ReplayStage; bounds: Bo
       <Key><span className="inline-block w-3.5 h-3.5 rounded-[3px] border-2 border-accent-red" />敵方</Key>
       {kinds.map((k) => <Key key={k}><span className="inline-block w-3.5 h-3.5 rounded-[3px] border border-border" style={{ background: CELL_FILL[k] }} />{CELL_LABEL[k]}</Key>)}
       <Key><span className="inline-block w-3.5 h-3.5 border border-accent-cyan/80 bg-accent-cyan/15" />攻擊範圍（深色是會打到的格子）：只看格數，沒有算地形遮擋</Key>
-      <Key>連線：實線是本人出手，虛線是聯動或回擊</Key>
+      <Key>連線：實線是本人出手，虛線是協力攻擊或回擊</Key>
       <Key><span className="inline-block h-[3px] w-4 shrink-0 rounded bg-accent-orange" />移動路線：紀錄只有起點和終點，中間依地形推算</Key>
     </div>
   )

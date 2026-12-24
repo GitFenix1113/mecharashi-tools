@@ -187,7 +187,7 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-green);">25 / 27</span>
+      <span style="color:var(--accent-green);">27 / 29</span>
     </div>
     <div class="progress-bar-bg">
       <div class="progress-bar-fill" style="width: 93%"></div>
@@ -291,7 +291,7 @@
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc">這一步的傷害（分本人、聯動、回擊）、效果變化、站長註解；預設看首領耐久，可切換任何單位</div>
+        <div class="task-desc">這一步的傷害（分本人、協力攻擊、回擊）、效果變化、站長註解；預設看首領耐久，可切換任何單位</div>
         <div class="task-file">src/components/raids/replay/</div>
       </div>
     </div>
@@ -619,6 +619,41 @@
       <div>
         <div class="task-desc">四號通道的克萊夫佔 2×2 格，原本只畫一格；射程、連線、站位檢查一併改用實際佔的格子</div>
         <div class="task-file">ReplayBoard、raidGuides.ts</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Phase H -->
+<section class="section">
+  <div class="section-label green">Phase H</div>
+  <div class="section-title">效果的層數與剩餘回合、電腦版版面</div>
+  <div class="section-desc">2026-12-25 站長提出：能不能看出效果的層數和剩餘回合；電腦版左右還有很大空間，版面可以再優化（手機版另外考慮）。</div>
+
+  <div class="task-group" id="H-1">
+    <div class="task-group-header">
+      <div class="task-group-title">H-1 &nbsp; 層數與剩餘回合</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">效果標出目前幾層、剩幾回合，點開寫最多幾層；開場那一刻身上的效果也補上，第 1 步因此列得出獲得了什麼。加成合計改用真實層數，不再寫成範圍。上限被其他效果提高的照實際上限算（帕洛瑪的陣地優勢Ⅱ 說明寫 8 層，實際疊到 12 層）。產生資料時逐步核對身上的效果清單，四關 1,460 處全部相符；還原不出來的關卡退回寫範圍</div>
+        <div class="task-file">raidGuides.ts、ReplayBuffs</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="H-2">
+    <div class="task-group-header">
+      <div class="task-group-title">H-2 &nbsp; 電腦版版面</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">看重播時關卡卡片比頁面內文寬，標題與分頁列留在原位。螢幕約 1800px 起四欄並排：步驟、棋盤、這一步、單位，不必切分頁；約 1440px 起三欄；更窄與手機維持原本排法。欄數看重播自己拿到的寬度，後台預覽不加寬</div>
+        <div class="task-file">RaidStageSection、RaidReplay、ReplaySteps</div>
       </div>
     </div>
   </div>

@@ -8,6 +8,9 @@ import { ReplaySquad } from './ReplaySquad'
 //
 // 分頁列在 RaidStageSection；點進其中一頁才下載那一期的紀錄。
 
+/** 看重播時卡片會加寬，說明文字留在頁面內文的寬度、和標題對齊 */
+const TEXT = 'mx-auto w-full max-w-[68rem]'
+
 export function RaidStageGuide({ entry, group, tab }: { entry: RaidGuideEntry; group: number; tab: RaidStageView['tab'] }) {
   const [loaded, setLoaded] = useState<{ guide: RaidGuide; notes: RaidGuideNotes } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -28,19 +31,21 @@ export function RaidStageGuide({ entry, group, tab }: { entry: RaidGuideEntry; g
   const cleared = `${stage.clearedAt.replaceAll('-', '/')} 站長的${entry.difficultyName}通關，共 ${stage.turns} 回合 ${stage.steps.length} 步`
   return (
     <div className="space-y-3">
-      <p className="text-[13px] leading-relaxed text-text-secondary">
+      <p className={`${TEXT} text-[13px] leading-relaxed text-text-secondary`}>
         {cleared}。{tab === 'squad'
           ? `${stage.maxed ? '全員的機師、機甲、武器與改裝都練滿，' : ''}配裝和練度不同，傷害也會不同。`
           : '配裝和練度不同，傷害也會不同，請當成思路參考。'}
       </p>
-      {note?.summary && <p className="max-w-3xl whitespace-pre-line text-[14px] leading-relaxed text-text-primary">{note.summary}</p>}
+      {note?.summary && <div className={TEXT}><p className="max-w-3xl whitespace-pre-line text-[14px] leading-relaxed text-text-primary">{note.summary}</p></div>}
       {tab === 'squad'
         ? <ReplaySquad key={group} stage={stage} />
         : (
           <>
             {/* 手機上貼齊關卡卡片的邊，棋盤格子才夠大 */}
-            <div className="-mx-4 sm:mx-0"><RaidReplay key={group} stage={stage} buffs={loaded.guide.buffs} notes={note?.steps} /></div>
-            <p className="text-[12.5px] text-text-secondary">效果的名稱與說明是遊戲原文，點一下就會展開。開場那一刻沒有紀錄，所以第 1 步只列得出身上有什麼，列不出那一步獲得了什麼。</p>
+            <div className="@container -mx-4 sm:mx-0"><RaidReplay key={group} stage={stage} buffs={loaded.guide.buffs} notes={note?.steps} /></div>
+            <p className={`${TEXT} text-[12.5px] text-text-secondary`}>效果的名稱與說明是遊戲原文，點一下就會展開。{stage.open
+              ? '層數與剩餘回合是那一步做完之後的狀態。'
+              : '開場那一刻沒有紀錄，所以第 1 步只列得出身上有什麼，列不出那一步獲得了什麼。'}</p>
           </>
         )}
     </div>

@@ -212,6 +212,7 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
             guide={roster?.stages.some((s) => s.group === st.raid!.group) ? roster : undefined}
             tab={tab}
             onTab={(next) => choose(st.raid!.group, next)}
+            widen={!preview}
           />
         ))}
       </div>

@@ -12,6 +12,10 @@ import { RaidStageGuide } from './replay/RaidStageGuide'
 
 // ─── 一個關卡組在某個難度（PLAN-064 E-3／E-5／E-6）───────────────────────────
 
+/** 看重播時卡片比頁面內文寬，把螢幕左右的空間讓給棋盤。標題與分頁列留在原本的位置，切換時才不會跑掉 */
+const WIDE = 'xl:mx-[calc((100%-min(1840px,100vw-3rem))/2)]'
+const KEEP = 'mx-auto w-full max-w-[70rem]'
+
 const TABS: [RaidStageTab, string][] = [['info', '關卡情報'], ['squad', '出戰配置'], ['replay', '戰鬥重播']]
 
 function Chip({ label, children, tone = 'border-border text-text-secondary' }: { label: string; children: React.ReactNode; tone?: string }) {
@@ -31,7 +35,7 @@ function SectionLabel({ zh, en }: { zh: string; en: string }) {
   )
 }
 
-export function RaidStageSection({ stage, difficulty, bosses, related, defaultOpen, open: openProp, onToggle, idPrefix = 'stage', guide, tab = 'info', onTab }: {
+export function RaidStageSection({ stage, difficulty, bosses, related, defaultOpen, open: openProp, onToggle, idPrefix = 'stage', guide, tab = 'info', onTab, widen = true }: {
   stage: Stage
   difficulty: RaidDifficulty
   bosses: Record<string, Boss>
@@ -46,6 +50,8 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
   guide?: RaidGuideEntry
   tab?: RaidStageTab
   onTab?: (tab: RaidStageTab) => void
+  /** 看重播時可以比上層還寬。後台預覽旁邊有側欄，不行 */
+  widen?: boolean
 }) {
   const [openState, setOpenState] = useState(!!defaultOpen)
   const open = openProp ?? openState
@@ -61,9 +67,10 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
     return [b.name, bv?.mech, bv ? `Lv ${bv.level}` : null, bv?.weapons.map((w) => w.name).join('、')].filter(Boolean).join('・')
   }).join('　')
 
+  const wide = widen && open && !!guide && tab === 'replay', keep = wide ? KEEP : ''
   return (
-    <section id={`${idPrefix}-${raid.group}`} className={`rounded-lg border bg-bg-card scroll-mt-24 ${raid.isFinal ? 'border-accent-orange/40' : 'border-border'}`}>
-      <header className="flex items-start gap-3 flex-wrap px-4 py-3">
+    <section id={`${idPrefix}-${raid.group}`} className={`${wide ? WIDE : ''} rounded-lg border bg-bg-card scroll-mt-24 ${raid.isFinal ? 'border-accent-orange/40' : 'border-border'}`}>
+      <header className={`${keep} flex items-start gap-3 flex-wrap px-4 py-3`}>
         <div className="min-w-0 flex-1">
           <div className={`text-[10px] tracking-[3px] font-[Orbitron,sans-serif] uppercase ${raid.isFinal ? 'text-accent-orange' : 'text-text-dim'}`}>
             {raid.isFinal ? 'Final Stage' : `Stage ${raid.group}`}
@@ -92,17 +99,19 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
       {!open && summary && <div className="px-4 pb-3 -mt-1 text-[12.5px] text-text-secondary">{summary}</div>}
 
       {open && guide && (
-        <div role="tablist" aria-label={`${v.name}的內容`} className="flex gap-1 border-b border-border px-3">
-          {TABS.map(([key, label]) => (
-            <button
-              key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => onTab?.(key)}
-              className={`-mb-px min-h-11 border-b-2 px-3 text-[14px] transition-colors cursor-pointer sm:px-4 ${
-                tab === key ? 'border-accent-orange font-bold text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="border-b border-border">
+          <div role="tablist" aria-label={`${v.name}的內容`} className={`${keep} flex gap-1 px-3`}>
+            {TABS.map(([key, label]) => (
+              <button
+                key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => onTab?.(key)}
+                className={`-mb-px min-h-11 border-b-2 px-3 text-[14px] transition-colors cursor-pointer sm:px-4 ${
+                  tab === key ? 'border-accent-orange font-bold text-text-primary' : 'border-transparent text-text-secondary hover:text-text-primary'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
       {open && guide && tab !== 'info' && <div className="px-4 pb-4 pt-3"><RaidStageGuide entry={guide} group={raid.group} tab={tab} /></div>}
