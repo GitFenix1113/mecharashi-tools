@@ -3,8 +3,9 @@
  *
  * 查表順序（決策八）：
  *   ① 譯名對照表 raidTerms 裡的條目（站長在 /admin/raids 校對過的＝已校；infodata／截圖匯入的＝待校但優先於機轉）
- *   ② 站上既有的台版名稱（期名取時間線、與玩家機體同名的敵方機體…；機轉結果恰好等於站上名稱時視為已校）
- *   ③ 簡→繁機械轉換（opencc-js cn→tw，再套 textFixes 的過度轉換修正），標「待校」
+ *   ② 台版客戶端的官方文字（raidTwText.mjs：同一筆設定逐欄位配對；台版還沒開的期沒有）＝已校、來源 official；待校條目讓位給它
+ *   ③ 站上既有的台版名稱（期名取時間線、與玩家機體同名的敵方機體…；機轉結果恰好等於站上名稱時視為已校）
+ *   ④ 簡→繁機械轉換（opencc-js cn→tw，再套 textFixes 的過度轉換修正），標「待校」
  * 長文（技能說明、線索詳情…）沒有整段條目時：先保護 ⟦…⟧ 引用記號（記號裡的名稱另外查表），
  * 再把文中出現的「對照表名詞」換成台版譯名，最後機轉——避免把人名轉成錯字（科斯蒂利亞 vs 科斯蒂莉亞）。
  *
@@ -35,8 +36,9 @@ export class Translator {
   /**
    * @param {Record<string, {entries?: Record<string, {cn: string, tw: string, status: string, source?: string}>}>} termDocs raidTerms 各文件
    * @param {Record<string, Set<string>>} [knownTw] 站上既有的台版名稱（依種類）：機轉結果在裡面＝已校、來源 site
+   * @param {Map<string, string>} [official] 台版官方文字（簡中 → 台版），見 raidTwText.mjs
    */
-  constructor(termDocs = {}, knownTw = {}) {
+  constructor(termDocs = {}, knownTw = {}, official = new Map()) {
     this.entries = new Map()
     for (const [kind, doc] of Object.entries(termDocs)) {
       for (const e of Object.values(doc?.entries || {})) {
@@ -44,6 +46,8 @@ export class Translator {
       }
     }
     this.knownTw = knownTw
+    this.official = official
+    this.officialHits = new Map()
     this.pending = new Map()
     this.used = new Map()
     this.siteHits = new Map()
@@ -81,9 +85,20 @@ export class Translator {
     this.pending.set(k, p)
   }
 
+  /** 台版官方文字：人工校過的條目優先，其餘一律用官方。沒有就回 undefined */
+  _official(kind, cn, season) {
+    const tw = this.official.get(cn)
+    if (tw === undefined || this.entries.get(`${kind}\u0000${cn}`)?.status === 'verified') return undefined
+    this.officialHits.set(`${kind}\u0000${cn}`, { kind, cn, tw })
+    this._use(kind, cn, tw, 'verified', 'official', season)
+    return tw
+  }
+
   /** 名詞（單位名、技能名…）。回 { tw, pending }。 */
   lookup(kind, cn, season) {
     if (cn == null || cn === '') return { tw: cn, pending: false }
+    const off = this._official(kind, cn, season)
+    if (off !== undefined) return { tw: off, pending: false }
     const e = this.entries.get(`${kind}\u0000${cn}`)
     if (e) {
       const pending = e.status !== 'verified'
@@ -114,9 +129,11 @@ export class Translator {
     }).replace(/^⟦em:([^⟧]*)⟧$/, (_, inner) => `⟦em:${machine(inner)}⟧`)
   }
 
-  /** 長文。有整段條目就用條目；否則保護記號 → 替換名詞 → 機轉，標待校。 */
+  /** 長文。有台版官方原文或整段條目就直接用；否則保護記號 → 替換名詞 → 機轉，標待校。 */
   text(kind, cn, season) {
     if (cn == null || cn === '') return cn
+    const off = this._official(kind, cn, season)
+    if (off !== undefined) return off
     const e = this.entries.get(`${kind}\u0000${cn}`)
     if (e) {
       if (e.status !== 'verified') this._pend(kind, cn, e.tw, e.source || 'table', season)

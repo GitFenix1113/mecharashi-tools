@@ -7,7 +7,7 @@ const TERM_KIND_LABEL: Record<string, string> = {
 }
 const LONG_KINDS = new Set(['text', 'anecdote', 'quote'])
 const SOURCE_LABEL: Record<string, string> = {
-  machine: '機轉', manual: '人工', site: '站上既有', timeline: '時間線', infodata: 'infodata', screenshot: '截圖', table: '對照表',
+  machine: '機轉', manual: '人工', site: '站上既有', official: '台版官方', timeline: '時間線', infodata: 'infodata', screenshot: '截圖', table: '對照表',
 }
 
 export const TERM_KIND_ORDER = Object.keys(TERM_KIND_LABEL)

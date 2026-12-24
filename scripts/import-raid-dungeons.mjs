@@ -14,7 +14,7 @@
  *   只有遊戲改了規則（新的觸發器型別、新屬性、新結構）才需要開發者——那些會在報告以 ⬜／⚠ 出現，不會默默產出錯資料。
  *
  * ── 參數 ──────────────────────────────────────────────────────────────
- *   --write             寫入 raidDrafts（以及「站上既有譯名」進 raidTerms，只補缺不覆蓋）
+ *   --write             寫入 raidDrafts（以及「台版官方譯名」「站上既有譯名」進 raidTerms，只補缺、不覆蓋人工校過的）
  *   --season 9,21       只處理這幾期
  *   --refresh           強制重新擷取
  *   --extract <檔案>     指定擷取結果（不檢查是否過期）
@@ -27,6 +27,7 @@
  *           期號小於已對上的最小期 → 視為早已開放；時間線還沒有的期不產草稿，只在報告列出。
  *   決策六  首領＝戰場 ref 為 BOSS／BOSS1… 的單位（BossID 只供顯示）；面板是推算值；異常見 scripts/lib/raidAnomalies.json。
  *   決策八  譯名查表見 scripts/lib/raidI18n.mjs；人工校對只存在 raidTerms，草稿與發布文件都是套表的結果。
+ *           已在台版上線的期，譯名與每週加成週次直接取台版資料包（E:/Mecharashi_data_TW/遊戲參數，見 lib/raidTwText.mjs）；資料包不在就退回機轉。
  *   決策十  時間線上的「重裝征伐」（RaidActivity）不在本計畫，報告標「略過」。
  */
 
@@ -35,7 +36,8 @@ import path from 'path'
 import { spawnSync } from 'child_process'
 import { fileURLToPath } from 'url'
 import * as R from './lib/raidRender.mjs'
-import { Translator, TERM_KINDS, termHash } from './lib/raidI18n.mjs'
+import { Translator, TERM_KINDS, machine, termHash } from './lib/raidI18n.mjs'
+import { pairOfficial, twWeeks } from './lib/raidTwText.mjs'
 import { localDate } from './lib/gameDump.mjs'
 import anomaliesCfg from './lib/raidAnomalies.json' with { type: 'json' }
 import regression from './lib/raidRegression.json' with { type: 'json' }
@@ -43,6 +45,9 @@ import regression from './lib/raidRegression.json' with { type: 'json' }
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DATA_ROOT = 'E:/Mecharashi_Data'
 const EXTRACT_DIR = path.join(DATA_ROOT, 'raid-extract')
+/** 台版資料包（官方繁中的來源）；擷取結果放子資料夾，免得被 newestExtract() 當成陸版 */
+const TW_PACKAGE = 'E:/Mecharashi_data_TW/遊戲參數'
+const TW_EXTRACT = path.join(EXTRACT_DIR, 'tw', 'raid-extract_tw.json')
 const PY = path.join(DATA_ROOT, 'unitypy-venv/Scripts/python.exe')
 const EXTRACT_SCRIPT = path.join(ROOT, 'scripts/extract-raid-dungeons.py')
 const ESTIMATE_SCRIPT = path.join(ROOT, 'scripts/lib/raid_estimate.py')
@@ -122,6 +127,21 @@ function loadExtract() {
   return data
 }
 
+/** 台版資料包的擷取結果；資料包不在回 null（照常匯入，譯名退回機轉） */
+function loadTwExtract() {
+  const db = path.join(TW_PACKAGE, '遊戲資料.sqlite')
+  const read = () => JSON.parse(fs.readFileSync(TW_EXTRACT, 'utf8'))
+  if (!fs.existsSync(db)) return fs.existsSync(TW_EXTRACT) ? read() : null
+  const fresh = fs.existsSync(TW_EXTRACT) && !REFRESH && fs.statSync(TW_EXTRACT).mtimeMs > fs.statSync(db).mtimeMs && read().meta.parserVersion === parserVersion()
+  if (!fresh) {
+    console.log('… 擷取台版資料包（官方譯名）')
+    fs.mkdirSync(path.dirname(TW_EXTRACT), { recursive: true })
+    const r = spawnSync(PY, ['-I', EXTRACT_SCRIPT, '--src', TW_PACKAGE, '--out', TW_EXTRACT], { stdio: 'inherit', cwd: ROOT })
+    if (r.status !== 0) { console.error('⚠ 台版資料包擷取失敗，譯名退回機轉'); return null }
+  }
+  return read()
+}
+
 // ─── ② 站上資料（時間線、對照表、已發布版本）──────────────────────────────────
 async function loadSite() {
   const names = (docs) => new Set(docs.map((d) => d.name).filter(Boolean))
@@ -199,8 +219,9 @@ function raidRules(rules = {}) {
 }
 
 class Assembler {
-  constructor(ex, tr, report) {
+  constructor(ex, tr, report, twEx = null) {
     this.ex = ex
+    this.twSeasons = new Map((twEx?.seasons || []).map((s) => [s.id, s]))
     this.tr = tr
     this.report = report
   }
@@ -552,10 +573,12 @@ class Assembler {
     const scope = this.ex.meta.rules?.weekBuffScope || ''
     const dn = this.ex.meta.difficultyNames || {}
     const weekDiffs = DIFF_ORDER.filter((c) => dn[c] && (scope.includes(dn[c]) || scope.includes(dn[c].replace('炼', '练'))))
-    const weekBuffs = s.weekBuffs.map((w) => {
+    const weeks = twWeeks(s, this.twSeasons.get(s.id))
+    if (!weeks && s.weekBuffs.length) this.report.cnWeeks.push(`第 ${seq} 期 ${nameRes.tw}`)
+    const weekBuffs = s.weekBuffs.map((w, i) => {
       const x = this.buff(w.buffId)
       return stripUndefined({
-        week: w.week, name: tr.name('buff', x?.name || '', seq), desc: x?.devnote ? undefined : this.richText(x?.desc, seq),
+        week: weeks?.[i] ?? w.week, name: tr.name('buff', x?.name || '', seq), desc: x?.devnote ? undefined : this.richText(x?.desc, seq),
         effects: this.statText([w.buffId]), difficulties: weekDiffs,
       })
     })
@@ -639,6 +662,8 @@ ${step(!rep.unknownProps.length, `屬性標籤都有對照${rep.unknownProps.len
 ${step(!rep.newAnomalies.length, `異常都已登記${rep.newAnomalies.length ? `：${rep.newAnomalies.length} 筆新的「高難度未強化」，確認後登記到 scripts/lib/raidAnomalies.json` : ''}`)}
 ${step(!rep.atlasMismatch.length, `強敵圖鑑與關卡組對得上${rep.atlasMismatch.length ? `：${rep.atlasMismatch.length} 筆不一致（見下方）` : ''}`)}
 ${step(!rep.notInTimeline.length, `時間線都有收錄${rep.notInTimeline.length ? `：${rep.notInTimeline.map((x) => `第 ${x.seq} 期 ${x.name}`).join('、')} 時間線還沒有，不產草稿（時間線補上後重跑）` : ''}`)}
+${step(!!rep.twText, rep.twText ? `台版官方文字已套用（台版資料包 ${esc(rep.twText.buildNum)}，收到第 ${rep.twText.lastSeason} 期；這次新增 ${rep.twText.added} 條，其中 ${rep.twText.changed.length} 條與機轉不同，見明細）` : '台版資料包不在本機（E:\\Mecharashi_data_TW\\遊戲參數），譯名全部退回機轉')}
+${step(!rep.cnWeeks.length, `每週加成的週次取自台版${rep.cnWeeks.length ? `：${rep.cnWeeks.join('、')} 台版資料包還沒有，暫用陸版週次（台版歷來是第 4／6／7 週）` : ''}`)}
 ${step(rep.pendingTotal === 0, `譯名待校 ${rep.pendingTotal} 筆（名詞 ${rep.pendingNames}）——到後台 /admin/raids 的譯名校對逐條確認；不校也能發布，前台會標「待校」`)}
 ${step(rep.meta.written || rep.seasons.every((s) => s.draftSame), rep.meta.written ? '草稿已寫入 raidDrafts' : '寫入草稿（只寫 raidDrafts，不碰前台）', rep.meta.written ? null : 'node scripts/import-raid-dungeons.mjs --write')}
 ${step(rep.seasons.every((s) => s.diff === 'same'), `後台審核發布：${rep.seasons.filter((s) => s.diff !== 'same').length} 期有差異或是新期——到 /admin/raids 看差異、按「發布」`)}
@@ -654,6 +679,8 @@ ${list('強敵圖鑑不一致', rep.atlasMismatch.map((a) => `第 ${a.season} �
 ${list('沒轉換的文字標籤', rep.unknownTags)}
 ${list('解不出的引用', rep.missingRefs)}
 ${list('其他問題', rep.issues)}
+${list('台版官方譯名：與機轉不同的（原文／機轉 → 官方）', (rep.twText?.changed || []).map((x) => `[${x.kind}] ${x.cn}／${x.was} → ${x.tw}`))}
+${list('台版有兩種以上寫法，沒有自動採用', rep.twConflicts.map((c) => `${c.cn} → ${c.tws.join('｜')}`))}
 ${list(`待校名詞（前 300，依出現次數）`, rep.pendingTop.map((p) => `[${p.kind}] ${p.cn} → ${p.tw}（${p.count} 次，${p.source}）`))}
 </body></html>`
   fs.writeFileSync(`${outBase}.html`, html)
@@ -665,12 +692,14 @@ async function main() {
   const ex = loadExtract()
   const site = await loadSite()
   const raids = timelineRaids(site.patchVersions)
-  const tr = new Translator(site.termDocs, site.known)
+  const twEx = loadTwExtract()
+  const official = twEx ? pairOfficial(ex, twEx) : { map: new Map(), conflicts: [] }
+  const tr = new Translator(site.termDocs, site.known, official.map)
   const report = {
     unknownTags: new Set(), unknownProps: new Set(), unknownTriggers: new Map(), missingRefs: new Set(),
-    newAnomalies: [], displayOnly: [], atlasMismatch: [], issues: [],
+    newAnomalies: [], displayOnly: [], atlasMismatch: [], issues: [], cnWeeks: [],
   }
-  const asm = new Assembler(ex, tr, report)
+  const asm = new Assembler(ex, tr, report, twEx)
 
   // 決策九：期名 → 時間線
   const matched = new Map()
@@ -702,17 +731,29 @@ async function main() {
     results.push(asm.season(s, tl))
   }
 
-  // C-3：站上既有譯名（時間線期名＋機轉恰好等於站上名稱的）→ 對照表已校
+  // C-3：台版官方譯名＋站上既有譯名（時間線期名＋機轉恰好等於站上名稱的）→ 對照表已校
   const seeds = []
   for (const [seq, m] of matched) {
     const s = ex.seasons.find((x) => x.id === seq)
     seeds.push({ kind: 'season', cn: s.name, tw: m.name, source: 'timeline', firstSeason: seq })
   }
+  // 只收這次處理的期用到的（--season 19 就只寫第 19 期的）
+  const doing = new Set(results.map((r) => r.season.seq))
+  const usedAll = tr.usedList()
+  const usedNow = new Set(usedAll.filter((u) => u.seasons.some((n) => doing.has(n))).map((u) => `${u.kind}\u0000${u.cn}`))
+  for (const [k, h] of tr.officialHits) if (usedNow.has(k)) seeds.push({ kind: h.kind, cn: h.cn, tw: h.tw, source: 'official' })
   for (const h of tr.siteHits.values()) seeds.push({ kind: h.kind, cn: h.cn, tw: h.tw, source: 'site' })
-  const newSeeds = seeds.filter((x) => !site.termDocs[x.kind]?.entries?.[termHash(x.cn)])
+  // 只補缺：人工校過的不動；唯一會覆蓋的是「待校」條目被官方原文取代
+  const newSeeds = seeds.filter((x) => {
+    const e = site.termDocs[x.kind]?.entries?.[termHash(x.cn)]
+    return !e || (x.source === 'official' && e.status !== 'verified')
+  })
+  const officialSeeds = newSeeds.filter((x) => x.source === 'official')
+  // 官方與機轉不同的才值得人看一眼（其餘只是把機轉結果確認下來）
+  const officialChanged = officialSeeds.map((x) => ({ ...x, was: machine(x.cn) })).filter((x) => x.was !== x.tw)
+  const usedCn = new Set(usedAll.map((u) => u.cn))
 
   const pendingAll = tr.pendingList()
-  const usedAll = tr.usedList()
   const seasonsRep = results.map((r) => {
     const d = diffAgainst(r, site.published)
     const terms = usedAll.filter((u) => u.seasons.includes(r.season.seq))
@@ -751,7 +792,7 @@ async function main() {
       await db.collection('raidTerms').doc(kind).set({ kind, entries }, { merge: true })
     }
     written = true
-    console.log(`✓ 寫入 raidDrafts ${seasonsRep.length} 期；raidTerms 補 ${newSeeds.length} 筆站上既有譯名`)
+    console.log(`✓ 寫入 raidDrafts ${seasonsRep.length} 期；raidTerms 補 ${newSeeds.length} 筆（台版官方 ${officialSeeds.length}、其他 ${newSeeds.length - officialSeeds.length}）`)
   }
 
   const pendingNames = pendingAll.filter((p) => !['text', 'anecdote', 'quote'].includes(p.kind)).length
@@ -771,6 +812,9 @@ async function main() {
     pendingTotal: pendingAll.length, pendingNames,
     pendingTop: pendingAll.filter((p) => !['text', 'anecdote', 'quote'].includes(p.kind)).sort((a, b) => b.count - a.count).slice(0, 300),
     newSeeds: newSeeds.length,
+    twText: twEx ? { buildNum: twEx.meta.build.buildNum, lastSeason: Math.max(...twEx.seasons.map((s) => s.id)), added: officialSeeds.length, changed: officialChanged } : null,
+    twConflicts: official.conflicts.filter((c) => usedCn.has(c.cn)),
+    cnWeeks: report.cnWeeks,
   }
   const out = writeReport(rep)
   const sizes = seasonsRep.reduce((a, s) => a + s.bytes, 0)
