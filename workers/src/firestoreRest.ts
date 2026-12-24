@@ -295,3 +295,81 @@ export async function runQuery(
   }
   return out
 }
+
+// ── 只讀少數幾筆、少數幾欄（PLAN-052-H Phase E）──────────────────────────────
+// 配裝預覽卡一次要查 5～10 筆的名稱。整份讀回來光是解析就會吃掉免費方案 10 ms CPU 的大半，
+// 所以這兩支都帶欄位遮罩，只拿卡片要用的欄位。
+
+/**
+ * 文件名稱以 `prefix` 開頭的文件，只取指定欄位。
+ *
+ * 用在 doc id 是「流水號＋名稱」的集合（`pilot_035_羅斯瑪麗`）：知道號碼、不知道名稱時，
+ * 用名稱範圍 `[prefix, prefix + '\`')` 查。`` ` `` 是 `_` 的下一個字元，所以涵蓋 `prefix` 本身與 `prefix_…`。
+ * ⚠ 範圍內也包含 `prefix` 後面接數字的（`pilot_0350`），呼叫端要自己再核對一次號碼。
+ */
+export async function findByIdPrefix(
+  sa: ServiceAccount,
+  token: string,
+  collection: string,
+  prefix: string,
+  fields: readonly string[],
+  limit = 5,
+): Promise<Array<Record<string, unknown>>> {
+  const root = `projects/${sa.project_id}/databases/(default)/documents`
+  const bound = (op: string, id: string) => ({
+    fieldFilter: {
+      field: { fieldPath: '__name__' },
+      op,
+      value: { referenceValue: `${root}/${collection}/${id}` },
+    },
+  })
+  const res = await fetch(`${FS_BASE}/${root}:runQuery`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        select: { fields: fields.map((fieldPath) => ({ fieldPath })) },
+        from: [{ collectionId: collection }],
+        where: {
+          compositeFilter: {
+            op: 'AND',
+            filters: [bound('GREATER_THAN_OR_EQUAL', prefix), bound('LESS_THAN', `${prefix}\``)],
+          },
+        },
+        limit,
+      },
+    }),
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(`Firestore 前綴查詢 ${collection}/${prefix} 失敗 ${res.status}: ${text.slice(0, 200)}`)
+  }
+  const rows = (await res.json()) as Array<{ document?: FsDocument }>
+  return rows.flatMap((r) =>
+    r.document ? [{ ...decodeFields(r.document.fields ?? {}), id: extractId(r.document.name) }] : [])
+}
+
+/** 一次讀多份已知路徑的文件（可跨集合），只取指定欄位。回傳 `路徑 → 內容`，不存在的不在表裡。 */
+export async function batchGetDocuments(
+  sa: ServiceAccount,
+  token: string,
+  paths: readonly string[],
+  fields: readonly string[],
+): Promise<Map<string, Record<string, unknown>>> {
+  const out = new Map<string, Record<string, unknown>>()
+  if (paths.length === 0) return out
+  const root = `projects/${sa.project_id}/databases/(default)/documents`
+  const res = await fetch(`${FS_BASE}/${root}:batchGet`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: JSON.stringify({ documents: paths.map((p) => `${root}/${p}`), mask: { fieldPaths: fields } }),
+  })
+  if (!res.ok) {
+    const text = await res.text()
+    throw new Error(`Firestore batchGet 失敗 ${res.status}: ${text.slice(0, 200)}`)
+  }
+  for (const r of (await res.json()) as Array<{ found?: FsDocument }>) {
+    if (r.found) out.set(r.found.name.slice(root.length + 1), decodeFields(r.found.fields ?? {}))
+  }
+  return out
+}

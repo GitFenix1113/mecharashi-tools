@@ -47,7 +47,16 @@
 		{ "pattern": "www.mecharashi.wiki/mechs/*", "zone_name": "mecharashi.wiki" },
 		{ "pattern": "www.mecharashi.wiki/weapons/*", "zone_name": "mecharashi.wiki" },
 		{ "pattern": "mecharashi.wiki/lore/*", "zone_name": "mecharashi.wiki" },
-		{ "pattern": "www.mecharashi.wiki/lore/*", "zone_name": "mecharashi.wiki" }
+		{ "pattern": "www.mecharashi.wiki/lore/*", "zone_name": "mecharashi.wiki" },
+
+		/**
+		 * PLAN-052-H Phase E：配裝分享連結 /simulator?b=<分享碼> 的預覽卡。
+		 * ⚠ 結尾的 * 不能省：route 比對的是「含查詢字串的整串網址」，寫成 /simulator 就對不到 ?b=。
+		 * 一般訪客不會喚醒這條：他們的路徑先被 Transform Rule 改寫成 /index.html，
+		 * 只有列在該規則 UA 排除區塊的社群爬蟲會走到這裡（所以排除區塊也要加 /simulator）。
+		 */
+		{ "pattern": "mecharashi.wiki/simulator*", "zone_name": "mecharashi.wiki" },
+		{ "pattern": "www.mecharashi.wiki/simulator*", "zone_name": "mecharashi.wiki" }
 	],
 	/**
 	 * PLAN-029 5-2：關閉 workers.dev，隱藏 origin 的最後一哩（2026-08-30）。

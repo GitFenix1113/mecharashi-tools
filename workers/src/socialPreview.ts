@@ -198,7 +198,7 @@ function str(v: unknown): string {
  *            武器沒有檔名大小寫例外——有例外的只有 2 個背包，而背包沒有分享卡片）
  * 推出來的檔案萬一不存在（沒匯入、或網站還沒部署），handleSocialPreview 的探測會退到下一個候選。
  */
-function gamePortrait(collection: OgCollection, doc: Record<string, unknown>): string | undefined {
+export function gamePortrait(collection: OgCollection, doc: Record<string, unknown>): string | undefined {
   const gameId = str(doc.gameId)
   if (!gameId) return undefined
   if (collection === 'pilots') {
@@ -220,14 +220,14 @@ function gameMechKeyArt(doc: Record<string, unknown>): string | undefined {
 }
 
 /** 候選清單 → { image, fallbackImages }：第一個當主圖，其餘依序當探測失敗時的後備。 */
-function pickImages(...paths: unknown[]): Pick<OgMeta, 'image' | 'fallbackImages'> {
+export function pickImages(...paths: unknown[]): Pick<OgMeta, 'image' | 'fallbackImages'> {
   const list = paths.map(absoluteImage).filter((u, i, a): u is string => !!u && a.indexOf(u) === i)
   if (!list.length) return { image: DEFAULT_OG_IMAGE }
   return list.length > 1 ? { image: list[0], fallbackImages: list.slice(1) } : { image: list[0] }
 }
 
 /** 描述欄位截斷。社群卡片本來就只顯示兩三行，過長只是浪費頻寬。 */
-function truncate(s: string, max = 110): string {
+export function truncate(s: string, max = 110): string {
   const t = s.replace(/\s+/g, ' ').trim()
   return t.length <= max ? t : `${t.slice(0, max - 1)}…`
 }

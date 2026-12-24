@@ -6,7 +6,7 @@
 // 回應格式刻意對齊前端 fetchCollection 的 `{ ...doc.data(), id }`，前端接線零轉換。
 
 import { parseServiceAccount, getAccessToken, type ServiceAccount } from './gcpAuth'
-import { listCollection, getDocument, commitIncrements, runQuery } from './firestoreRest'
+import { listCollection, getDocument, commitIncrements, runQuery, findByIdPrefix, batchGetDocuments } from './firestoreRest'
 import { getDataVersions, effectiveVersion } from './versions'
 import {
   isSocialCrawler,
@@ -17,7 +17,18 @@ import {
   DEFAULT_OG_IMAGE,
   SITE_ORIGIN,
   type OgCollection,
+  type OgMeta,
 } from './socialPreview'
+import {
+  backpackDocId,
+  buildLoadoutOgMeta,
+  docIdPrefix,
+  isDocOfShareId,
+  moduleDocId,
+  parseLoadoutUrl,
+  readLoadoutRefs,
+} from './loadoutPreview'
+import { shareIdAliases } from '../../src/utils/loadoutCode/shareIdRegistry'
 import {
   buildTruncatedMark,
   buildWrites,
@@ -133,7 +144,7 @@ export default {
 
     // ── 頁面 HTML（PLAN-038 Phase B）────────────────────────────────────────
     // wrangler.jsonc 的 route 讓 /pilots/* · /mechs/* · /weapons/* · /lore/*（PLAN-042-A）
-    // 也走進本 Worker。
+    // 與 /simulator*（PLAN-052-H Phase E）也走進本 Worker。
     // 這些請求**不是 API**，因此必須在反爬守門之前分流出去：守門要求 Origin／Referer／
     // Sec-Fetch-Site，而社群爬蟲三者都沒有 —— 沿用同一條路等於親手 403 掉要服務的對象。
     //
@@ -294,6 +305,22 @@ async function handleSocialPreview(
   if (!isSocialCrawler(request.headers.get('user-agent'))) return passthrough()
 
   const url = new URL(request.url)
+
+  // 配裝分享連結（PLAN-052-H Phase E）。
+  // ⚠ og:url 一定要帶 `?b=`：Facebook 系以 og:url 當這個頁面的身分，只給 /simulator 的話
+  //   所有配裝連結會被當成同一頁，每個人貼出來都是第一張卡。
+  const code = parseLoadoutUrl(url)
+  if (code) {
+    try {
+      const meta = await loadLoadoutMeta(code, env, ctx)
+      if (!meta) return passthrough() // 解不開、或查無機師與機甲
+      return await renderOgCard(meta, `${SITE_ORIGIN}/simulator?b=${code}`, passthrough)
+    } catch (e) {
+      console.warn('[og] 配裝卡片產生失敗，退回原始 HTML:', e)
+      return passthrough()
+    }
+  }
+
   const target = parseEntityPath(url.pathname)
   if (!target) return passthrough() // 爬蟲抓的是列表頁／功能頁 → 吃 Tier 1 預設卡
 
@@ -313,30 +340,101 @@ async function handleSocialPreview(
     //   一樣有 og:image，只有標題退回圖鑑文案 —— 不會有任何錯誤訊號。loreDoc 漏傳同理（描述退回預設值）。
     const meta = buildOgMeta(target.collection, doc, { lore: target.lore, loreDoc })
     if (!meta) return passthrough()
-
-    // 立繪的 JPEG 版本是 build 時產生的（見 socialPreview.ts 的 toPreviewSafeImage）。
-    // 資料層若哪天把 portrait 指到別的 webp 檔名，推導出來的路徑就會不存在 ——
-    // 那是**靜默**失敗（卡片變破圖，沒有任何錯誤），所以這裡花一次 HEAD 確認。
-    // 爬蟲請求量是每日幾十次量級，且 CF 邊緣快取會命中，成本可忽略。
-    // PLAN-054：候選不只一張（官方原檔 JPEG → 舊立繪 JPEG），依序探測、第一張存在的勝出；
-    // 非推導路徑（外部網址、武器 png）不探測，直接採用。全滅才退回站名預設圖。
-    const exists = (u: string) => fetch(u, { method: 'HEAD' }).then(r => r.ok).catch(() => false)
-    let chosen = DEFAULT_OG_IMAGE
-    for (const u of [meta.image, ...(meta.fallbackImages ?? [])]) {
-      if (!isDerivedPreviewImage(u) || await exists(u)) { chosen = u; break }
-    }
-    meta.image = chosen
-
-    const res = await passthrough()
-    const contentType = res.headers.get('content-type') ?? ''
-    // 只改寫真的 HTML。CF 的 SPA 改寫若哪天變了行為（回 404 或非 HTML），原樣放行。
-    if (!res.ok || !contentType.includes('text/html')) return res
-
-    return rewriteHtmlWithOg(res, meta, `${SITE_ORIGIN}${url.pathname}`)
+    return await renderOgCard(meta, `${SITE_ORIGIN}${url.pathname}`, passthrough)
   } catch (e) {
     console.warn('[og] 動態改寫失敗，退回原始 HTML:', e)
     return passthrough()
   }
+}
+
+/** 挑一張確定存在的圖，再把卡片內容寫進 index.html。實體卡與配裝卡共用。 */
+async function renderOgCard(
+  meta: OgMeta,
+  canonicalUrl: string,
+  passthrough: () => Promise<Response>,
+): Promise<Response> {
+  // 立繪的 JPEG 版本是 build 時產生的（見 socialPreview.ts 的 toPreviewSafeImage）。
+  // 資料層若哪天把 portrait 指到別的 webp 檔名，推導出來的路徑就會不存在 ——
+  // 那是**靜默**失敗（卡片變破圖，沒有任何錯誤），所以這裡花一次 HEAD 確認。
+  // 爬蟲請求量是每日幾十次量級，且 CF 邊緣快取會命中，成本可忽略。
+  // PLAN-054：候選不只一張（官方原檔 JPEG → 舊立繪 JPEG），依序探測、第一張存在的勝出；
+  // 非推導路徑（外部網址、武器 png）不探測，直接採用。全滅才退回站名預設圖。
+  const exists = (u: string) => fetch(u, { method: 'HEAD' }).then(r => r.ok).catch(() => false)
+  let image = DEFAULT_OG_IMAGE
+  for (const u of [meta.image, ...(meta.fallbackImages ?? [])]) {
+    if (!isDerivedPreviewImage(u) || await exists(u)) { image = u; break }
+  }
+
+  const res = await passthrough()
+  const contentType = res.headers.get('content-type') ?? ''
+  // 只改寫真的 HTML。CF 的 SPA 改寫若哪天變了行為（回 404 或非 HTML），原樣放行。
+  if (!res.ok || !contentType.includes('text/html')) return res
+
+  return rewriteHtmlWithOg(res, { ...meta, image }, canonicalUrl)
+}
+
+/** 卡片內容會用到的集合。任何一個改版，已快取的卡片就要重做。 */
+const LOADOUT_CARD_COLLECTIONS = ['pilots', 'mechs', 'weapons', 'modules', 'backpacks']
+
+/**
+ * 分享碼 → 卡片內容（PLAN-052-H Phase E）。
+ *
+ * 一套配裝約讀 5～10 份文件，整張卡片以「分享碼＋五個集合的版本」快取在邊緣一天。
+ * 子請求數：查詢最多 10 次＋batchGet 1 次，加上版本、權杖、快取與圖片探測約 20 次，
+ * 離免費方案每請求 50 次的上限還有一半（武器數的上限在 loadoutPreview.ts）。
+ */
+async function loadLoadoutMeta(code: string, env: Env, ctx: ExecutionContext): Promise<OgMeta | null> {
+  const refs = readLoadoutRefs(code)
+  if (!refs) return null // 先解碼再碰網路：亂打的分享碼不花任何讀取
+
+  const sa = parseServiceAccount(env.FIREBASE_SA_KEY)
+  const token = await getAccessToken(sa)
+  const versions = await getDataVersions(sa, token)
+  const v = LOADOUT_CARD_COLLECTIONS.map((k) => effectiveVersion(k, versions)).join('.')
+
+  const cache = caches.default
+  const cacheKey = new Request(`${SITE_ORIGIN}/__cache/og/loadout/${code}?v=${encodeURIComponent(v)}`)
+  const hit = await cache.match(cacheKey)
+  if (hit) return (await hit.json()) as OgMeta
+
+  const find = async (kind: 'pilot' | 'mech' | 'weapon', shareId: number | undefined, fields: string[]) => {
+    if (!shareId) return null
+    const docs = await findByIdPrefix(sa, token, `${kind}s`, docIdPrefix(kind, shareId), fields)
+    return docs.find((d) => isDocOfShareId(kind, String(d.id), shareId)) ?? null
+  }
+
+  const aliases = shareIdAliases('module')
+  const modulePaths = new Map<number, string>()
+  for (const { shareId } of refs.modules) {
+    const id = moduleDocId(shareId, aliases)
+    if (id) modulePaths.set(shareId, `modules/${id}`)
+  }
+  const backpackPath = refs.backpack ? `backpacks/${backpackDocId(refs.backpack)}` : null
+
+  const [pilot, mech, weaponDocs, named] = await Promise.all([
+    find('pilot', refs.pilot, ['name', 'gameId', 'artKey', 'portrait']),
+    find('mech', refs.mech, ['name', 'gameId', 'portrait']),
+    Promise.all(refs.weapons.map(async (w) => [w.shareId, await find('weapon', w.shareId, ['name'])] as const)),
+    batchGetDocuments(sa, token, [...modulePaths.values(), ...(backpackPath ? [backpackPath] : [])], ['name']),
+  ])
+
+  const nameOf = (doc: Record<string, unknown> | null | undefined) =>
+    typeof doc?.name === 'string' ? doc.name.trim() : ''
+  const toNames = (rows: Iterable<readonly [number, string]>) => new Map([...rows].filter(([, n]) => n))
+
+  const meta = buildLoadoutOgMeta(refs, {
+    pilot,
+    mech,
+    weapons: toNames(weaponDocs.map(([n, d]) => [n, nameOf(d)] as const)),
+    modules: toNames([...modulePaths].map(([n, p]) => [n, nameOf(named.get(p))] as const)),
+    backpack: (backpackPath && nameOf(named.get(backpackPath))) || null,
+  })
+  if (!meta) return null
+
+  ctx.waitUntil(cache.put(cacheKey, new Response(JSON.stringify(meta), {
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=86400' },
+  })))
+  return meta
 }
 
 /**

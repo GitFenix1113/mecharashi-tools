@@ -221,7 +221,8 @@ class Reader {
     const len = this.varint()
     if (len > maxBytes) throw new RangeError('string-too-long')
     if (len > this.remaining) throw new RangeError('truncated')
-    const s = new TextDecoder('utf-8', { fatal: false }).decode(this.b.subarray(this.i, this.i + len))
+    // ignoreBOM 寫的是預設值：Worker 也用這支（分享連結預覽卡），那邊的型別要求兩個都給
+    const s = new TextDecoder('utf-8', { fatal: false, ignoreBOM: false }).decode(this.b.subarray(this.i, this.i + len))
     this.i += len
     return s
   }

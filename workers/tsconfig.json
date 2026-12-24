@@ -23,6 +23,8 @@
 
 		/* Disable emitting files from a compilation. */
 		"noEmit": true,
+		/* 配裝預覽共用站上的 codec（src/utils/loadoutCode），那邊的 import 都帶 .ts 副檔名 */
+		"allowImportingTsExtensions": true,
 
 		/* Ensure that each file can be safely transpiled without relying on other imports. */
 		"isolatedModules": true,

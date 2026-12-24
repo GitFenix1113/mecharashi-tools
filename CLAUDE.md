@@ -114,9 +114,9 @@ Free 方案不給用 `matches`（regex 需 Business），所以那條規則是**
 
 規則尾端有一個 `and not (...)` 區塊，用 **UA 比對**把社群爬蟲
 （discordbot / facebookexternalhit / linebot / slackbot / twitterbot / telegrambot / applebot）
-從 `/pilots/` `/mechs/` `/weapons/` 的改寫中排除掉。
+從 `/pilots/` `/mechs/` `/weapons/` `/lore/` 與 `/simulator`（配裝分享連結，PLAN-052-H）的改寫中排除掉。
 
-它存在的理由：**Transform Rule 跑在 Workers Route 之前**。這三條路徑上掛著 PLAN-038 的社群預覽
+它存在的理由：**Transform Rule 跑在 Workers Route 之前**。這些路徑上掛著 PLAN-038 的社群預覽
 Worker，路徑一旦被改寫成 `/index.html`，Worker 的 route 就匹配不到，OG 圖與標題全部退回預設值。
 2026-08-22 首次部署就是這樣，Worker 收到零個事件。
 
