@@ -212,12 +212,13 @@
     一期一個 JSON 放在 <code>src/data/raidGuides/</code>，隨網站發布、進頁面才載入。沒有讀取費用，也不需要後端與審核。資料由腳本產生，<strong>不要手改</strong>；整理規則改了就重跑。
   </div>
   <div class="decision-block">
-    <strong>決策二：路由是 /raids/:seasonId/guide</strong><br>
-    關卡放查詢字串 <code>?g=2</code>（省略＝第一個有收錄的關卡）。沿用 <code>/raids</code> 前綴，Cloudflare 白名單不必改。
+    <strong>決策二（2026-12-24 改）：重播住在單期頁的關卡區塊裡</strong><br>
+    網址是 <code>/raids/:seasonId?d=d4&amp;replay=2</code>，會切到該難度、展開該關並捲到重播。原本的獨立頁 <code>/raids/:seasonId/guide</code> 只留轉址，已分享的連結不會壞。沿用 <code>/raids</code> 前綴，Cloudflare 白名單不必改。
   </div>
   <div class="decision-block">
-    <strong>決策三：不依賴該期是否已發布</strong><br>
-    重播頁需要的關卡名、勝利條件、單位名稱都寫在靜態檔裡，所以該期資料還在校對時也能上線。入口有三個：武裝討伐列表、單期頁、攻略頁。
+    <strong>決策三（2026-12-24 改）：跟著關卡資訊一起公開</strong><br>
+    看不到首領面板、增援與懸賞時，重播只是一串動作，所以該期在後台發布之後才出現，不必另外部署。原本的作法是「該期還沒發布也能看」，上線當天站長看過後推翻。
+    入口：期列表卡片的「通關重播」標記、單期頁的捷徑與關卡區塊、攻略頁；後台預覽看得到，發布前可以先檢查。
   </div>
   <div class="decision-block">
     <strong>決策四：站長註解獨立成一個檔</strong><br>
@@ -269,7 +270,7 @@
   <div class="section-title">實作範圍與不在範圍內</div>
   <div class="decision-block">
     <strong>在範圍內：</strong><br>
-    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>第 19 期「歸途」煉獄：一、二、三號通道；四號通道補齊紀錄後加入</li><li>播放器：棋盤、步驟清單、首領耐久、播放與拖曳、鍵盤與手機操作</li><li>出戰配裝、傷害統計、站長註解</li><li>三個入口、頁面標題、使用統計（播放、套用配裝）</li><li>產生資料的腳本（只在站長本機）</li></ul>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>第 19 期「歸途」煉獄：一、二、三號通道；四號通道補齊紀錄後加入</li><li>播放器：棋盤、步驟清單、首領耐久、播放與拖曳、鍵盤與手機操作</li><li>出戰配裝、傷害統計、站長註解</li><li>單期頁內嵌重播、攻略頁入口、舊網址轉址、使用統計（播放、套用配裝）</li><li>產生資料的腳本（只在站長本機）</li></ul>
   </div>
   <div class="warning-block">
     <strong>不在範圍內：</strong><br>
