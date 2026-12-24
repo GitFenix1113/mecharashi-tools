@@ -12,6 +12,7 @@
 
 ### ✨ 新功能
 
+- **social**: 配裝分享連結貼到 Discord、LINE 時顯示那套配裝的卡片（PLAN-052-H Phase E） (`a1197e5`)
 - **simulator**: 配裝模擬器可以選九格科研特訓，互斥的會自動換掉（PLAN-066 Phase C） (`9710ece`)
 - **simulator**: 第 4 技能格可以選 EX 技能，科研資料收成靜態檔（PLAN-066 Phase A／B） (`0db3081`)
 - **simulator**: 機師頁與模擬器可以套用站長的配裝，載入配裝可以復原（PLAN-052-H Phase A） (`789c71f`)
