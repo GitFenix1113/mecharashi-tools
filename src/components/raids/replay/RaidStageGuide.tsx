@@ -39,8 +39,8 @@ export function RaidStageGuide({ entry, group, tab }: { entry: RaidGuideEntry; g
         : (
           <>
             {/* 手機上貼齊關卡卡片的邊，棋盤格子才夠大 */}
-            <div className="-mx-4 sm:mx-0"><RaidReplay key={group} stage={stage} buffNames={loaded.guide.buffs} notes={note?.steps} /></div>
-            <p className="text-[12.5px] text-text-secondary">效果變化只列站上有收錄的；第 1 步的效果變化沒有紀錄。</p>
+            <div className="-mx-4 sm:mx-0"><RaidReplay key={group} stage={stage} buffs={loaded.guide.buffs} notes={note?.steps} /></div>
+            <p className="text-[12.5px] text-text-secondary">效果的名稱與說明是遊戲原文，點一下就會展開。開場那一刻沒有紀錄，所以第 1 步只列得出身上有什麼，列不出那一步獲得了什麼。</p>
           </>
         )}
     </div>

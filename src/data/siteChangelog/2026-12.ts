@@ -3,6 +3,8 @@ import type { ChangelogMonth } from './types'
 const dec2026: ChangelogMonth = {
   month: '2026-12',
   entries: [
+    { date: '2026-12-25', type: 'feat', summary: '武裝討伐的通關重播會標出每一步的<b>攻擊範圍</b>，傷害也寫明用了哪一把武器、左手或右手。'
+      + '點棋子可以看該單位身上的 <b>BUFF</b> 與加成合計，點 BUFF 看說明；先前漏列的獲得與失去效果也補齊了。' },
     { date: '2026-12-25', type: 'style', summary: '武裝討伐的首領卡換成<b>官方半身像</b>，期列表的小頭像也換成首領的頭部特寫，第 1～19 期全部都有圖。' },
     { date: '2026-12-25', type: 'fix', summary: '武裝討伐頁的英文名改用國際服正式名稱 <b>Armed Conquest</b>，手機版的期頁首也不再擠在一起。' },
     { date: '2026-12-25', type: 'feat', summary: '武裝討伐第 19 期煉獄加上<b>通關陣容清單</b>與<b>出戰配置</b>：進場前先看誰上場，再逐位查武器、元件、模組、技能、神經驅動、晶片屬性與科研特訓。'

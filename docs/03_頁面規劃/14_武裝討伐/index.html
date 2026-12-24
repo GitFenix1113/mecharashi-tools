@@ -65,9 +65,12 @@
     <li><strong>通關陣容清單</strong>：有紀錄的難度用它取代四格關卡選單。每關一列，左邊首領半身像與關卡名，右邊五格機師頭像（角落是潛能），沒上場的格子寫 NO DATA。其他難度只在難度分頁上方放一行捷徑。</li>
     <li><strong>關卡分頁</strong>：關卡情報｜出戰配置｜戰鬥重播，沒有紀錄的關卡不分頁。從陣容清單點進來先看出戰配置。</li>
     <li><strong>出戰配置</strong>：每位機師一頁，列武器、背包、模組、技能、EX 技能、神經驅動、晶片屬性合計、科研特訓；武器元件與神經驅動縮成圖示，滑過或點了看說明；海莉絲三種形態分開列；「套用到模擬器」沿用配裝分享碼。</li>
-    <li><strong>戰鬥重播</strong>：左棋盤與播放控制、右側這一步的說明，下方單位耐久（預設首領，可用選單或點棋子切換）與步驟清單；手機由上往下排。我方圓形、敵方方形。</li>
+    <li><strong>戰鬥重播</strong>：左棋盤與播放控制、右側分成「這一步」與「單位」兩頁，下方步驟清單與圖例；手機由上往下排。我方圓形、敵方方形，佔 2×2 的首領照實際大小畫。</li>
+    <li>攻擊範圍：棋盤上淺色是射程、深色是會打到的格子，可切換出手者／選取的單位／不顯示，文字說明寫在切換鈕旁。只看格數，沒有算地形遮擋，圖例要寫明。</li>
+    <li>單位頁：點棋子或用選單切換，列耐久、加成合計（點開看由哪些效果加出來）、身上的效果（點開看說明）。合計只加沒有條件就生效的；有條件的標「條件」；層數沒有紀錄的寫成範圍。</li>
+    <li>效果增減：出手者的緊接在名字下面，目標的放在自己的傷害卡裡。名稱、說明、圖示是遊戲原文，隨重播檔帶著走，不依賴 BUFF 庫。</li>
     <li>移動：路線格子上色加轉折箭頭，棋子逐格走到定點才出現攻擊連線。中間路線是依地形推算的，圖例要寫明；系統設定減少動態效果時不播動畫。</li>
-    <li>傷害：棋盤上跳出每個目標的合計，右側一個目標一張卡（部位前後耐久、破壞／擊破標記、來源與擊數）；沒造成傷害的目標收成一行。實線＝本人出手，虛線＝聯動或回擊。</li>
+    <li>傷害：棋盤上跳出每個目標的合計，右側一個目標一張卡（部位前後耐久、破壞／擊破標記、出手者與武器：左右手、肩、背分列，附加傷害另計）；沒造成傷害的目標收成一行。實線＝本人出手，虛線＝聯動或回擊。</li>
     <li>入口：期列表卡片的「通關重播」標記、單期頁捷徑、攻略頁。後台預覽也會出現，方便發布前檢查。說明文字提醒「配裝和練度不同，傷害也會不同」。</li>
   </ul>
 </section>
@@ -80,7 +83,7 @@
     <tr><td><code>RaidSeasonCard</code></td><td>列表卡片；<code>RaidStatusChip</code> 台版狀態</td></tr>
     <tr><td><code>RaidSeasonView</code></td><td>期詳情的本體——/raids/:seasonId 與後台預覽<strong>共用同一個元件</strong>，審核時看到的就是上線後的樣子</td></tr>
     <tr><td><code>RaidStageRoster</code></td><td>通關陣容清單，兼作有紀錄難度的關卡選單（PLAN-069）</td></tr>
-    <tr><td><code>replay/*</code></td><td><code>RaidStageGuide</code>（出戰配置／戰鬥重播分頁的內容）、<code>ReplaySquad</code>（機師分頁與完整配置）、<code>RaidReplay</code>（播放狀態）、<code>ReplaySteps</code>（步驟清單）、<code>ReplayBoard</code>（SVG 棋盤、路線、傷害數字）、<code>ReplayDetail</code>（傷害卡與耐久）、<code>ReplayFace</code></td></tr>
+    <tr><td><code>replay/*</code></td><td><code>RaidStageGuide</code>（出戰配置／戰鬥重播分頁的內容）、<code>ReplaySquad</code>（機師分頁與完整配置）、<code>RaidReplay</code>（播放狀態）、<code>ReplaySteps</code>（步驟清單）、<code>ReplayBoard</code>（SVG 棋盤、路線、傷害數字）、<code>ReplayDetail</code>（傷害卡與耐久）、<code>ReplayBuffs</code>（效果與加成合計）、<code>ReplayFace</code></td></tr>
     <tr><td><code>RaidStageSection</code></td><td>一個關卡組在某難度（可受控展開）</td></tr>
     <tr><td><code>RaidBossCard</code></td><td>首領卡；<code>BossPortrait</code> 首領圖（<code>bust</code> 半身像／<code>head</code> 頭部特寫，查表在 <code>utils/raidBossFace.ts</code>）</td></tr>
     <tr><td><code>RaidTimeline</code></td><td>增援時程與回合事件</td></tr>
@@ -88,7 +91,7 @@
     <tr><td><code>RaidManualNote</code></td><td>「人工修正」註記（文件的 <code>manualPaths</code>，依難度篩選）</td></tr>
     <tr><td><code>RaidRichText</code></td><td>說明文字的 <code>⟦…⟧</code> 記號：Buff／技能／地形畫成可點開說明的 [名稱]、單位名、強調數字；<code>PendingName</code> 待校虛線底線</td></tr>
   </table>
-  <p style="font-size:13px;color:var(--text-secondary);">純顯示邏輯在 <code>src/utils/raidView.ts</code>（記號解析、時點標籤、回合格、技能差異、時間線獎勵；有 node:test）。通關重播的型別與盤面還原在 <code>src/lib/raidGuides.ts</code>，測試會一併檢查資料檔。</p>
+  <p style="font-size:13px;color:var(--text-secondary);">純顯示邏輯在 <code>src/utils/raidView.ts</code>（記號解析、時點標籤、回合格、技能差異、時間線獎勵；有 node:test）。通關重播的型別與盤面還原在 <code>src/lib/raidGuides.ts</code>，格型換算在 <code>src/utils/gridForms.ts</code>，測試會一併檢查資料檔。</p>
 </section>
 
 <section class="section">

@@ -167,7 +167,7 @@
 
   <div class="summary-row">
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-green)">20</div>
+      <div class="summary-num" style="color:var(--accent-green)">25</div>
       <div class="summary-lbl">已完成</div>
     </div>
     <div class="summary-card">
@@ -179,7 +179,7 @@
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-primary)">18</div>
+      <div class="summary-num" style="color:var(--text-primary)">23</div>
       <div class="summary-lbl">開發者任務</div>
     </div>
   </div>
@@ -187,10 +187,10 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-green);">20 / 22</span>
+      <span style="color:var(--accent-green);">25 / 27</span>
     </div>
     <div class="progress-bar-bg">
-      <div class="progress-bar-fill" style="width: 91%"></div>
+      <div class="progress-bar-fill" style="width: 93%"></div>
     </div>
   </div>
 
@@ -542,6 +542,83 @@
       <div>
         <div class="task-desc">棋盤上直接跳出每個目標的傷害；右欄改成一個目標一張卡：合計、各部位前後耐久、破壞或擊破標記、由誰打出幾擊</div>
         <div class="task-file">ReplayDetail、ReplayBoard</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Phase G -->
+<section class="section">
+  <div class="section-label green">Phase G</div>
+  <div class="section-title">攻擊範圍、效果與出手武器</div>
+  <div class="section-desc">2026-12-25 站長看過正式站後提出：播放時要看得到攻擊範圍，點單位要看得到效果與加成合計，攻擊要標出哪一把武器、哪隻手；瑪麗獲得的模組效果與諾曼失去的效果沒有列出來。</div>
+
+  <div class="task-group" id="G-1">
+    <div class="task-group-header">
+      <div class="task-group-title">G-1 &nbsp; 攻擊範圍</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">每一步標出出手者的射程（淺色）與會打到的格子（深色）；對自己施放、移動、待機則畫普通攻擊範圍。定向架起後變成固定朝向的扇形，射程加成會跟著變大；可切換成選取的單位或不顯示。格子由格型名稱換算，產生資料時逐步核對「指定的格子在射程內、打到的目標在作用範圍內」，四關全部相符</div>
+        <div class="task-file">ReplayBoard、src/utils/gridForms.ts</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="G-2">
+    <div class="task-group-header">
+      <div class="task-group-title">G-2 &nbsp; 效果完整列出</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">原本只列得出編號對得到站上 BUFF 庫的，看得到的 105 種只列出 32 種。改成重播自帶遊戲原文的名稱、說明與圖示，不必先建檔；出手者的變化緊接在名字下面，目標的放在各自的傷害卡裡。瑪麗與諾曼兩例寫進測試</div>
+        <div class="task-file">ReplayBuffs、ReplayDetail</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="G-3">
+    <div class="task-group-header">
+      <div class="task-group-title">G-3 &nbsp; 單位頁與加成合計</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">右欄分成「這一步／單位」兩頁，點棋子就切到單位頁：耐久、加成合計（點開看由哪些效果加出來）、身上的效果（點開看說明）。只加總沒有條件就生效的；有條件的標「條件」；層數沒有紀錄的寫成範圍</div>
+        <div class="task-file">RaidReplay、ReplayBuffs</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="G-4">
+    <div class="task-group-header">
+      <div class="task-group-title">G-4 &nbsp; 出手的武器與左右手</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">傷害卡依武器分列：左手、右手、左右手、雙手、左右肩、背部，附加傷害另計；四關 463 筆攻擊全部認得出武器</div>
+        <div class="task-file">ReplayDetail</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="G-5">
+    <div class="task-group-header">
+      <div class="task-group-title">G-5 &nbsp; 大型首領的體型</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">四號通道的克萊夫佔 2×2 格，原本只畫一格；射程、連線、站位檢查一併改用實際佔的格子</div>
+        <div class="task-file">ReplayBoard、raidGuides.ts</div>
       </div>
     </div>
   </div>

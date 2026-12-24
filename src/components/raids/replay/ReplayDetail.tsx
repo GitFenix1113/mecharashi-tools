@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react'
 import { RefChip } from '../../refs/RefChip'
-import { EFFECT_SOURCE, REPLAY_PARTS, isDown, stepAction, stepDamage, type DamageRelation, type Frame, type Impact, type PartHp, type ReplayStage, type ReplayStep } from '../../../lib/raidGuides'
+import {
+  EFFECT_SOURCE, EXTRA_DAMAGE, REPLAY_PARTS, isDown, stepAction, stepDamage,
+  type ActiveBuffs, type DamageRelation, type DamageSource, type Frame, type Impact, type PartHp, type ReplayBuff, type ReplayStage, type ReplayStep,
+} from '../../../lib/raidGuides'
+import { BuffChips, UnitBuffs, type BuffItem } from './ReplayBuffs'
 import { ReplayFace } from './ReplayFace'
 
 // ─── 這一步的說明與單位耐久（PLAN-069 B-2、F）───────────────────────────────
@@ -11,7 +15,7 @@ const fmt = (n: number) => n.toLocaleString('en-US')
 type Labels = Record<string, { name: string; tag: string }>
 const RELATION: Record<DamageRelation, string> = { self: '', link: '聯動', counter: '回擊', effect: '' }
 
-export function ReplayDetail({ stage, step, index, before, frame, labels, impacts, buffNames, note }: {
+export function ReplayDetail({ stage, step, index, before, frame, labels, impacts, buffs, note }: {
   stage: ReplayStage
   /** 沒有 ⇒ 開場站位 */
   step?: ReplayStep
@@ -20,7 +24,7 @@ export function ReplayDetail({ stage, step, index, before, frame, labels, impact
   frame: Frame
   labels: Labels
   impacts: Impact[]
-  buffNames: Record<string, string>
+  buffs: Record<string, ReplayBuff>
   note?: string
 }) {
   if (!step) {
@@ -35,8 +39,10 @@ export function ReplayDetail({ stage, step, index, before, frame, labels, impact
     )
   }
   const unit = stage.units[step.unit], ap = frame[step.unit]?.[6], action = stepAction(step, before)
-  const gains = groupBuffs(step), total = stepDamage(step, stage.units)
+  const changes = groupBuffs(step, buffs), total = stepDamage(step, stage.units)
   const hurt = impacts.filter((t) => t.damage || t.heal), unhurt = impacts.filter((t) => !t.damage && !t.heal)
+  // 出手者的變化緊接在名字下面、目標的放在各自的傷害卡裡：多數變化是這兩種，排在最後會被捲到看不見
+  const mine = changes.get(step.unit), others = [...changes].filter(([id]) => id !== step.unit && !hurt.some((t) => t.to === id))
   return (
     <div className="min-h-[190px]">
       <p className="text-[12.5px] text-text-secondary tabular-nums">第 {step.turn} 回合・第 {index}／{stage.steps.length} 步</p>
@@ -62,24 +68,19 @@ export function ReplayDetail({ stage, step, index, before, frame, labels, impact
           <span className="mr-1.5 font-bold text-accent-orange">站長</span>{note}
         </p>
       )}
+      {mine && <div key={index} className="mt-2.5"><BuffChips items={mine} dict={buffs} /></div>}
       {impacts.length > 0 && (
         <div className="mt-3 space-y-2">
-          {hurt.map((t, i) => <ImpactCard key={`${index}-${t.to}`} impact={t} stage={stage} labels={labels} open={i < 2} />)}
+          {hurt.map((t, i) => <ImpactCard key={`${index}-${t.to}`} impact={t} stage={stage} labels={labels} open={i < 2} changes={t.to === step.unit ? undefined : changes.get(t.to)} buffs={buffs} />)}
           {unhurt.length > 0 && <p className="text-[13px] text-text-secondary">沒有造成傷害：{unhurt.map((t) => labels[t.to].name).join('、')}</p>}
         </div>
       )}
-      {gains.length > 0 && (
-        <ul className="mt-3 space-y-1 text-[13px] text-text-secondary">
-          {gains.map(({ unit: id, items }) => (
-            <li key={id}>
-              {labels[id].name}：
-              {items.map(([buff, n], i) => (
-                <span key={buff}>
-                  {i > 0 && '、'}{n > 0 ? '獲得 ' : '失去 '}
-                  <RefChip inner={buffNames[buff] ?? buff} entity={{ refType: 'buff', refId: buff, label: buffNames[buff] }} />
-                  {Math.abs(n) > 1 && ` ×${Math.abs(n)}`}
-                </span>
-              ))}
+      {others.length > 0 && (
+        <ul className="mt-3 space-y-2 text-[13px]">
+          {others.map(([id, items]) => (
+            <li key={`${index}-${id}`}>
+              <span className="mb-1 block text-text-secondary">{labels[id].name}</span>
+              <BuffChips items={items} dict={buffs} />
             </li>
           ))}
         </ul>
@@ -89,7 +90,15 @@ export function ReplayDetail({ stage, step, index, before, frame, labels, impact
 }
 
 /** 一個目標這一步受到的傷害或回復 */
-function ImpactCard({ impact: t, stage, labels, open }: { impact: Impact; stage: ReplayStage; labels: Labels; open: boolean }) {
+function ImpactCard({ impact: t, stage, labels, open, changes, buffs }: {
+  impact: Impact
+  stage: ReplayStage
+  labels: Labels
+  open: boolean
+  /** 這一步獲得或失去的效果 */
+  changes?: BuffItem[]
+  buffs: Record<string, ReplayBuff>
+}) {
   const u = stage.units[t.to], enemy = u.side === 'enemy'
   const broken = t.down || u.whole ? [] : t.parts.filter((p) => p.broken).map((p) => REPLAY_PARTS[p.part])
   return (
@@ -123,48 +132,72 @@ function ImpactCard({ impact: t, stage, labels, open }: { impact: Impact; stage:
           )
         })}
         {t.sources.length > 0 && (
-          <p className="flex flex-wrap gap-x-3 gap-y-0.5 pt-0.5 text-[12.5px] text-text-secondary">
-            {t.sources.map((s) => (
-              <span key={s.from}>
-                {s.from === EFFECT_SOURCE ? '效果傷害' : labels[s.from].name}{RELATION[s.relation] && `（${RELATION[s.relation]}）`}
-                {t.sources.length > 1 && <b className="ml-1 font-[JetBrains_Mono,monospace] text-text-primary tabular-nums">{fmt(s.damage)}</b>}
-                {s.relation !== 'effect' && `・${s.hits} 擊`}
-              </span>
-            ))}
-          </p>
+          <ul className="space-y-1 border-t border-border pt-1.5 text-[12.5px] text-text-secondary">
+            {t.sources.map((s) => <Source key={s.from} source={s} stage={stage} name={s.from === EFFECT_SOURCE ? '效果傷害' : labels[s.from].name} />)}
+          </ul>
         )}
+        {changes && <div className="border-t border-border pt-2"><BuffChips items={changes} dict={buffs} /></div>}
       </div>
     </details>
   )
 }
 
-const Badge = ({ children }: { children: ReactNode }) => <span className="ml-2 inline-block rounded bg-accent-red/25 px-1.5 text-[12px] font-bold text-text-primary">{children}</span>
-
-function groupBuffs(step: ReplayStep): { unit: string; items: [string, number][] }[] {
-  const out = new Map<string, [string, number][]>()
-  for (const [u, b, n] of step.buffs ?? []) out.set(u, [...(out.get(u) ?? []), [b, n]])
-  return [...out].map(([unit, items]) => ({ unit, items }))
+/** 一個出手者打的，依武器分列。同一次出手常常左右手各打各的，附加傷害另計 */
+function Source({ source: s, stage, name }: { source: DamageSource; stage: ReplayStage; name: string }) {
+  const number = (n: number) => <b className="font-[JetBrains_Mono,monospace] text-text-primary tabular-nums">{fmt(n)}</b>
+  const arms = s.relation === 'effect' ? [] : s.arms.filter((x) => x.damage > 0 || s.arms.length === 1).sort((a, b) => Number(a.arm === EXTRA_DAMAGE) - Number(b.arm === EXTRA_DAMAGE) || b.damage - a.damage)
+  return (
+    <li>
+      <span className="flex items-baseline justify-between gap-2">
+        <span><b className="text-text-primary">{name}</b>{RELATION[s.relation] && `（${RELATION[s.relation]}）`}</span>
+        {(arms.length !== 1) && number(s.damage)}
+      </span>
+      {arms.map((x) => {
+        const arm = x.arm === undefined || x.arm === EXTRA_DAMAGE ? undefined : stage.arms[x.arm]
+        return (
+          <span key={x.arm ?? 'unknown'} className="flex items-baseline justify-between gap-2 pl-2.5">
+            <span className="min-w-0">
+              {arm?.hand && <span className="mr-1.5 inline-block rounded bg-bg-card px-1 text-[12px] font-bold text-accent-cyan">{arm.hand}</span>}
+              {arm ? arm.names.join('＋') : x.arm === EXTRA_DAMAGE ? '附加傷害' : '武器不明'}・{x.hits} 擊
+            </span>
+            {number(x.damage)}
+          </span>
+        )
+      })}
+    </li>
+  )
 }
 
-export function ReplayUnitHp({ stage, frame, maxHp, labels, focus, onFocus }: {
+const Badge = ({ children }: { children: ReactNode }) => <span className="ml-2 inline-block rounded bg-accent-red/25 px-1.5 text-[12px] font-bold text-text-primary">{children}</span>
+
+/** 這一步誰獲得、失去了什麼。同一個單位先列獲得；看不到的常駐加成不列 */
+function groupBuffs(step: ReplayStep, dict: Record<string, ReplayBuff>): Map<string, BuffItem[]> {
+  const out = new Map<string, BuffItem[]>()
+  for (const [u, b, n] of step.buffs ?? []) if (!dict[b]?.hidden) out.set(u, [...(out.get(u) ?? []), { id: String(b), count: n, delta: true }])
+  for (const items of out.values()) items.sort((a, b) => Math.sign(b.count) - Math.sign(a.count))
+  return out
+}
+
+export function ReplayUnitHp({ stage, frame, maxHp, labels, focus, onFocus, active, buffs }: {
   stage: ReplayStage
   frame: Frame
   maxHp: Record<string, PartHp>
   labels: Labels
   focus: string
   onFocus: (unit: string) => void
+  /** 還沒有紀錄時沒有 */
+  active: ActiveBuffs | undefined
+  buffs: Record<string, ReplayBuff>
 }) {
-  // 選到的單位還沒登場（往回拖時會發生）就退回首領
-  const boss = Object.keys(stage.units).find((id) => stage.units[id].boss)
-  const id = frame[focus] ? focus : boss
-  if (!id || !frame[id]) return null
+  const id = focus
+  if (!frame[id]) return null
   const u = stage.units[id], s = frame[id]
   const rows = u.whole ? [{ label: '耐久', cur: s[2], max: maxHp[id][0] }] : REPLAY_PARTS.map((label, i) => ({ label, cur: s[2 + i] ?? 0, max: maxHp[id][i] }))
   const group = (side: 'ally' | 'enemy') => Object.keys(stage.units).filter((k) => stage.units[k].side === side && frame[k])
   return (
-    <div className="rounded-lg border border-border bg-bg-dark/40 p-3">
+    <div>
       <label className="flex items-center gap-2 text-[12.5px] text-text-secondary">
-        <span className="shrink-0">耐久</span>
+        <span className="shrink-0">單位</span>
         <select
           value={id}
           onChange={(e) => onFocus(e.target.value)}
@@ -179,6 +212,7 @@ export function ReplayUnitHp({ stage, frame, maxHp, labels, focus, onFocus }: {
           <Row key={r.label} label={r.label} cur={r.cur} max={r.max} enemy={u.side === 'enemy'} />
         ))}
       </dl>
+      <UnitBuffs key={id} active={active} dict={buffs} />
     </div>
   )
 }

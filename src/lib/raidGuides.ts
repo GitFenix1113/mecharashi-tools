@@ -9,6 +9,8 @@
 import type { RaidDifficulty } from '../types/enums'
 import type { LoadoutTrainings } from '../types/loadout'
 import type { MechPartPosition } from '../types/enums'
+import type { BuffIconTone } from '../types'
+import { footprint, gridFormCells, gridFormLabel, type GridArea, type GridPoint } from '../utils/gridForms.ts'
 
 /** 0 軀幹、1 左臂、2 右臂、3 腿部。設施只有一條耐久，記在 0 */
 export type ReplayPart = 0 | 1 | 2 | 3
@@ -32,7 +34,53 @@ export interface ReplayUnit {
   boss?: boolean
   /** 設施：只有一條耐久，不分部位 */
   whole?: boolean
+  /** 佔不只一格的單位：相對於紀錄座標的左下角與寬高 */
+  area?: GridArea
 }
+
+/** 合計列出的加成。數值都是「加總」：遊戲裡同一項的多個效果彼此相加 */
+export type ReplayStat =
+  | 'dmg' | 'final' | 'crit' | 'critDmg' | 'hit' | 'taken' | 'settle' | 'critTaken' | 'dodge'
+  | 'armor' | 'heal' | 'healed' | 'flame' | 'move' | 'ap'
+
+/** 戰鬥中的效果。內容是遊戲原文，隨重播帶著走，不必先在站上的 BUFF 庫建檔 */
+export interface ReplayBuff {
+  /** hidden 的沒有名稱與說明 */
+  name?: string
+  desc?: string
+  icon?: string
+  tone?: BuffIconTone
+  /** 層數上限 */
+  max?: number
+  /** 紀錄只寫「有沒有」、不寫目前幾層 */
+  pile?: true
+  /** 沒有條件就生效的加成（每層） */
+  stats?: Partial<Record<ReplayStat, number>>
+  /** 有加成，但要符合條件才生效，不列入合計 */
+  cond?: true
+  /** 遊戲不顯示給玩家看的常駐加成（天賦、模組、科研…），只併進合計 */
+  hidden?: true
+  /** 站上 BUFF 庫有收錄時的 doc id */
+  doc?: string
+}
+
+/** 打出傷害的武器。hand 是「左手、右手、左右手、雙手、左肩、右肩、背部」；看不出哪隻手時沒有 */
+export interface ReplayArm { hand?: string; names: string[] }
+/** 不是武器打出來的：固定傷害、按耐久比例扣的、技能位移那一下 */
+export const EXTRA_DAMAGE = -1
+
+/** 技能的射程與作用範圍，格型名稱見 utils/gridForms.ts */
+export interface ReplayRange {
+  /** 可以指定哪些格子，以出手者為中心 */
+  select?: string
+  /** 打到哪些格子。帶方向的以出手者為起點，其餘以指定的格子為中心 */
+  area?: string
+  /** 目標在射程外也打得到的原因：lock ＝ 目標被鎖定；radar ＝ 目標在「任命」隊友的周圍 */
+  via?: 'lock' | 'radar'
+}
+
+/** 出手者、目標、部位、擊數、傷害、武器（關卡 arms 的索引，EXTRA_DAMAGE ＝ 不是武器打的，沒有 ＝ 認不出來） */
+export type ReplayHit = [from: string, to: string, part: ReplayPart, hits: number, damage: number, arm?: number]
 
 export interface ReplayStep {
   turn: number
@@ -43,18 +91,24 @@ export interface ReplayStep {
   ref?: string
   /** 指定的格子；放在自己腳下的不記 */
   at?: [number, number]
+  /** 對自己施放、移動、待機的沒有 */
+  range?: ReplayRange
   /** 出手前走的路線（起點、轉折點、終點）。紀錄只有起點與終點，中間是依地形推算的 */
   path?: [number, number][]
-  /** 出手者、目標、部位、擊數、傷害。出手者 `fx` ＝ 效果造成的傷害，紀錄不分是誰觸發的 */
-  hits?: [string, string, ReplayPart, number, number][]
+  /** 出手者 `fx` ＝ 效果造成的傷害，紀錄不分是誰觸發的 */
+  hits?: ReplayHit[]
   /** 來源、目標、部位、實際回復量 */
   heals?: [string, string, ReplayPart, number][]
   /** 這一步之後**有變動**的單位 */
   state: Record<string, UnitState>
   /** 耐久上限有變的單位（海莉絲切換形態時會變，目前耐久跟著等比例調整） */
   max?: Record<string, PartHp>
-  /** 單位、BUFF doc id、層數增減 */
-  buffs?: [string, string, number][]
+  /** 第一次有紀錄的單位身上的整份效果（編號、層數）。第 1 步之前沒有紀錄，所以不算「獲得」 */
+  has?: Record<string, [number, number][]>
+  /** 單位、效果編號（guide.buffs 的鍵）、層數增減 */
+  buffs?: [string, number, number][]
+  /** 這一步之後普通攻擊的範圍有變的單位：手上每種射程各一個格型，空的 ＝ 沒有武器能用 */
+  aim?: Record<string, string[]>
 }
 
 /** 一套武裝。只有形態各自配裝的機師（海莉絲）會有多套 */
@@ -111,6 +165,7 @@ export interface ReplayStage {
   units: Record<string, ReplayUnit>
   /** 開場站位 */
   start: Record<string, [number, number]>
+  arms: ReplayArm[]
   squad: ReplaySquadMember[]
   steps: ReplayStep[]
 }
@@ -123,7 +178,7 @@ export interface RaidGuide {
   /** 台版難度名，例：煉獄 */
   difficultyName: string
   updatedAt: string
-  buffs: Record<string, string>
+  buffs: Record<string, ReplayBuff>
   stages: ReplayStage[]
 }
 
@@ -192,7 +247,92 @@ export function buildMaxHp(stage: ReplayStage): Record<string, PartHp>[] {
   return out
 }
 
+/** 逐步的普通攻擊範圍，與 buildFrames 同一套索引。[0] 還不知道 */
+export function buildAims(stage: ReplayStage): Record<string, string[]>[] {
+  let cur: Record<string, string[]> = {}
+  return [cur, ...stage.steps.map((s) => (cur = s.aim ? { ...cur, ...s.aim } : cur))]
+}
+
+/** 效果編號 → 層數 */
+export type ActiveBuffs = Record<string, number>
+/** 逐步的身上效果，與 buildFrames 同一套索引。沒有鍵 ＝ 還沒有紀錄（開場、尚未登場） */
+export function buildBuffs(stage: ReplayStage): Record<string, ActiveBuffs>[] {
+  let cur: Record<string, ActiveBuffs> = {}
+  return [cur, ...stage.steps.map((s) => {
+    if (!s.has && !s.buffs) return cur
+    cur = { ...cur }
+    for (const [u, list] of Object.entries(s.has ?? {})) cur[u] = Object.fromEntries(list)
+    for (const [u, id, n] of s.buffs ?? []) {
+      const own = { ...cur[u] }, left = (own[id] ?? 0) + n
+      if (left > 0) own[id] = left
+      else delete own[id]
+      cur[u] = own
+    }
+    return cur
+  })]
+}
+
+/** good：數字變大對這個單位有利 */
+export const REPLAY_STATS: { key: ReplayStat; label: string; good: boolean; unit?: string }[] = [
+  { key: 'dmg', label: '造成傷害', good: true },
+  { key: 'final', label: '最終傷害', good: true },
+  { key: 'crit', label: '暴擊率', good: true },
+  { key: 'critDmg', label: '暴擊傷害', good: true },
+  { key: 'hit', label: '命中率', good: true },
+  { key: 'flame', label: '噴火器攻擊力', good: true },
+  { key: 'taken', label: '遭受傷害', good: false },
+  { key: 'settle', label: '受到的結算傷害', good: false },
+  { key: 'critTaken', label: '被暴擊率', good: false },
+  { key: 'dodge', label: '回避率', good: true },
+  { key: 'armor', label: '護甲值', good: true },
+  { key: 'heal', label: '修理量', good: true },
+  { key: 'healed', label: '被修理效果', good: true },
+  { key: 'move', label: '移動力', good: true, unit: '' },
+  { key: 'ap', label: '每回合 AP 回復', good: true, unit: '' },
+]
+
+export interface BuffTotal {
+  key: ReplayStat
+  label: string
+  /** 對這個單位有利 */
+  good: boolean
+  /** 例：+18%。層數沒有紀錄的效果寫成範圍 +2～16%：一層到疊滿 */
+  text: string
+  ranged: boolean
+  /** 由哪些效果加出來。hidden 的合成一筆、沒有名稱 */
+  from: { name?: string; text: string }[]
+}
+
+const signed = (n: number, unit = '%') => `${n > 0 ? '+' : '−'}${plain(n, unit)}${unit}`
+const plain = (n: number, unit: string) => Number(Math.abs(unit ? n * 100 : n).toFixed(1))
+/** lo ＝ 層數不明的以一層算，hi ＝ 以疊滿算 */
+const spanText = (lo: number, hi: number, unit = '%') =>
+  Math.abs(hi - lo) < 1e-9 ? signed(lo, unit) : lo * hi > 0 ? `${lo > 0 ? '+' : '−'}${plain(lo, unit)}～${plain(hi, unit)}${unit}` : `${signed(lo, unit)}～${signed(hi, unit)}`
+
+/** 把身上的效果加總成一張能力表。只加沒有條件就生效的；有條件的由畫面另外標示 */
+export function buffTotals(active: ActiveBuffs, dict: Record<string, ReplayBuff>): BuffTotal[] {
+  return REPLAY_STATS.flatMap(({ key, label, good, unit }) => {
+    let lo = 0, hi = 0, hidden = 0
+    const from: BuffTotal['from'] = []
+    for (const [id, n] of Object.entries(active)) {
+      const b = dict[id], per = b?.stats?.[key]
+      if (!per) continue
+      const full = b.pile ? per * (b.max ?? 1) : per * n
+      lo += per * n
+      hi += full
+      if (b.hidden) hidden += per * n
+      else from.push({ name: `${b.name}${n > 1 ? ` ×${n}` : ''}`, text: spanText(per * n, full, unit) })
+    }
+    if (Math.abs(hidden) > 1e-9) from.push({ text: signed(hidden, unit) })
+    if (Math.abs(lo) < 1e-9 && Math.abs(hi) < 1e-9) return []
+    return [{ key, label, good: (lo || hi) > 0 === good, text: spanText(lo, hi, unit), ranged: Math.abs(hi - lo) > 1e-9, from }]
+  })
+}
+
 export const isDown = (u: UnitState) => u[2] <= 0
+
+/** 單位佔的格子 */
+export const cellsOfUnit = (u: ReplayUnit, x: number, y: number): GridPoint[] => footprint([x, y], u.area)
 
 /**
  * 單位的顯示名與棋子上的短標。同名敵機加編號（「黑曜石執行者 2」），否則讀者分不出步驟說的是哪一台。
@@ -212,12 +352,56 @@ export function unitLabels(units: Record<string, ReplayUnit>): Record<string, { 
   }))
 }
 
+/** 棋盤上要塗的攻擊範圍 */
+export interface RangeView {
+  unit: string
+  /** 可以指定的格子 */
+  select: GridPoint[]
+  /** 會打到的格子 */
+  area: GridPoint[]
+  caption: string
+}
+
+const VIA = { lock: '目標已被「鎖定」，射程外也打得到', radar: '「任命」隊友周圍的敵人，射程外也打得到' } as const
+
+/** 這個單位現在用普通攻擊打得到哪裡。手上有好幾種射程的武器時全部疊在一起 */
+export function aimRange(stage: ReplayStage, unit: string, frame: Frame, aims: Record<string, string[]>): RangeView | null {
+  const u = frame[unit], forms = aims[unit]
+  if (!u || isDown(u)) return null
+  if (!forms) return { unit, select: [], area: [], caption: '第 1 步之後才有攻擊範圍的紀錄' }
+  const cells = new Map<string, GridPoint>()
+  for (const f of forms) for (const p of gridFormCells(f, [u[0], u[1]], { area: stage.units[unit].area }) ?? []) cells.set(p.join(), p)
+  return { unit, select: [...cells.values()], area: [], caption: forms.length ? `普通攻擊射程 ${forms.map(gridFormLabel).join('、')}` : '現在沒有能用的武器' }
+}
+
+/** 這一步的攻擊範圍：有指定目標的技能畫技能的；對自己施放、移動、待機則畫做完之後的普通攻擊範圍。 */
+export function stepRange(stage: ReplayStage, step: ReplayStep, before: Frame, after: Frame, aims: Record<string, string[]>): RangeView | null {
+  const { range, unit } = step
+  if (!range) return aimRange(stage, unit, after, aims)
+  const from: GridPoint = step.path?.at(-1) ?? [(before[unit] ?? after[unit])[0], (before[unit] ?? after[unit])[1]]
+  const own = { area: stage.units[unit].area }, line = !!range.area?.includes(':')
+  const select = range.select ? gridFormCells(range.select, from, own) ?? [] : []
+  const area = range.area ? gridFormCells(range.area, line ? from : step.at ?? from, line ? own : { center: true }) ?? [] : []
+  const reach = range.select && `射程 ${gridFormLabel(range.select)}`
+  // 選方向的技能，射程與命中是同一個形狀，寫一次就好
+  const hit = range.area && range.area.split(':')[0] !== range.select?.split(':')[0]
+    && `命中${line ? '' : range.select ? '目標周圍 ' : '自己周圍 '}${gridFormLabel(range.area)}`
+  return { unit, select, area, caption: [`「${step.skill}」${[reach, hit].filter(Boolean).join('，')}`, range.via && VIA[range.via]].filter(Boolean).join('。') }
+}
+
 /** 效果造成的傷害沒有出手者 */
 export const EFFECT_SOURCE = 'fx'
 
 /** self 本人出手；link 隊友聯動；counter 對方回擊；effect 效果造成 */
 export type DamageRelation = 'self' | 'link' | 'counter' | 'effect'
-export interface DamageSource { from: string; relation: DamageRelation; damage: number; hits: number }
+export interface DamageSource {
+  from: string
+  relation: DamageRelation
+  damage: number
+  hits: number
+  /** 依武器分開。arm 是關卡 arms 的索引、EXTRA_DAMAGE，或 undefined（認不出來） */
+  arms: { arm?: number; damage: number; hits: number }[]
+}
 
 export interface Impact {
   to: string
@@ -256,14 +440,18 @@ export function stepImpacts(step: ReplayStep, units: Record<string, ReplayUnit>,
     }
     return { t, p }
   }
-  for (const [from, to, part, hits, damage] of step.hits ?? []) {
+  for (const [from, to, part, hits, damage, arm] of step.hits ?? []) {
     const { t, p } = of(to, part)
     t.damage += damage
     p.damage += damage
     let src = t.sources.find((x) => x.from === from)
-    if (!src) t.sources.push(src = { from, relation: relationOf(from, step, units), damage: 0, hits: 0 })
+    if (!src) t.sources.push(src = { from, relation: relationOf(from, step, units), damage: 0, hits: 0, arms: [] })
     src.damage += damage
     src.hits += hits
+    let by = src.arms.find((x) => x.arm === arm)
+    if (!by) src.arms.push(by = { arm, damage: 0, hits: 0 })
+    by.damage += damage
+    by.hits += hits
   }
   for (const [, to, part, amount] of step.heals ?? []) {
     const { t, p } = of(to, part)
@@ -321,7 +509,7 @@ export interface Bounds { x0: number; y0: number; x1: number; y1: number }
 export function usedBounds(stage: ReplayStage, frames: Frame[]): Bounds {
   const xs: number[] = [], ys: number[] = []
   const add = (x: number, y: number) => { xs.push(x); ys.push(y) }
-  for (const f of frames) for (const u of Object.values(f)) add(u[0], u[1])
+  for (const f of frames) for (const [id, u] of Object.entries(f)) for (const p of cellsOfUnit(stage.units[id], u[0], u[1])) add(...p)
   for (const s of stage.steps) {
     if (s.at) add(...s.at)
     for (const p of s.path ?? []) add(...p)
