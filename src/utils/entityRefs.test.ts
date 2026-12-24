@@ -13,7 +13,7 @@ import {
 } from './entityRefs.ts'
 import { buildBuffPool } from './buffPool.ts'
 import { resolvePilotSkills } from './pilotSkills.ts'
-import type { Pilot, PilotSkillDoc, GameBuff, Module, Weapon, Backpack, BackpackSkillDoc } from '../types'
+import type { Pilot, PilotSkillDoc, GameBuff, Module, Weapon, Component, Backpack, BackpackSkillDoc } from '../types'
 
 const asPilot = (o: unknown) => o as unknown as Pilot
 const asBuff = (o: unknown) => o as unknown as GameBuff
@@ -664,4 +664,16 @@ test('扉頁簡介：pilotLore.intro 的 token 掃得到（path＝intro），pil
   const stale = asPilot({ name: '海莉絲', lore: '疊<buff_凝勢.lv3.maxStack>層' })
   const r2 = findReferences('buff', 'buff_凝勢', scanData({ pilots: [{ ...stale, id: 'pilot_049_海莉絲' } as never] }))
   assert.equal(r2.hits.length, 0)
+})
+
+test('R1: 刪 buff 時會命中 components.buffIds（含 @N），value 保留原始字串', () => {
+  const components = [
+    { id: 'c1', name: '觸·首攻', description: '', buffIds: ['buff_隱形@1', 'buff_隱形強化'] },
+    { id: 'c2', name: '沒填的元件', description: '' },
+  ] as unknown as Component[]
+  const r = findReferences('buff', 'buff_隱形', scanData({ components }))
+  assert.deepEqual(
+    r.hits.map((h) => [h.coll, h.docId, h.path, h.value, h.level, h.op]),
+    [['components', 'c1', 'buffIds', 'buff_隱形@1', 1, 'arrayRemove']],
+  )
 })

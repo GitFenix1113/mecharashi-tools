@@ -693,7 +693,13 @@ const BACKPACK_SKILLS: CollectionSpec<BackpackSkillDoc> = {
 const COMPONENTS: CollectionSpec<Component> = {
   coll: 'components',
   nameOf: (c) => c.name,
-  buffIdSites: [],
+  buffIdSites: [
+    {
+      id: 'components.buffIds',
+      targets: ['buff'],
+      enumerate: (c) => [{ segments: ['buffIds'], origin: `元件:${c.name}`, buffIds: c.buffIds ?? [] }],
+    },
+  ],
   textUnits: (c) => [
     { segments: [], origin: `元件:${c.name}`, texts: { description: c.description }, refs: c.descriptionRefs },
   ],

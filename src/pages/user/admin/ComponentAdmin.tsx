@@ -15,6 +15,7 @@ import { getCollectionPage, updateComponent, docExists } from '../../../lib/fire
 import { makeEntityId, stripIdPrefix } from '../../../utils/idSlug'
 import { useGameData } from '../../../contexts/GameDataContext'
 import { RefPicker } from '../../../components/admin/RefPicker'
+import { BuffIdsField } from '../../../components/admin/BuffIdsField'
 import { GameRefRow, GameRefBadge } from '../../../components/admin/GameRefField'
 import { withServerGameRef } from './gameRefGuard'
 import {
@@ -333,6 +334,11 @@ function ComponentEditPanel({
           value={form.descriptionRefs}
           onChange={(refs) => updateBase('descriptionRefs', refs)}
           onCompileText={(tf, refs) => { updateBase('description', tf(form.description)); if (refs) updateBase('descriptionRefs', refs) }}
+        />
+        <BuffIdsField
+          label="會賦予的 BUFF buffIds（只當觸發條件的不填）"
+          value={form.buffIds}
+          onChange={(v) => updateBase('buffIds', v)}
         />
 
         {isCondition ? (

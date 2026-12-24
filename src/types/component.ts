@@ -22,6 +22,11 @@ export interface ComponentBase {
   description: string
   /** 描述內 [xxx] 引用側錄（PLAN-019 Layer 1） */
   descriptionRefs?: DescriptionRefs
+  /**
+   * 此元件觸發時會賦予的 buff（`id` 或 `id@N`，格式同技能／模組的 buffIds；給自己或給目標都算）。
+   * 說明只把 buff 當觸發條件的不填。未設定＝不賦予 buff。
+   */
+  buffIds?: string[]
   allowedWeaponTypes: string[] // WeaponType[]，預設全給
   rarity: string               // ItemRarity
   icon?: string                // 官方圖示檔名 key（如 "Icon_skill_passive_5223"）；PLAN-055 起 DB 只存 key

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { buildBuffPool, runSpec, type BuffPoolInput, type BuffSource } from './buffPool.ts'
 import { SPECS } from './entityRefs.ts'
-import type { Pilot, Module, Weapon, Backpack, BackpackSkillDoc, PilotSkillDoc, NeuralDriveAbility } from '../types'
+import type { Pilot, Module, Weapon, Component, Backpack, BackpackSkillDoc, PilotSkillDoc, NeuralDriveAbility } from '../types'
 
 // 最小 fixture：只填 buildBuffPool 會讀到的欄位，其餘以 cast 略過
 const pilot = {
@@ -173,4 +173,12 @@ test('背包掛載技能：斷鏈的 id 靜默略過，不產生空來源', () =
   const backpack = { id: 'bp1', name: 'B', skillIds: ['bpskill_不存在'] } as unknown as Backpack
   const skills = [{ id: 'bpskill_x', name: 'X', skillType: '被動技能', description: '', effects: [], buffIds: ['buff_a'] }] as unknown as BackpackSkillDoc[]
   assert.deepEqual(buildBuffPool({ backpack, backpackSkills: skills }), [])
+})
+
+test('元件的 buffIds 進池，來源標註是元件名；沒填的元件不產生條目', () => {
+  const components = [
+    { name: '觸·首攻', buffIds: ['buff_隱形@1'] },
+    { name: '應·增傷' },
+  ] as unknown as Component[]
+  assert.deepEqual(buildBuffPool({ components }), [{ buffId: 'buff_隱形', level: 1, origin: '元件:觸·首攻' }])
 })

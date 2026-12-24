@@ -6,7 +6,7 @@
 //
 // 純函式、無副作用，可單測（npm test）。等級假設見下方 v1 註記。
 
-import type { Pilot, PilotSkillDoc, Module, Weapon, Backpack, BackpackSkillDoc } from '../types'
+import type { Pilot, PilotSkillDoc, Module, Weapon, Component, Backpack, BackpackSkillDoc } from '../types'
 import { parseBuffRef } from './buffRef.ts'
 import {
   SPECS, SKIP_WHEN_SKILLS_RESOLVED, SKIP_WHEN_WEAPON_SKILLS_RESOLVED, type CollectionSpec,
@@ -38,6 +38,8 @@ export interface BuffPoolInput {
   skills?: PilotSkillDoc[]
   modules?: Module[]
   weapon?: Weapon | null
+  /** 裝在武器上的元件 */
+  components?: Component[]
   backpack?: Backpack | null
   /**
    * 背包技能庫（PLAN-043）。**背包的 buff 全部經由此處解析** ——
@@ -99,7 +101,7 @@ export function runSpec<T>(out: BuffSource[], spec: CollectionSpec<T>, doc: T): 
 
 export function buildBuffPool(input: BuffPoolInput): BuffSource[] {
   const out: BuffSource[] = []
-  const { pilot, skills, modules, weapon, backpack, backpackSkills, weaponSkills } = input
+  const { pilot, skills, modules, weapon, components, backpack, backpackSkills, weaponSkills } = input
 
   // ── 以下三處順序/條件都是既有行為，改寫時逐條複製，勿「順手整理」──
   //
@@ -137,6 +139,9 @@ export function buildBuffPool(input: BuffPoolInput): BuffSource[] {
       for (const occ of site.enumerate(weapon)) pushBuffIds(out, occ.buffIds, occ.origin)
     }
   }
+
+  for (const c of components ?? []) runSpec(out, SPECS.components, c)
+
   // PLAN-043 Phase E 後 SPECS.backpacks.buffIdSites 已是空陣列（背包不再直接賦予 buff）。
   // 呼叫仍保留：日後若真的給背包加了頂層 buffIds 站點，這裡會自動跟上；
   // 刪掉的話那個新站點會靜默不進池子，而症狀是「數值算不對」，極難追。

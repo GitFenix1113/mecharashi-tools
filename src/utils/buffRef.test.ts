@@ -2,7 +2,7 @@
 //   npm test   →   node --test "src/**/*.test.ts"
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseBuffRef, formatBuffRef } from './buffRef.ts'
+import { parseBuffRef, formatBuffRef, buffRefIssue } from './buffRef.ts'
 
 test('parseBuffRef：解析 id@N 為 { buffId, level }', () => {
   assert.deepEqual(parseBuffRef('buff_傷害提升@3'), { buffId: 'buff_傷害提升', level: 3 })
@@ -23,4 +23,14 @@ test('formatBuffRef：有/無 level 兩態，與 parseBuffRef 互逆', () => {
   assert.equal(formatBuffRef('buff_凝勢'), 'buff_凝勢')
   assert.deepEqual(parseBuffRef(formatBuffRef('buff_x', 2)), { buffId: 'buff_x', level: 2 })
   assert.equal(formatBuffRef('buff_y', undefined), 'buff_y')
+})
+
+test('buffRefIssue：指不到的 buff／等級都要抓出來', () => {
+  const buffs = [{ id: 'buff_隱形', levels: [{ level: 1 }, { level: 3 }] }, { id: 'BUFF_震懾' }]
+  assert.equal(buffRefIssue('buff_隱形@3', buffs), null)
+  assert.equal(buffRefIssue('BUFF_震懾', buffs), null)
+  assert.equal(buffRefIssue('530061', buffs), 'missing')        // 官方隱藏編號：2026-12-23 清掉的那種壞值
+  assert.equal(buffRefIssue('buff_隱形@2', buffs), 'noLevel')
+  assert.equal(buffRefIssue('BUFF_震懾@1', buffs), 'noLevel')   // 不分級的 buff 不能帶 @N
+  assert.equal(buffRefIssue('buff_隱形', buffs), 'needLevel')
 })

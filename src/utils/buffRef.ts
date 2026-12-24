@@ -21,6 +21,24 @@ export function parseBuffRef(ref: string): BuffRef {
   return m ? { buffId: m[1], level: Number(m[2]) } : { buffId: ref }
 }
 
+/**
+ * 檢查一筆 buffIds 元素指不指得到東西（後台編輯用）。
+ *   'missing'＝沒有這份 buff、'noLevel'＝有這份但沒有這一級、'needLevel'＝階梯 buff 沒指定級。
+ * 這些錯誤在前台都沒有任何症狀，只能在輸入的當下攔。
+ */
+export type BuffRefIssue = 'missing' | 'noLevel' | 'needLevel'
+
+export function buffRefIssue(
+  ref: string,
+  buffs: readonly { id: string; levels?: readonly { level: number }[] }[],
+): BuffRefIssue | null {
+  const { buffId, level } = parseBuffRef(ref)
+  const buff = buffs.find((b) => b.id === buffId)
+  if (!buff) return 'missing'
+  if (level == null) return buff.levels?.length ? 'needLevel' : null
+  return buff.levels?.some((l) => l.level === level) ? null : 'noLevel'
+}
+
 /** 組回 buffIds 字串：有 level → `id@N`，否則裸 id。與 parseBuffRef 互逆。 */
 export function formatBuffRef(buffId: string, level?: number): string {
   return level != null ? `${buffId}@${level}` : buffId

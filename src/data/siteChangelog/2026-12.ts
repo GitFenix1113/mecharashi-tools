@@ -3,6 +3,8 @@ import type { ChangelogMonth } from './types'
 const dec2026: ChangelogMonth = {
   month: '2026-12',
   entries: [
+    { date: '2026-12-24', type: 'feat', summary: '後台「元件管理」（管理員限定）新增「<b>會賦予的 BUFF</b>」欄位：用搜尋挑選，'
+      + '指不到的會標紅；刪除 BUFF 時也會找出用到它的元件。' },
     { date: '2026-12-24', type: 'feat', summary: '配裝分享連結貼到 Discord、LINE 時，會顯示那套配裝的機師、機甲、模組與武器' },
     { date: '2026-12-24', type: 'refactor', summary: '移除沒有實際功能的舊「研究所」頁，原網址會自動轉到配裝模擬器。' },
     { date: '2026-12-24', type: 'feat', summary: '配裝模擬器可以選<b>科研特訓</b>，機師、機甲、武器各三格；只列放得進去的，'

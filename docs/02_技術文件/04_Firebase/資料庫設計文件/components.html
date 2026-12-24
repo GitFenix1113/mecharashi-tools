@@ -48,6 +48,7 @@
       <tr><td>moduleSubtype</td><td>ModuleSubtype</td><td>子類型 Enum（數字 1–11）；對應 WIKI ModuleSubtype</td></tr>
       <tr><td>probabilityLevel</td><td>number</td><td>元件等級；對應 WIKI ProbabilityLevel 欄位</td></tr>
       <tr><td>description</td><td>string</td><td>完整效果描述</td></tr>
+      <tr><td>buffIds</td><td>string[]?</td><td>🆕 2026-12-23：此元件觸發時會賦予的 BUFF（<code>id</code> 或 <code>id@N</code>，→ 引用 buffs collection；給自己或給目標都算）。說明只把 BUFF 當觸發條件的不填；未設定＝不賦予。後台「元件管理」以搜尋挑選，指不到的會標紅</td></tr>
       <tr><td>allowedWeaponTypes</td><td>WeaponType[]</td><td>允許裝備的武器種類；預設全給，管理者手動維護<br><small style="color:var(--text-dim)">⚠ <strong>不含「特殊」</strong>：固定武裝不能裝元件（PLAN-040 決策九）。程式端一律用 <code>COMPONENT_WEAPON_TYPES</code>（<code>types/enums.ts</code>＝ WeaponType 去掉「特殊」），<strong>不可</strong>用 <code>Object.values(WeaponType)</code>——ComponentsPage 以 <code>allowedWeaponTypes.length &lt; 清單.length</code> 判斷「是否有限定」，清單一旦變 5 值，<strong>204 個元件會立刻全部長出假的「限定」標籤</strong>（實測長度分布 <code>{1: 4, 4: 204}</code>）。</small></td></tr>
       <tr><td>rarity</td><td>ItemRarity</td><td>稀有度 Enum；API quality 映射：SSR → EX（橙）/ SR → S（金）/ R → A（紫）/ N → B（藍）；標籤配色：EX=橙、S=金、A=紫、B=藍</td></tr>
       <tr><td>icon</td><td>string</td><td>官方技能圖示檔名 key（如 <code>Icon_skill_passive_5223</code>）；顯示時疊於框架圖（<code>statetype_{componentType}.png</code>）上<br><small style="color:var(--text-dim)">PLAN-055 C（2026-10-11）起 DB 只存官方檔名 key，讀取端以檔名解析（<code>gameIconCandidates</code>，圖庫 <code>public/images/game/icons/</code>）</small></td></tr>
