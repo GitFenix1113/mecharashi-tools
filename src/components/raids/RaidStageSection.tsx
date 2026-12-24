@@ -7,6 +7,8 @@ import { RaidTimeline } from './RaidTimeline'
 import { Tx } from './RaidTx'
 import { RaidManualNote } from './RaidManualNote'
 import { unitMechs, type RaidSeasonLink } from '../../utils/raidView'
+import type { RaidGuideEntry } from '../../lib/raidGuides'
+import { RaidStageReplay } from './replay/RaidStageReplay'
 
 // ─── 一個關卡組在某個難度（PLAN-064 E-3／E-5／E-6）───────────────────────────
 
@@ -27,7 +29,7 @@ function SectionLabel({ zh, en }: { zh: string; en: string }) {
   )
 }
 
-export function RaidStageSection({ stage, difficulty, bosses, related, defaultOpen, open: openProp, onToggle, idPrefix = 'stage' }: {
+export function RaidStageSection({ stage, difficulty, bosses, related, defaultOpen, open: openProp, onToggle, idPrefix = 'stage', guide, autoReplay }: {
   stage: Stage
   difficulty: RaidDifficulty
   bosses: Record<string, Boss>
@@ -38,6 +40,9 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
   open?: boolean
   onToggle?: () => void
   idPrefix?: string
+  /** 這一關、這個難度有通關重播時才傳 */
+  guide?: RaidGuideEntry
+  autoReplay?: boolean
 }) {
   const [openState, setOpenState] = useState(!!defaultOpen)
   const open = openProp ?? openState
@@ -167,6 +172,7 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
             <SectionLabel zh="增援與回合事件" en="Timeline" />
             <RaidTimeline variant={v} refDict={refDict} unitDict={unitDict} />
           </div>
+          {guide && <RaidStageReplay entry={guide} group={raid.group} autoOpen={autoReplay} />}
           <RaidManualNote paths={stage.manualPaths} difficulty={difficulty} />
         </div>
       )}

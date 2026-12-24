@@ -19,7 +19,7 @@ export function RaidStatusChip({ season }: { season: RaidSeason }) {
   return <span className="px-1.5 py-px text-[10.5px] rounded border border-accent-green/40 text-accent-green whitespace-nowrap">{season.twDate ? `台版 ${season.twDate}` : '台版已開放'}</span>
 }
 
-export function RaidSeasonCard({ season, rewards }: { season: RaidSeason; rewards?: RaidRewards | null }) {
+export function RaidSeasonCard({ season, rewards, hasReplay = false }: { season: RaidSeason; rewards?: RaidRewards | null; hasReplay?: boolean }) {
   const diffs = RAID_DIFFICULTY_ORDER.filter((d) => season.difficulties.includes(d))
   return (
     <Link
@@ -49,6 +49,7 @@ export function RaidSeasonCard({ season, rewards }: { season: RaidSeason; reward
           <span className="flex gap-0.5 ml-0.5" title={diffs.map((d) => season.difficultyNames[d] ?? d).join('／')}>
             {diffs.map((d) => <span key={d} className={`w-3.5 h-1 rounded-full ${DIFFICULTY_TONE[d].dot}`} />)}
           </span>
+          {hasReplay && <span className="px-1.5 py-px text-[10.5px] rounded border border-accent-cyan/40 text-accent-cyan whitespace-nowrap">通關重播</span>}
         </div>
 
         <div className="grid grid-cols-4 gap-1.5 mt-3">

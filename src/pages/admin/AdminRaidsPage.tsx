@@ -10,6 +10,7 @@ import { RAID_DIFFICULTY_ORDER, type RaidDifficulty } from '../../types/enums'
 import { useAuth } from '../../contexts/AuthContext'
 import { buildRaidDocs, diffDraft, indexTerms, type DocDiff, type RaidTermView } from '../../utils/raidDraft'
 import { RaidSeasonView } from '../../components/raids/RaidSeasonView'
+import { raidGuideEntry } from '../../lib/raidGuideData'
 import { RaidEditContext, type RaidEditApi } from '../../components/raids/raidEdit'
 import { RaidTermsPanel, TermRow } from '../../components/admin/raids/RaidTermsPanel'
 import { RaidFieldEditor } from '../../components/admin/raids/RaidFieldEditor'
@@ -391,6 +392,7 @@ export default function AdminRaidsPage() {
                         bosses={bossMap(row.applied.bosses)}
                         difficulty={difficulty}
                         onDifficultyChange={setDifficulty}
+                        guide={raidGuideEntry(row.applied.season.id)}
                         preview
                       />
                     </RaidEditContext.Provider>

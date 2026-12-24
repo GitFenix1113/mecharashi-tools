@@ -92,7 +92,7 @@ const UNTRACKED_PREFIXES = ['/admin']
  * 使用者永遠停不到那個網址上 —— 記它等於每次都多算一筆幽靈瀏覽，
  * 而且會讓「三個檢視各佔多少」這個 PLAN-050 A-6 唯一要問的問題失真。
  */
-const UNTRACKED_EXACT = new Set(['/versions', '/research'])
+const UNTRACKED_EXACT = new Set(['/versions', '/research', '/raids/:seasonId/guide'])
 
 /** 該樣板是否納入統計。 */
 export function isTracked(pattern: string): boolean {
@@ -147,7 +147,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   components:            '元件圖鑑',
   raids:                 '武裝討伐列表',
   raids_detail:          '武裝討伐（單期）',
-  raids_detail_guide:    '武裝討伐通關重播',
+  raids_detail_guide:    '武裝討伐通關重播（舊網址）',
   versions_quick:        '版本速覽',
   versions_grayops:      '灰燼行動',
   versions_timeline:     '版本時間線',

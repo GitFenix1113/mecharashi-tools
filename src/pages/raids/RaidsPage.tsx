@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useRaidSeasons } from '../../hooks/useFirestore'
 import { usePatchVersions } from '../../hooks/usePatchVersions'
-import { RaidGuideCard } from '../../components/raids/RaidGuideCard'
 import { RaidSeasonCard, RaidStatusChip } from '../../components/raids/RaidSeasonCard'
-import { RAID_GUIDES } from '../../lib/raidGuideData'
+import { raidGuideEntry } from '../../lib/raidGuideData'
 import { raidRewardsFromTimeline } from '../../utils/raidView'
 
 // ─── /raids 武裝討伐期列表（PLAN-064 E-2）────────────────────────────────────
@@ -32,16 +31,6 @@ export default function RaidsPage() {
         </div>
       </div>
 
-      {/* 靜態資料：不等討伐資料載完，該期還沒發布也看得到（PLAN-069） */}
-      {RAID_GUIDES.length > 0 && (
-        <section className="mb-8" aria-labelledby="raid-guides">
-          <h2 id="raid-guides" className="text-[15px] font-bold text-text-primary mb-2">通關重播</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {RAID_GUIDES.map((g) => <RaidGuideCard key={g.season} entry={g} />)}
-          </div>
-        </section>
-      )}
-
       {loading ? (
         <div className="py-16 text-center text-text-dim">載入中…</div>
       ) : error ? (
@@ -52,7 +41,7 @@ export default function RaidsPage() {
         <>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {featured.map((s) => (
-              <RaidSeasonCard key={s.id} season={s} rewards={raidRewardsFromTimeline(versions, s.name)} />
+              <RaidSeasonCard key={s.id} season={s} rewards={raidRewardsFromTimeline(versions, s.name)} hasReplay={!!raidGuideEntry(s.id)} />
             ))}
           </div>
           {earlier.length > 0 && (

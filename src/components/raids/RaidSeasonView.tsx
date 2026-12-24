@@ -2,11 +2,13 @@ import { useState } from 'react'
 import type { Boss, RaidSeason, Stage } from '../../types/boss'
 import { RAID_DIFFICULTY_ORDER, type RaidDifficulty } from '../../types/enums'
 import { DIFFICULTY_TONE, type RaidSeasonLink } from '../../utils/raidView'
+import type { RaidGuideEntry } from '../../lib/raidGuides'
 import { FactionLogo } from '../icons/FactionLogo'
 import { PendingName, RaidRichText } from './RaidRichText'
 import { RaidStageSection } from './RaidStageSection'
 import { Tx } from './RaidTx'
 import { RaidManualNote } from './RaidManualNote'
+import { RaidGuideLinks } from './RaidGuideLinks'
 
 // ─── 一期武裝討伐（PLAN-064 E-3）：/raids/:seasonId 與後台預覽共用 ─────────────────
 //
@@ -25,7 +27,7 @@ function twStatusChip(s: RaidSeason) {
   return <span className="px-1.5 py-px text-[11px] rounded border border-accent-green/40 text-accent-green">{s.twDate ? `台版 ${s.twDate}` : '台版已開放'}</span>
 }
 
-export function RaidSeasonView({ season, stages, bosses, related, rewards, difficulty, onDifficultyChange, preview = false }: {
+export function RaidSeasonView({ season, stages, bosses, related, rewards, difficulty, onDifficultyChange, guide, replay, preview = false }: {
   season: RaidSeason
   stages: Stage[]
   bosses: Record<string, Boss>
@@ -34,11 +36,21 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
   rewards?: RaidRewards
   difficulty: RaidDifficulty
   onDifficultyChange: (d: RaidDifficulty) => void
+  /** 這一期的通關重播；只出現在有收錄的關卡與難度 */
+  guide?: RaidGuideEntry
+  /** 網址指名要看哪一關的重播（關卡組編號） */
+  replay?: number
   /** 後台預覽：不顯示來源說明以外的頁尾，關卡全部展開 */
   preview?: boolean
 }) {
   const diffs = RAID_DIFFICULTY_ORDER.filter((d) => season.difficulties.includes(d))
-  const [openGroup, setOpenGroup] = useState<number | null>(stages[0]?.raid?.group ?? null)
+  const [openGroup, setOpenGroup] = useState<number | null>(replay ?? stages[0]?.raid?.group ?? null)
+  // 同一頁內點另一關的重播捷徑：網址變了但元件沒重掛，展開的關卡要跟著換
+  const [seenReplay, setSeenReplay] = useState(replay)
+  if (replay !== seenReplay) {
+    setSeenReplay(replay)
+    if (replay) setOpenGroup(replay)
+  }
   const weekApplies = season.weekBuffs.some((w) => w.difficulties.includes(difficulty))
   const totalLevels = stages.reduce((a, st) => a + Object.keys(st.raid?.variants ?? {}).length, 0)
   const idPrefix = preview ? 'preview-stage' : 'stage'
@@ -86,6 +98,9 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
         ℹ 本頁依陸版遊戲資料整理，台版若有平衡調整可能不同。首領面板標「推算值」者是依資料推算的數字，未經台版實測、不含戰鬥中才成立的條件效果。
         <span className="border-b border-dashed border-text-dim/70">虛線底線</span>的名稱是簡轉繁暫譯，尚在校對。
       </p>
+
+      {/* 後台預覽不放捷徑：連結會離開審核頁 */}
+      {guide && !preview && <RaidGuideLinks entry={guide} />}
 
       {/* ── 難度分頁 ── */}
       <div role="tablist" aria-label="難度" className="flex gap-1 border-b border-border overflow-x-auto">
@@ -155,6 +170,8 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
             defaultOpen={preview}
             onToggle={preview ? undefined : () => setOpenGroup((g) => (g === st.raid!.group ? null : st.raid!.group))}
             idPrefix={idPrefix}
+            guide={guide?.difficulty === difficulty && guide.stages.some((s) => s.group === st.raid!.group) ? guide : undefined}
+            autoReplay={replay === st.raid!.group}
           />
         ))}
       </div>

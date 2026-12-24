@@ -1,19 +1,10 @@
 import { Link } from 'react-router-dom'
+import { useRaidSeasons } from '../../hooks/useFirestore'
 import { RAID_GUIDES } from '../../lib/raidGuideData'
-import { raidGuidePath } from '../../lib/raidGuides'
+import { raidGuidePath, type RaidGuideEntry } from '../../lib/raidGuides'
 
 // 攻略入口列表：資料工具型攻略（自動生成）與未來的手寫攻略皆可掛在此
 const GUIDES = [
-  // 每期一張，新的在前（PLAN-069）
-  ...RAID_GUIDES.map((g) => ({
-    to:    raidGuidePath(g.season),
-    label: `武裝討伐第 ${g.seq} 期「${g.name}」${g.difficultyName}通關重播`,
-    desc:  '站長實際通關的過程，一步一步看站位、技能與傷害，出戰配裝可以套用到模擬器',
-    tag:   'Replay',
-    tagColor: 'text-accent-cyan border-accent-cyan/40 bg-accent-cyan/10',
-    gradient: 'linear-gradient(135deg, rgba(6,182,212,0.10), rgba(34,197,94,0.06))',
-    border: 'linear-gradient(135deg, #06b6d4, #22c55e)',
-  })),
   {
     to:    '/guides/component-drops',
     label: '元件掉落總表',
@@ -25,7 +16,21 @@ const GUIDES = [
   },
 ]
 
+const raidGuideCard = (g: RaidGuideEntry) => ({
+  to:    raidGuidePath(g),
+  label: `武裝討伐第 ${g.seq} 期「${g.name}」${g.difficultyName}通關重播`,
+  desc:  '首領、增援與懸賞資訊，加上站長實際通關的逐步重播，出戰配裝可以套用到模擬器',
+  tag:   'Replay',
+  tagColor: 'text-accent-cyan border-accent-cyan/40 bg-accent-cyan/10',
+  gradient: 'linear-gradient(135deg, rgba(6,182,212,0.10), rgba(34,197,94,0.06))',
+  border: 'linear-gradient(135deg, #06b6d4, #22c55e)',
+})
+
 export default function GuidesPage() {
+  // 重播跟著關卡資訊一起公開：該期在後台發布之後才列出（PLAN-069 E）
+  const { data: seasons } = useRaidSeasons()
+  const guides = [...RAID_GUIDES.filter((g) => seasons.some((s) => s.id === g.season)).map(raidGuideCard), ...GUIDES]
+
   return (
     <div className="max-w-6xl mx-auto px-4 py-12">
       <div className="mb-8">
@@ -35,7 +40,7 @@ export default function GuidesPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {GUIDES.map((g) => (
+        {guides.map((g) => (
           <Link
             key={g.to}
             to={g.to}

@@ -2,14 +2,13 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useRaidSeason } from '../../hooks/useFirestore'
 import { usePatchVersions } from '../../hooks/usePatchVersions'
 import { usePageTitle } from '../../contexts/PageTitleContext'
-import { RaidGuideCard } from '../../components/raids/RaidGuideCard'
 import { RaidSeasonView } from '../../components/raids/RaidSeasonView'
 import { raidGuideEntry } from '../../lib/raidGuideData'
 import { raidRewardsFromTimeline } from '../../utils/raidView'
 import { RAID_DIFFICULTY_ORDER, type RaidDifficulty } from '../../types/enums'
 
 // ─── /raids/:seasonId 一期武裝討伐（PLAN-064 E-3）──────────────────────────────
-// 難度記在網址參數 ?d=hell，方便分享「這一期的死境」。
+// 難度記在網址參數 ?d=hell，方便分享「這一期的死境」；?replay=2 展開該關的通關重播（PLAN-069 E）。
 
 export default function RaidSeasonPage() {
   const { seasonId } = useParams<{ seasonId: string }>()
@@ -29,7 +28,6 @@ export default function RaidSeasonPage() {
         <div className="mt-8 bg-bg-card border border-border rounded-xl p-12 text-center text-text-dim">
           {error ? `載入失敗：${error.message}` : '找不到這一期武裝討伐'}
         </div>
-        {guide && <div className="mt-4 max-w-md"><RaidGuideCard entry={guide} /></div>}
       </div>
     )
   }
@@ -41,7 +39,6 @@ export default function RaidSeasonPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-10 bg-bg-dark/10 backdrop-blur-sm rounded-2xl">
       <Link to="/raids" className="text-accent-cyan hover:underline text-sm">← 武裝討伐</Link>
-      {guide && <div className="mt-4 max-w-md"><RaidGuideCard entry={guide} /></div>}
       <div className="mt-4">
         <RaidSeasonView
           season={data.season}
@@ -50,6 +47,8 @@ export default function RaidSeasonPage() {
           related={data.related}
           rewards={raidRewardsFromTimeline(versions, data.season.name) ?? undefined}
           difficulty={difficulty}
+          guide={guide}
+          replay={Number(params.get('replay')) || undefined}
           onDifficultyChange={(d) => setParams(d === available[0] ? {} : { d }, { replace: true })}
         />
       </div>

@@ -84,7 +84,7 @@ function App() {
             {/* 武裝討伐（PLAN-064）。新頂層路徑：上線前要到 Cloudflare 把 /raids 加進 SPA fallback 白名單（CLAUDE.md §3、PLAN-064 F-3） */}
             <Route path="raids" element={<Suspense fallback={null}><RaidsPage /></Suspense>} />
             <Route path="raids/:seasonId" element={<Suspense fallback={null}><RaidSeasonPage /></Suspense>} />
-            {/* 通關重播（PLAN-069）。靜態資料，該期還沒發布也能看 */}
+            {/* 舊的通關重播網址（PLAN-069）。重播已移進單期頁，留著轉址 */}
             <Route path="raids/:seasonId/guide" element={<Suspense fallback={null}><RaidGuidePage /></Suspense>} />
 
             {/* 版本情報三分頁（PLAN-050 A-1）。共用一個 layout route：tab bar 放在

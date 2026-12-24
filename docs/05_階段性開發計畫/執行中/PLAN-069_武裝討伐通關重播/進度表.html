@@ -167,7 +167,7 @@
 
   <div class="summary-row">
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-green)">11</div>
+      <div class="summary-num" style="color:var(--accent-green)">13</div>
       <div class="summary-lbl">已完成</div>
     </div>
     <div class="summary-card">
@@ -175,11 +175,11 @@
       <div class="summary-lbl">進行中</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-dim)">3</div>
+      <div class="summary-num" style="color:var(--text-dim)">4</div>
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-primary)">11</div>
+      <div class="summary-num" style="color:var(--text-primary)">13</div>
       <div class="summary-lbl">開發者任務</div>
     </div>
   </div>
@@ -187,10 +187,10 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-green);">11 / 14</span>
+      <span style="color:var(--accent-green);">13 / 17</span>
     </div>
     <div class="progress-bar-bg">
-      <div class="progress-bar-fill" style="width: 79%"></div>
+      <div class="progress-bar-fill" style="width: 76%"></div>
     </div>
   </div>
 
@@ -339,7 +339,7 @@
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc">該期未發布時，列表頁仍看得到重播</div>
+        <div class="task-desc">上線當天改為該期發布後才出現，見 E-1</div>
         <div class="task-file">RaidsPage、RaidSeasonPage、GuidesPage</div>
       </div>
     </div>
@@ -408,14 +408,63 @@
 
   <div class="task-group" id="D-3">
     <div class="task-group-header">
-      <div class="task-group-title">D-3 &nbsp; 上線滿四週看使用量</div>
+      <div class="task-group-title">D-3 &nbsp; 公開滿四週看使用量</div>
       <div class="task-group-meta">站長</div>
       <span class="status pending">待開始</span>
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc">2026-12-24 上線，2027-01-21 滿四週；看播放次數與套用配裝次數，決定要不要做「用戶看自己的重播」</div>
+        <div class="task-desc">從第 19 期發布那天（E-3）起算四週；看播放次數與套用配裝次數，決定要不要做「用戶看自己的重播」</div>
         <div class="task-file">後台使用統計</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Phase E -->
+<section class="section">
+  <div class="section-label green">Phase E</div>
+  <div class="section-title">跟著關卡一起公開</div>
+  <div class="section-desc">2026-12-24 站長：關卡資訊不明確時，重播單獨公開沒有意義。改成住在關卡區塊裡、該期發布後才出現。</div>
+
+  <div class="task-group" id="E-1">
+    <div class="task-group-header">
+      <div class="task-group-title">E-1 &nbsp; 該期發布後才出現</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">期列表、單期頁、攻略頁都看該期是否已發布；舊網址改為轉址</div>
+        <div class="task-file">RaidsPage、RaidSeasonPage、GuidesPage、RaidGuidePage</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="E-2">
+    <div class="task-group-header">
+      <div class="task-group-title">E-2 &nbsp; 重播移進關卡區塊</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">只出現在有收錄的難度與關卡，預設收合、按下才下載；網址可以指定展開哪一關；後台預覽也看得到</div>
+        <div class="task-file">RaidStageReplay、RaidStageSection、RaidSeasonView</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="E-3">
+    <div class="task-group-header">
+      <div class="task-group-title">E-3 &nbsp; 發布第 19 期關卡資訊</div>
+      <div class="task-group-meta">站長</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">2026-12-24 比對：首領四部位耐久的推算值與實戰 12 個部位有 11 個相同（諾曼左臂少 2,982，疑似漏算手盾），開場敵機數量一致</div>
+        <div class="task-file">後台 /admin/raids</div>
       </div>
     </div>
   </div>

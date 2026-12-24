@@ -101,7 +101,11 @@ export interface RaidGuideEntry {
   stages: { group: number; name: string; win: string; turns: number }[]
 }
 
-export const raidGuidePath = (season: string, group?: number) => `/raids/${season}/guide${group ? `?g=${group}` : ''}`
+/** 單期頁上那一關的重播。沒收錄的關卡退回第一個有收錄的，連結才不會落空。 */
+export const raidGuidePath = (entry: RaidGuideEntry, group?: number) => {
+  const stage = entry.stages.find((s) => s.group === group) ?? entry.stages[0]
+  return `/raids/${entry.season}?d=${entry.difficulty}&replay=${stage.group}`
+}
 
 /** 逐步的完整盤面。[0] 是開場站位，[n] 是第 n 步做完之後；還沒登場的單位不在裡面。 */
 export function buildFrames(stage: ReplayStage): Frame[] {

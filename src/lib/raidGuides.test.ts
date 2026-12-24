@@ -12,7 +12,7 @@ import { test } from 'node:test'
 import { decodeLoadout, type ShareIndexes } from '../utils/loadoutCode/codec.ts'
 import { buildShareIndex, type ShareIdKind } from '../utils/loadoutCode/shareId.ts'
 import {
-  buildFrames, buildMaxHp, cellKind, damageByUnit, damageLines, isDown, stepAction, stepDamage, unitLabels, usedBounds,
+  buildFrames, buildMaxHp, cellKind, damageByUnit, damageLines, isDown, raidGuidePath, stepAction, stepDamage, unitLabels, usedBounds,
   type RaidGuide, type RaidGuideEntry, type RaidGuideNotes, type ReplayStage, type UnitState,
 } from './raidGuides.ts'
 
@@ -182,4 +182,11 @@ test('stepAction 與 usedBounds', () => {
   const f = buildFrames(demo)
   assert.deepEqual(demo.steps.map((s, i) => stepAction(s, f[i])), ['射', '移動後待機', '待機'])
   assert.deepEqual(usedBounds(demo, f), { x0: 0, y0: 0, x1: 5, y1: 4 })
+})
+
+test('重播連結帶難度與關卡，沒收錄的關卡退回第一個有收錄的', () => {
+  const e = index.find((x) => x.season === 'raid-19')!
+  assert.equal(raidGuidePath(e, 2), '/raids/raid-19?d=d4&replay=2')
+  assert.equal(raidGuidePath(e), '/raids/raid-19?d=d4&replay=1')
+  assert.equal(raidGuidePath(e, 9), '/raids/raid-19?d=d4&replay=1')
 })

@@ -121,7 +121,7 @@ export const SITEMAP_EXCLUDED: Record<string, string> = {
   '/mechs/:id':                  '詳情頁，由列表頁的連結被爬到',
   '/weapons/:id':                '詳情頁，由列表頁的連結被爬到',
   '/raids/:seasonId':            '單期頁，由武裝討伐列表的連結被爬到',
-  '/raids/:seasonId/guide':      '通關重播（PLAN-069），由武裝討伐列表與攻略頁的連結被爬到',
+  '/raids/:seasonId/guide':      '只做轉址到單期頁的重播（PLAN-069 E）',
   '/versions':                   '只做轉址到 /versions/quick',
   '/versions/timeline/:version': '單一版本深連結，由時間線頁連到',
   '/lore/pilots/:id':            '故事館扉頁，由館首頁的連結被爬到',
