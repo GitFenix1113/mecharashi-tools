@@ -9,6 +9,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Backpack, Mech, MechForm, Module, NeuralDriveAbility, Pilot, PilotSkillDoc, Weapon } from '../types/index.ts'
+import type { TrainingGroup } from './trainingRules.ts'
 import {
   ArmorType, BackpackType, MechLicense, MechRestriction, ModuleSlot, WeaponEquipSlot, WeaponType,
 } from '../types/enums.ts'
@@ -257,6 +258,13 @@ test('攜帶技能印名稱與型別，不印敘述、不印格數分母', () =>
   assert.match(text, /· 高光時刻（被動）\n· 超距問候（主動）/)
   assert.equal(text.includes('一段很長的官方敘述'), false)
   assert.equal(text.includes('2 / 4'), false)
+})
+
+test('科研特訓一種印一行，沒裝時整段不印', () => {
+  const draft = { ...基本, sets: { default: { mounts: [] } } }
+  const trainings = [{ kind: 'weapon', label: '武器', items: [{ name: '命中改造' }, { name: '會心' }] }] as unknown as TrainingGroup[]
+  assert.match(summarize(draft, { trainings }), /■ 科研特訓\n· 武器：命中改造、會心/)
+  assert.equal(summarize(draft, { trainings: [] }).includes('科研特訓'), false)
 })
 
 test('備註要標「由分享者填寫」，換行原樣保留（那是使用者刻意打的）', () => {

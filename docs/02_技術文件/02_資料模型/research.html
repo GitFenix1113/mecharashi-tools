@@ -46,7 +46,7 @@
   </div>
   <div class="info-block">
     <strong>更新方式</strong>
-    <code>node scripts/import-research.mjs</code> 預覽 → <code>--write</code> 寫入 → 照報告的 ✅／⬜ 清單做。型別在 <code>src/types/researchData.ts</code>，讀取走 <code>src/lib/</code>（EX 技能是 <code>exSkills.ts</code>）。<br>
+    <code>node scripts/import-research.mjs</code> 預覽 → <code>--write</code> 寫入 → 照報告的 ✅／⬜ 清單做。型別在 <code>src/types/researchData.ts</code>，讀取走 <code>src/lib/</code>（EX 技能是 <code>exSkills.ts</code>、特訓是 <code>trainings.ts</code>）。<br>
     轉換後的錯字、官方筆誤寫在 <code>scripts/lib/researchOverrides.json</code>，重跑不會洗掉。
   </div>
 </section>
@@ -87,6 +87,7 @@
   <div class="info-block">
     <strong>裝配規則</strong>
     互斥、埠位、職業、裝甲四條都在 <code>src/utils/trainingRules.ts</code>，不要在畫面上另寫一份。
+    配裝存的是 <code>LoadoutDraft.trainings</code>：種類 → 埠號 → 官方編號；分享碼直接存官方編號，不必發號。
   </div>
 </section>
 

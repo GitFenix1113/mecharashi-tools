@@ -15,7 +15,8 @@
 //
 // 純函式、無 React 依賴，可單測（npm test）。
 
-import type { EquipSet, LoadoutDraft, LoadoutMount, MountSetup } from '../../types/loadout'
+import type { EquipSet, LoadoutDraft, LoadoutMount, LoadoutTrainings, MountSetup, TrainingPortNo } from '../../types/loadout'
+import type { TrainingKind } from '../../types/researchData'
 import type { ModuleSlotRef, WeaponSlotRef } from '../../types/slots'
 import { MechPartPosition, WeaponEquipSlot } from '../../types/enums.ts'
 import { equipSetKeys, DEFAULT_EQUIP_SET_KEY } from '../../utils/forms.ts'
@@ -33,6 +34,7 @@ import { ND_RULES, isGammaZone, zonePower } from '../../utils/ndOverrides.ts'
 import { sanitizeLoadoutName, sanitizeLoadoutNote } from '../../utils/loadoutName.ts'
 import { keepCarriableSkills } from '../../utils/carriedSkills.ts'
 import { keepsExSkill } from '../../utils/exSkillRules.ts'
+import { placeTraining, reconcileTrainings, setTraining, TRAINING_KIND_LABEL } from '../../utils/trainingRules.ts'
 import { MAX_POTENTIAL } from '../../utils/talentLoadoutMods.ts'
 import { CARRIED_SKILL_SLOTS } from '../../types/loadout.ts'
 
@@ -89,6 +91,8 @@ export type LoadoutAction =
   | { type: 'unequipSkill'; skillId: string }
   /** 第 4 格 EX 技能（PLAN-066）；null ＝ 卸下 */
   | { type: 'setExSkill'; skillId: string | null }
+  /** 科研特訓裝進某一埠（PLAN-066 Phase C）；別埠互斥的那一個會被換掉。null ＝ 卸下 */
+  | { type: 'setTraining'; kind: TrainingKind; port: TrainingPortNo; trainingId: number | null }
   | { type: 'undo' }
   | { type: 'dismissNotice' }
   /**
@@ -149,7 +153,7 @@ export type LoadoutAction =
  *   四顆元件而不吭一聲，是這一層最容易長出來的客服問題。
  */
 export interface RemovedItem {
-  kind: 'weapon' | 'backpack' | 'component' | 'module' | 'part'
+  kind: 'weapon' | 'backpack' | 'component' | 'module' | 'part' | 'training'
   id: string
   /** 顯示名。查不到資料時退回 id —— 那代表資料斷鏈，該被看見而不是靜默留白 */
   name: string
@@ -438,6 +442,18 @@ export function reconcile(draft: LoadoutDraft, world: LoadoutWorld): { draft: Lo
 
   // ── 攜帶技能：掃成「目前這位機師帶得動」的配置（PLAN-052-L D-3）──
   next = reconcileSkills(next, world)
+
+  // ── 科研特訓：換了職業或裝甲類型就掃掉不合的（PLAN-066 Phase C）──
+  //    與技能不同，這裡**要進 `removed`**：一次可能少三個，而格子不一定在視線內
+  const tr = reconcileTrainings(next.trainings, world.trainings, {
+    pilotClass: pilot?.class ?? null,
+    armorType: (next.mechId ? world.mechs.get(next.mechId)?.armorType : null) ?? null,
+  })
+  if (tr.trainings !== next.trainings) next = withTrainings(next, tr.trainings)
+  removed.push(...tr.dropped.map((d) => ({
+    kind: 'training' as const, id: String(d.training.id), name: d.training.name,
+    where: `${TRAINING_KIND_LABEL[d.kind]}特訓 ${d.port}`, why: d.why,
+  })))
 
   // ── 潛能等級：clamp 進 0–5（PLAN-052-N C-1）──
   next = reconcilePotential(next)
@@ -814,6 +830,14 @@ function withoutSkills(draft: LoadoutDraft): LoadoutDraft {
   if (!('skills' in draft)) return draft
   const rest = { ...draft }
   delete rest.skills
+  return rest
+}
+
+/** 寫回特訓；`undefined` ＝ 整個欄位拿掉（不留 undefined，理由同 `withoutPotential`） */
+function withTrainings(draft: LoadoutDraft, trainings: LoadoutTrainings | undefined): LoadoutDraft {
+  if (trainings) return { ...draft, trainings }
+  const rest = { ...draft }
+  delete rest.trainings
   return rest
 }
 
@@ -1246,7 +1270,7 @@ export function simReduce(state: SimState, action: LoadoutAction, world: Loadout
         state,
         { activeSetKey: DEFAULT_EQUIP_SET_KEY, sets: {} },
         '已全部清空',
-        '機師、機甲、裝備、模組、算力與方案名稱都清掉了',
+        '機師、機甲、裝備、模組、技能、特訓、算力與方案名稱都清掉了',
       )
     }
 
@@ -1305,6 +1329,16 @@ export function simReduce(state: SimState, action: LoadoutAction, world: Loadout
     case 'setExSkill': {
       const { draft } = reconcile(withExSkill(state.draft, action.skillId), world)
       if (draft.skills?.mod === state.draft.skills?.mod) return state
+      return { ...state, draft, notice: null }
+    }
+
+    case 'setTraining': {
+      const cur = state.draft.trainings
+      const t = action.trainingId === null ? null : world.trainings.get(action.trainingId)
+      if (t === undefined || (t && t.kind !== action.kind)) return state
+      const next = t ? placeTraining(cur, action.port, t, world.trainings) : setTraining(cur, action.kind, action.port, null)
+      const { draft } = reconcile(withTrainings(state.draft, next), world)
+      if (JSON.stringify(draft.trainings) === JSON.stringify(cur)) return state
       return { ...state, draft, notice: null }
     }
 
@@ -1375,7 +1409,7 @@ function commitClear(state: SimState, draft: LoadoutDraft, title: string, note: 
 export function isEmptyDraft(d: LoadoutDraft): boolean {
   return !d.pilotId && !d.mechId && !d.name && !d.note
     && Object.keys(d.ndLevels ?? {}).length === 0
-    && !d.skills?.carried?.length
+    && !d.skills?.carried?.length && !d.skills?.mod && !d.trainings
     && Object.keys(d.parts ?? {}).length === 0
     && Object.keys(d.modules ?? {}).length === 0
     && Object.values(d.sets).every((s) => s.mounts.length === 0 && !s.backpackId)

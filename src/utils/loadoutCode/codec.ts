@@ -34,7 +34,8 @@
 //
 // 純函式、無 React／Firestore 依賴，可單測（npm test）。
 
-import type { LoadoutDraft, EquipSet, LoadoutMount, LoadoutSkills } from '../../types/loadout'
+import type { LoadoutDraft, EquipSet, LoadoutMount, LoadoutSkills, LoadoutTrainings, TrainingPortNo } from '../../types/loadout'
+import type { TrainingKind } from '../../types/researchData'
 import type { SlotBank, SlotSide } from '../../types/slots'
 import type { MechPartPosition, WeaponEquipSlot } from '../../types/enums'
 import { slotKey } from '../../types/slots.ts'
@@ -83,6 +84,11 @@ export const TAG = {
    *   ⇒ 幾乎每一份碼的長度都不受本段影響。
    */
   TALENT: 8,
+  /**
+   * 科研特訓（PLAN-066 Phase C）。**追加段，不 bump `FMT_VERSION`**，理由同 `NOTE`；
+   * 一樣排在整串的最後，沒裝特訓的碼一個位元都不變。版面見 `encodeTrainings()`。
+   */
+  TRAININGS: 9,
 } as const
 
 /** 槽位 → 3 bits。**保留 8 個位置**，遊戲加第五種槽位時是加值而非升版本。 */
@@ -91,6 +97,10 @@ const SLOT_OF: Record<number, WeaponEquipSlot> = { 0: 'singleHand', 1: 'dualHand
 const SIDE_CODE: Record<string, number> = { none: 0, left: 1, right: 2 }
 const SIDE_OF: Record<number, SlotSide | undefined> = { 0: undefined, 1: 'left', 2: 'right' }
 const BANK_OF: Record<number, SlotBank> = { 0: 'main', 1: 'backup' }
+
+/** 特訓的種類 → 位元位置。每種留 4 個位元（今天用 3 個埠），開第四埠時不必換版面 */
+const TRAINING_KIND_AT: readonly TrainingKind[] = ['pilot', 'mech', 'weapon']
+const TRAINING_PORT_BITS = 4
 
 const PART_CODE: Record<string, number> = { torso: 0, leftArm: 1, rightArm: 2, legs: 3 }
 const PART_OF: Record<number, MechPartPosition> = { 0: 'torso', 1: 'leftArm', 2: 'rightArm', 3: 'legs' }
@@ -142,6 +152,11 @@ class Writer {
   private buf: number[] = []
   byte(n: number) { this.buf.push(n & 0xff) }
   bytes(a: Uint8Array) { for (const b of a) this.buf.push(b) }
+  /** 固定 4 bytes，低位在前。給官方編號用：特訓編號到三千多萬，超過 `varint` 的 3 bytes 上限 */
+  u32(n: number) {
+    if (!Number.isInteger(n) || n < 0 || n > 0xffffffff) throw new Error(`[codec] u32 收到 ${n}`)
+    for (let s = 0; s < 32; s += 8) this.byte((n >>> s) & 0xff)
+  }
   /**
    * LEB128 varint。**超過 3 bytes 直接 throw** —— 那代表 shareId 超出
    * `SHARE_ID_MAX`，是呼叫端的 bug；靜默截斷會產生一串解得開卻指向錯誤實體的碼。
@@ -196,6 +211,11 @@ class Reader {
       if (read >= 3) throw new RangeError('varint-overflow')
     }
     return result >>> 0
+  }
+  u32(): number {
+    let n = 0
+    for (let i = 0; i < 4; i++) n += this.byte() * 2 ** (8 * i)
+    return n
   }
   str(maxBytes: number): string {
     const len = this.varint()
@@ -497,6 +517,33 @@ function encodeSkills(skills: LoadoutSkills | undefined, index: ShareIndex): Wri
 }
 
 /**
+ * §TRAININGS 的內容（PLAN-066 Phase C）。
+ *
+ * 版面：`MASK varint ＋ 官方編號 u32 × N`。MASK 的第 `種類 × 4 ＋ 埠 − 1` 位元代表那一埠有裝，
+ * 編號照位元由低到高排。
+ *
+ * 直接存官方編號、不走 `shareId` 登錄簿：編號由遊戲給、不會變，新增特訓時少一個發號步驟，
+ * 代價是滿裝比發號多約 25 個字元。
+ */
+function encodeTrainings(trainings: LoadoutTrainings | undefined): Writer {
+  const w = new Writer()
+  let mask = 0
+  const ids: number[] = []
+  TRAINING_KIND_AT.forEach((kind, k) => {
+    for (let port = 1; port <= 3; port++) {
+      const id = trainings?.[kind]?.[port as TrainingPortNo]
+      if (!id) continue
+      mask |= 1 << (k * TRAINING_PORT_BITS + port - 1)
+      ids.push(id)
+    }
+  })
+  if (mask === 0) return w
+  w.varint(mask)
+  for (const id of ids) w.u32(id)
+  return w
+}
+
+/**
  * 把一份草稿編成分享碼。
  *
  * **會 throw**（與 `decodeLoadout` 相反）：這裡的例外一律是呼叫端的 bug
@@ -530,6 +577,8 @@ export function encodeLoadout(draft: LoadoutDraft, opts: EncodeOptions): string 
   section(w, TAG.SKILLS, encodeSkills(draft.skills, ix.pilotSkill))
   // ⚠ §TALENT 排在 §SKILLS 之後（見 `TAG.TALENT` 的註解）
   section(w, TAG.TALENT, encodePotential(draft.potential))
+  // ⚠ §TRAININGS 排在 §TALENT 之後（見 `TAG.TRAININGS` 的註解）
+  section(w, TAG.TRAININGS, encodeTrainings(draft.trainings))
 
   const body = w.toBytes()
   const out = new Uint8Array(body.length + 1)
@@ -762,6 +811,24 @@ function readSkills(r: Reader, index: ShareIndex, unresolved: UnresolvedRef[]): 
   return carried.length > 0 || out.mod ? out : null
 }
 
+/**
+ * 讀 §TRAININGS，版面見 `encodeTrainings()`。
+ * 本站不認得的種類或第四埠：讀掉但不收，後面的編號才不會錯位。
+ * 認不認得那個編號不在這裡判斷（codec 不碰遊戲資料），由 `reconcile()` 與畫面處理。
+ */
+function readTrainings(r: Reader): LoadoutTrainings {
+  const mask = r.varint()
+  const out: LoadoutTrainings = {}
+  for (let bit = 0; bit < 21; bit++) {
+    if (!(mask & (1 << bit))) continue
+    const id = r.u32()
+    const kind = TRAINING_KIND_AT[Math.floor(bit / TRAINING_PORT_BITS)]
+    const port = (bit % TRAINING_PORT_BITS) + 1
+    if (kind && port <= 3 && id > 0) (out[kind] ??= {})[port as TrainingPortNo] = id
+  }
+  return out
+}
+
 function readNd(r: Reader): Record<string, number> {
   const n = r.varint()
   if (n > LIMITS.ndZones) throw new RangeError('too-many-items')
@@ -872,6 +939,11 @@ export function decodeLoadout(raw: string, indexes: ShareIndexes): DecodeResult 
           //   （同 §NOTE 不清洗、§ND 不 clamp 的既有規約）。在這裡多收一次，
           //   round-trip 測試會對不起來 —— 而那個相等正是把關的東西。
           draft.potential = sub.byte()
+          break
+        }
+        case TAG.TRAININGS: {
+          const t = readTrainings(sub)
+          if (Object.keys(t).length) draft.trainings = t
           break
         }
         default:

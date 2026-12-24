@@ -13,7 +13,7 @@
 //
 // 純函式、無 React / Firestore 依賴，可單測（npm test）。
 
-import type { Backpack, Component, ExSkill, Mech, MechForm, Module, Pilot, PilotSkillDoc, Weapon } from '../types'
+import type { Backpack, Component, ExSkill, Mech, MechForm, Module, Pilot, PilotSkillDoc, Training, Weapon } from '../types'
 import type { EquipSet, LoadoutMount } from '../types/loadout'
 import type { ModuleSlotRef, SlotCapacity, SlotKey, WeaponSlotRef } from '../types/slots.ts'
 import { slotKey, slotAcceptsSide } from '../types/slots.ts'
@@ -251,11 +251,13 @@ export interface LoadoutWorld {
    * 這時 `reconcile()` 不驗證也不動 `draft.skills.mod`。
    */
   exSkills: ReadonlyMap<string, ExSkill>
+  /** 科研特訓，以官方編號查（PLAN-066 Phase C）。靜態檔；空 Map 的意思同 `exSkills` */
+  trainings: ReadonlyMap<number, Training>
 }
 
 export const EMPTY_WORLD: LoadoutWorld = {
   pilots: new Map(), mechs: new Map(), weapons: new Map(), backpacks: new Map(), forms: [],
-  components: new Map(), modules: new Map(), pilotSkills: new Map(), exSkills: new Map(),
+  components: new Map(), modules: new Map(), pilotSkills: new Map(), exSkills: new Map(), trainings: new Map(),
 }
 
 export function buildWorld(data: {
@@ -270,6 +272,7 @@ export function buildWorld(data: {
   /** ⚠ 缺欄位／空陣列 ＝ 尚未載入（見 `LoadoutWorld.pilotSkills`），不是「沒有技能」 */
   pilotSkills?: readonly PilotSkillDoc[]
   exSkills?: readonly ExSkill[]
+  trainings?: readonly Training[]
 }): LoadoutWorld {
   const index = <T extends { id: string }>(xs: readonly T[]): Map<string, T> =>
     new Map(xs.map((x) => [x.id, x]))
@@ -287,6 +290,7 @@ export function buildWorld(data: {
     modules: index(data.modules ?? []),
     pilotSkills: index(data.pilotSkills ?? []),
     exSkills: index(data.exSkills ?? []),
+    trainings: new Map((data.trainings ?? []).map((t) => [t.id, t])),
   }
 }
 

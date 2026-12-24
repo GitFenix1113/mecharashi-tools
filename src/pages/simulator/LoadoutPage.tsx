@@ -32,6 +32,8 @@ import { ComponentPanel } from '../../components/loadout/ComponentPanel'
 import { ModulePanel } from '../../components/loadout/ModulePanel'
 import { SkillPanel } from '../../components/loadout/SkillPanel'
 import { ExSkillPanel } from '../../components/loadout/ExSkillPanel'
+import { TrainingGrid, type TrainingSlot } from '../../components/loadout/TrainingGrid'
+import { TrainingPanel } from '../../components/loadout/TrainingPanel'
 import { CarriedSkillRow } from '../../components/loadout/CarriedSkillRow'
 import { EquippedEffects, ModuleThumbStrip } from '../../components/loadout/EquippedEffects'
 import { LoadoutExportRunner } from '../../components/loadout/LoadoutExportCard'
@@ -66,6 +68,8 @@ import { readShareCode, buildShareUrl, staleCacheKeys, SHARE_PARAM } from '../..
 import { useGameData } from '../../contexts/GameDataContext'
 import { buildSkillMap } from '../../utils/pilotSkills'
 import { EX_SKILLS } from '../../lib/exSkills'
+import { TRAININGS } from '../../lib/trainings'
+import { trainingGroups, weaponScopeOf } from '../../utils/trainingRules'
 import { exSkillToDoc } from '../../utils/exSkillRules'
 import { PilotTalentStrip } from '../../components/loadout/PilotTalentStrip'
 import { WeaponSkillPanel, WeaponSkillStrip } from '../../components/loadout/WeaponSkillPanel'
@@ -162,7 +166,9 @@ export default function LoadoutPage() {
    * 那一格可能是空的，而「第 2 格」在換機師之後仍然是第 2 格。
    * 與 `openModulePos` 存部位、`openRowKey` 存 key 同一條 —— 不存快照。
    */
-  const [openSkillIndex, setOpenSkillIndex] = useState<number | null>(null)
+  const [skillIndexRaw, setOpenSkillIndex] = useState<number | null>(null)
+  /** 右欄鑽進特訓面板的那一格（PLAN-066 Phase C），與 `openSkillIndex` 同一種東西 */
+  const [trainingRaw, setOpenTraining] = useState<TrainingSlot | null>(null)
 
   // ── 匯出配裝圖（PLAN-052-I E-3）──
   //    `exporting` 為真時才掛載離屏版面；失敗一定要說出來（按了沒反應是最糟的回饋）
@@ -176,7 +182,7 @@ export default function LoadoutPage() {
   /** 開挑選器時一律收起元件面板：兩者同住右欄，疊在一起會讓「返回」變成回到哪裡都說不準 */
   const setPicker = useCallback((next: ActivePicker) => {
     setPickerRaw(next)
-    if (next) { setOpenRowKey(null); setOpenSkillIndex(null) }
+    if (next) { setOpenRowKey(null); setOpenSkillIndex(null); setOpenTraining(null) }
   }, [])
   // ⚠ `id` / `isBackpack` 是 PLAN-052-N 加的：天賦減重要查得到「這是什麼」才算得出來。
   //   只留 weight 的話，維娜 hover 電磁炮會預覽成 +1100（原重）、裝上去卻只加 740。
@@ -244,7 +250,7 @@ export default function LoadoutPage() {
   // ⚠ `world` 要**連技能庫一起帶**（PLAN-052-L D-3）：`reconcile()` 的候選池檢查靠它，
   //   而它刻意不在 `LOADOUT_STAGE_KEYS` 裡（見下方技能庫那一段）。空 Map 時 reconcile
   //   會跳過驗證而不是清空 —— 那條 gate 寫在 `reconcileSkills()` 裡。
-  const world = useMemo(() => buildWorld({ ...data, pilotSkills: gdSkills, exSkills: EX_SKILLS }), [data, gdSkills])
+  const world = useMemo(() => buildWorld({ ...data, pilotSkills: gdSkills, exSkills: EX_SKILLS, trainings: TRAININGS }), [data, gdSkills])
 
   // ── 技能庫（PLAN-032 的 `pilotSkills`）──────────────────────────────────────
   //
@@ -368,11 +374,24 @@ export default function LoadoutPage() {
   const activeKey = setKeys.includes(state.draft.activeSetKey) ? state.draft.activeSetKey : setKeys[0]
   const ctx = useMemo(() => buildContext(state.draft, activeKey, world), [state.draft, activeKey, world])
 
+  // 這兩種面板的入口沒了（全部清空、拿掉機甲）就視同關閉。只看原始 state 的話，
+  // 右欄會停在一張沒有機師的選單上，自動停在「選擇機師」那一步也被它擋住
+  const openSkillIndex = ctx.pilot ? skillIndexRaw : null
+  const openTraining = ctx.pilot && ctx.mech ? trainingRaw : null
+
   // ── 第 4 技能格：EX 技能（PLAN-066）──
   const exSkillId = state.draft.skills?.mod ?? null
   const exSkill = exSkillId ? world.exSkills.get(exSkillId) ?? null : null
   /** 這一套裝著的武器種類（含固定武裝）：EX 技能面板用它提醒「沒帶對應武器」 */
   const equippedKinds = useMemo(() => new Set(weaponRows(ctx).flatMap((r) => r.weapon?.kind ?? [])), [ctx])
+  // ── 科研特訓（PLAN-066 Phase C）──
+  const trainings = state.draft.trainings
+  const trainingCtx = useMemo(
+    () => ({ pilotClass: ctx.pilot?.class ?? null, armorType: ctx.mech?.armorType ?? null }),
+    [ctx.pilot, ctx.mech],
+  )
+  const weaponScopes = useMemo(() => new Set(weaponRows(ctx).flatMap((r) => (r.weapon ? weaponScopeOf(r.weapon) : []))), [ctx])
+  const trainingGroupsNow = useMemo(() => trainingGroups(trainings, world.trainings), [trainings, world.trainings])
   const budget = useMemo(() => loadoutBudget(ctx), [ctx])
 
   /** 「全部清空」要不要 disable。與 reducer 共用同一支判斷，不各判各的 */
@@ -437,10 +456,10 @@ export default function LoadoutPage() {
   //   擋不住的是這裡的**自動回退**。理由與上面那條對話框完全相同：
   //   「自動停在該選的那一步」在使用者剛剛親手點開別的東西時本來就不成立。
   const effectivePicker = useMemo<ActivePicker>(
-    () => (pasteOpen || shelfOpen || openSkillIndex !== null
+    () => (pasteOpen || shelfOpen || openSkillIndex !== null || openTraining
       ? null
       : picker ?? (!state.draft.pilotId ? { kind: 'pilot' } : !state.draft.mechId ? { kind: 'mech' } : null)),
-    [picker, pasteOpen, shelfOpen, openSkillIndex, state.draft.pilotId, state.draft.mechId],
+    [picker, pasteOpen, shelfOpen, openSkillIndex, openTraining, state.draft.pilotId, state.draft.mechId],
   )
 
   /** 就地套用一套現成配裝。先放進 `pending`，資料齊了才還原 —— 與開啟分享連結同一條路 */
@@ -489,6 +508,7 @@ export default function LoadoutPage() {
     setOpenRowKey(row.rowKey)
     setOpenModulePos(null)
     setOpenSkillIndex(null)
+    setOpenTraining(null)
   }, [ctx, setPicker])
 
   /**
@@ -502,6 +522,7 @@ export default function LoadoutPage() {
     setOpenRowKey(null)
     setOpenModulePos(ref.position)
     setOpenSkillIndex(null)
+    setOpenTraining(null)
   }, [setPicker])
 
   /**
@@ -515,6 +536,16 @@ export default function LoadoutPage() {
     setOpenRowKey(null)
     setOpenModulePos(null)
     setOpenSkillIndex(index)
+    setOpenTraining(null)
+  }, [setPicker])
+
+  /** 開特訓面板（PLAN-066 Phase C）。一樣先把切換鏈上的其他幾種關掉 */
+  const openTrainingSlot = useCallback((slot: TrainingSlot) => {
+    setPicker(null)
+    setOpenRowKey(null)
+    setOpenModulePos(null)
+    setOpenSkillIndex(null)
+    setOpenTraining(slot)
   }, [setPicker])
 
   // ── 挑選器清單 ──
@@ -796,6 +827,7 @@ export default function LoadoutPage() {
       name: state.draft.name,
       note: state.draft.note,
       skills: carriedSkillDocs,
+      trainings: trainingGroupsNow,
       setCount: setKeys.length,
       shareUrl: code ? shareUrlFor(code) : undefined,
       generatedAt: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`,
@@ -804,7 +836,7 @@ export default function LoadoutPage() {
     setCopied(await writeClipboard(text) ? 'summary' : 'fail')
   }, [
     ctx, budget, ndLevelsEffective, ndBonus, ndAbilityMap, state.draft.name, state.draft.note,
-    carriedSkillDocs, setKeys.length, encodeCurrent, shareUrlFor, gameVersion, writeClipboard,
+    carriedSkillDocs, trainingGroupsNow, setKeys.length, encodeCurrent, shareUrlFor, gameVersion, writeClipboard,
   ])
 
   /**
@@ -1306,6 +1338,13 @@ export default function LoadoutPage() {
             </Panel>
           )}
 
+          {/* ── 科研特訓（PLAN-066 Phase C）── 機師特訓看職業、機甲特訓看裝甲類型，兩個都選了才開 */}
+          {ctx.pilot && ctx.mech && (
+            <Panel title="科研特訓">
+              <TrainingGrid trainings={trainings} map={world.trainings} active={openTraining} onOpen={openTrainingSlot} />
+            </Panel>
+          )}
+
           {/* ── 方案備註（PLAN-052-L C-4）──
               位置在**槽位圖之後、效果兩欄之前**：這一欄由上而下是「這一套裝了什麼」→
               「為什麼這樣配」→「它實際加了多少」。備註屬於第二個問題，而那個問題
@@ -1478,6 +1517,20 @@ export default function LoadoutPage() {
               onClear={() => send({ type: 'setExSkill', skillId: null })}
             />
           )}
+          {/* 特訓面板 —— 切換鏈的第六種內容（PLAN-066 Phase C）。入口是中欄的九格 */}
+          {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openTraining && (
+            <TrainingPanel
+              slot={openTraining}
+              all={TRAININGS}
+              map={world.trainings}
+              trainings={trainings}
+              ctx={trainingCtx}
+              weaponScopes={weaponScopes}
+              onBack={() => setOpenTraining(null)}
+              onPick={(trainingId) => send({ type: 'setTraining', ...openTraining, trainingId })}
+              onClear={() => send({ type: 'setTraining', ...openTraining, trainingId: null })}
+            />
+          )}
           {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex !== null && openSkillIndex < CARRIED_SKILL_SLOTS && (
             <SkillPanel
               pilot={ctx.pilot}
@@ -1491,7 +1544,7 @@ export default function LoadoutPage() {
             />
           )}
 
-          {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex === null && ctx.mech && (
+          {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex === null && !openTraining && ctx.mech && (
             <Panel title="武器與元件">
               <WeaponComponentList
                 ctx={ctx}
@@ -1508,7 +1561,7 @@ export default function LoadoutPage() {
                  並且**不再受挑選器開合影響** —— 開著挑選器挑武器時仍看得到目前的技能與加成，
                  那正是要比較的時候。 */}
 
-          {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex === null && ctx.mech && (
+          {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex === null && !openTraining && ctx.mech && (
             <>
               {/* 四部位表 —— PLAN-052-G Phase D 復原（下架的兩個理由現在都不成立了）。
                   下架時的理由逐字是「四個部位現在 100% 固定來自本機甲，這裡列出來只是把
@@ -1715,6 +1768,7 @@ export default function LoadoutPage() {
           name={state.draft.name}
           note={state.draft.note}
           skills={carriedSkillDocs}
+          trainings={trainingGroupsNow}
           potential={state.draft.potential}
           shareCode={exportShareCode}
           shareUrl={exportShareUrl}

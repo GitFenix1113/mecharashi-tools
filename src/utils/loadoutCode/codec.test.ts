@@ -16,7 +16,7 @@ import { buildShareIndex } from './shareId.ts'
 import {
   encodeLoadout, decodeLoadout, cleanCodeInput, checksum8,
   toBase64Url, fromBase64Url, packGameVersion, unpackGameVersion,
-  FMT_VERSION, TAG, LIMITS, loadoutIdentity,
+  FMT_VERSION, TAG, LIMITS, loadoutIdentity, sameLoadout,
   type ShareIndexes, type DecodeOk,
 } from './codec.ts'
 import { CLOUD_CODE_MAX_CHARS } from '../../types/loadout.ts'
@@ -921,4 +921,37 @@ test('§TALENT：追加段不影響既有的碼 —— 不帶潛能的草稿位�
   const dec = ok(decodeLoadout(without, INDEXES))
   assert.deepEqual(dec.unmodeled, [])
   assert.equal('potential' in dec.draft, false)
+})
+
+// ─── §TRAININGS：科研特訓（PLAN-066 Phase C）──────────────────────────────
+
+const T_BASE: LoadoutDraft = {
+  activeSetKey: 'default', pilotId: UNIVERSE.pilot[0], mechId: UNIVERSE.mech[0], sets: { default: { mounts: [] } },
+}
+const T_FULL: LoadoutDraft['trainings'] = {
+  pilot: { 1: 13001105, 2: 13004051, 3: 17000020 }, mech: { 1: 22010051, 2: 22012051, 3: 22014053 }, weapon: { 1: 31001071, 2: 35010141, 3: 31008071 },
+}
+
+test('§TRAININGS：滿裝、只裝一格、中間空著都能來回', () => {
+  for (const trainings of [T_FULL, { weapon: { 2: 35010141 } }, { pilot: { 1: 11001101, 3: 17000020 } }]) {
+    const draft: LoadoutDraft = { ...T_BASE, trainings }
+    assert.deepEqual(roundTrip(draft), draft)
+  }
+})
+
+test('§TRAININGS：沒裝特訓的碼一個字都不變，解回來也沒有多出欄位', () => {
+  const opts = { indexes: INDEXES, gameVersion: '3.3' } as const
+  assert.equal(encodeLoadout({ ...T_BASE, trainings: {} }, opts), encodeLoadout(T_BASE, opts))
+  assert.equal('trainings' in roundTrip(T_BASE), false)
+})
+
+test('§TRAININGS：滿裝九格最多多 60 個字元', () => {
+  const opts = { indexes: INDEXES, gameVersion: '3.3' } as const
+  const grow = encodeLoadout({ ...T_BASE, trainings: T_FULL }, opts).length - encodeLoadout(T_BASE, opts).length
+  assert.ok(grow <= 60, `多了 ${grow}`)
+})
+
+test('§TRAININGS：特訓不同就是不同的配裝（書架不能互相蓋掉）', () => {
+  const opts = { indexes: INDEXES, gameVersion: '3.3' } as const
+  assert.equal(sameLoadout(encodeLoadout(T_BASE, opts), encodeLoadout({ ...T_BASE, trainings: T_FULL }, opts)), false)
 })

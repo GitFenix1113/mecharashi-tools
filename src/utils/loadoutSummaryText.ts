@@ -35,6 +35,7 @@ import { moduleRows, slotComponentNames, wastedModuleStacks } from './loadoutRow
 import { defaultNdLevels, printedNdZones, zonePower } from './ndOverrides.ts'
 import type { NdPowerBonus } from './ndPowerBonus.ts'
 import { resolveNeuralDriveLevel } from './neuralDriveAbilities.ts'
+import type { TrainingGroup } from './trainingRules.ts'
 import { SITE_NAME } from '../lib/siteMeta.ts'
 import { mechWeightShort } from '../data/mechWeightClasses.ts'
 
@@ -59,6 +60,8 @@ export interface LoadoutSummaryInput {
   note?: string
   /** 攜帶技能，**已由呼叫端解析好**（同匯出圖，這一層不查表） */
   skills?: readonly PilotSkillDoc[]
+  /** 科研特訓，已依種類分組（`trainingGroups()`） */
+  trainings?: readonly TrainingGroup[]
   /** 這位機師一共幾個配裝分頁。大於 1 時要講出「連結帶的是整份、上面是一套」 */
   setCount?: number
   /**
@@ -229,6 +232,12 @@ export function loadoutSummaryText(input: LoadoutSummaryInput): string {
   if (skills.length > 0) {
     out.push('', '■ 攜帶技能')
     for (const sk of skills) out.push(`· ${sk.name}${sk.type ? `（${sk.type}）` : ''}`)
+  }
+
+  const trainings = input.trainings ?? []
+  if (trainings.length > 0) {
+    out.push('', '■ 科研特訓')
+    for (const g of trainings) out.push(`· ${g.label}：${g.items.map((t) => t.name).join('、')}`)
   }
 
   // ── 備註 ──────────────────────────────────────────────────────────────────

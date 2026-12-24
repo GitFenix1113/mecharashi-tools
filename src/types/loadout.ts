@@ -8,6 +8,7 @@
 
 import type { SlotBank, SlotSide } from './slots'
 import type { MechPartPosition, WeaponEquipSlot } from './enums'
+import type { TrainingKind } from './researchData'
 
 /**
  * 掛在**這一把武器上**的元件／改裝設定。
@@ -207,6 +208,12 @@ export interface LoadoutDraft {
    */
   skills?: LoadoutSkills
   /**
+   * 科研特訓：機師／機甲／武器各三個埠（PLAN-066 Phase C）。沒裝時欄位不存在（同 `skills`）。
+   *
+   * 每套配裝一組，不隨形態變動 ⇒ 放頂層。規則在 src/utils/trainingRules.ts。
+   */
+  trainings?: LoadoutTrainings
+  /**
    * 部件混搭：**部位 → 來源機甲 doc id**。只記與選定機甲不同的部位（PLAN-052-G）。
    *
    * ⚠ **052-C 的 codec v1 先開這個欄位，UI 與 `reconcile()` 由 052-G 補。**
@@ -234,6 +241,10 @@ export const EMPTY_DRAFT: LoadoutDraft = {
   activeSetKey: 'default',
   sets: {},
 }
+
+/** 種類 → 埠號 → 特訓的**官方編號**（`Training.id`）。不存 `null`，空的埠沒有那個鍵 */
+export type LoadoutTrainings = Partial<Record<TrainingKind, Partial<Record<TrainingPortNo, number>>>>
+export type TrainingPortNo = 1 | 2 | 3
 
 // ─── 雲端存檔的落盤形狀（PLAN-052-E B-1）─────────────────────────────────────
 //

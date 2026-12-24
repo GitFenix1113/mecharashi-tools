@@ -5,7 +5,8 @@ import { RefText } from '../refs/RefText'
 import { HUD, HUD_ACTIONABLE, HUD_BTN_DANGER, HUD_READONLY } from './loadoutTheme'
 import { ActionChevron } from './ActionChevron'
 
-// 技能挑選面板的兩個共用零件：前三格（SkillPanel）與第 4 格 EX 技能（ExSkillPanel）長得要一樣。
+// 挑選面板的兩個共用零件：前三格技能（SkillPanel）、第 4 格 EX 技能（ExSkillPanel）、
+// 科研特訓（TrainingPanel）長得要一樣。
 
 /** 面板最上面「目前這一格」那一列，附卸下鍵 */
 export function EquippedSkill({ skill, onClear }: { skill: Pick<PilotSkillDoc, 'icon' | 'name'>; onClear: () => void }) {
@@ -24,7 +25,7 @@ export function EquippedSkill({ skill, onClear }: { skill: Pick<PilotSkillDoc, '
 }
 
 interface OptionProps {
-  skill: PilotSkillDoc
+  skill: Pick<PilotSkillDoc, 'icon' | 'name' | 'description' | 'descriptionRefs'>
   /** 名稱旁的小字（類型、AP） */
   meta: string
   /** 就是目前這一格裝著的：不能再點 */

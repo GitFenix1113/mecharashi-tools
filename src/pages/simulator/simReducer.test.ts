@@ -5,7 +5,7 @@
 // 這裡就要真的看到肩部武器被移除、而且 toast 講得出被移除了什麼。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Backpack, Component, ExSkill, LoadoutDraft, Mech, MechForm, Module, NeuralDrive, Pilot, PilotSkillDoc, Weapon } from '../../types/index.ts'
+import type { Backpack, Component, ExSkill, LoadoutDraft, Mech, MechForm, Module, NeuralDrive, Pilot, PilotSkillDoc, Training, Weapon } from '../../types/index.ts'
 import { INITIAL_SIM_STATE, isEmptyDraft, reconcile, simReduce, type LoadoutAction, type SimState } from './simReducer.ts'
 import { buildWorld, buildContext, loadoutBudget, type LoadoutWorld } from '../../utils/loadoutRules.ts'
 import { equipSetKeys } from '../../utils/forms.ts'
@@ -1675,4 +1675,49 @@ test('setPotential：改變時 draft 更新，且不動裝備', () => {
   assert.equal(next.draft.potential, 1)
   assert.deepEqual(next.draft.sets.default.mounts, withGear.sets.default.mounts, '潛能不動裝備')
   assert.equal(next.notice, null, '不需要 toast —— 選擇器就在眼前')
+})
+
+// ─── 科研特訓（PLAN-066 Phase C）─────────────────────────────────────────────
+
+const 特訓 = (id: number, kind: Training['kind'], scope: string, group: number, name = `特訓${id}`): Training =>
+  ({ id, kind, scope, group, name, description: '', icon: '', ports: [1, 2, 3], tier: 1 }) as Training
+const TRAIN_WORLD: LoadoutWorld = {
+  ...EX世界(),
+  mechs: new Map([彌造者, 重型機].map((m) => [m.id, m])),
+  trainings: new Map([
+    特訓(1, 'pilot', '守護者', 1), 特訓(2, 'mech', '中甲', 2), 特訓(3, 'weapon', '格鬥武器', 3), 特訓(4, 'weapon', '格鬥武器', 3),
+  ].map((t) => [t.id, t])),
+}
+const trainRun = (s: SimState, ...actions: LoadoutAction[]) => actions.reduce((acc, a) => simReduce(acc, a, TRAIN_WORLD), s)
+
+test('特訓：裝、互斥時換掉、卸光之後整個欄位消失', () => {
+  let s = trainRun(INITIAL_SIM_STATE, { type: 'setTraining', kind: 'weapon', port: 1, trainingId: 3 })
+  assert.deepEqual(s.draft.trainings, { weapon: { 1: 3 } })
+  assert.equal(isEmptyDraft(s.draft), false, '只裝了特訓也算有內容，全部清空要按得下去')
+  s = trainRun(s, { type: 'setTraining', kind: 'weapon', port: 2, trainingId: 4 })
+  assert.deepEqual(s.draft.trainings, { weapon: { 2: 4 } })
+  s = trainRun(s, { type: 'setTraining', kind: 'weapon', port: 2, trainingId: null })
+  assert.equal('trainings' in s.draft, false)
+})
+
+test('特訓：種類不符或查無此編號時什麼都不做', () => {
+  const s = trainRun(INITIAL_SIM_STATE, { type: 'setTraining', kind: 'pilot', port: 1, trainingId: 3 })
+  assert.equal(s, INITIAL_SIM_STATE)
+  assert.equal(trainRun(s, { type: 'setTraining', kind: 'pilot', port: 1, trainingId: 99 }), INITIAL_SIM_STATE)
+})
+
+test('特訓：換機師、換機甲時掃掉不合的，寫進通知而且可以復原；武器特訓不受影響', () => {
+  const full = trainRun(INITIAL_SIM_STATE,
+    { type: 'selectPilot', pilotId: 守護機師.id },
+    { type: 'setTraining', kind: 'pilot', port: 2, trainingId: 1 },
+    { type: 'setTraining', kind: 'weapon', port: 3, trainingId: 3 },
+  )
+  const swapped = trainRun(full, { type: 'selectPilot', pilotId: 突擊機師.id })
+  assert.deepEqual(swapped.draft.trainings, { weapon: { 3: 3 } })
+  assert.deepEqual(swapped.notice?.removed.map((r) => [r.kind, r.where, r.why]), [['training', '機師特訓 2', '限守護者']])
+  assert.deepEqual(trainRun(swapped, { type: 'undo' }).draft.trainings, full.draft.trainings)
+  // 重型機甲裝不了中甲特訓（這裡直接驗 reconcile，不受執照影響）
+  const r = reconcile({ activeSetKey: 'default', sets: {}, mechId: 重型機.id, trainings: { mech: { 1: 2 } } }, TRAIN_WORLD)
+  assert.equal('trainings' in r.draft, false)
+  assert.equal(r.removed[0].why, '限中甲機甲')
 })

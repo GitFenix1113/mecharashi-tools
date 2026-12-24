@@ -13,6 +13,7 @@ import type { NdPowerBonus } from '../../utils/ndPowerBonus'
 import { resolveNeuralDriveLevel } from '../../utils/neuralDriveAbilities'
 import type { LoadoutBudget, LoadoutContext } from '../../utils/loadoutRules'
 import { moduleFamilyKey } from '../../utils/moduleRules'
+import type { TrainingGroup } from '../../utils/trainingRules'
 import { SEG_LABEL, type SegKey } from './loadoutTheme'
 import { ExportRig, ExportRigLegend } from './export/ExportRig'
 import { C, EXPORT_PIXEL_RATIO, MONO, ORB, SEG_HEX } from './export/exportTheme'
@@ -192,6 +193,8 @@ export interface LoadoutExportCardProps {
    * 前三格之後接第 4 格的 EX 技能（呼叫端已轉成同一種形狀，PLAN-066）。
    */
   skills?: readonly PilotSkillDoc[]
+  /** 科研特訓，已依種類分組（`trainingGroups()`，PLAN-066 Phase C） */
+  trainings?: readonly TrainingGroup[]
   /** 產生日期 `YYYY-MM-DD`。由呼叫端傳入而不是這裡取 `new Date()`，元件才保持純渲染 */
   generatedAt: string
   /** 遊戲版本（如 `3.3`）。取不到時傳 undefined，該欄整個不印 */
@@ -218,7 +221,7 @@ export interface LoadoutExportCardProps {
 }
 
 export function LoadoutExportCard({
-  ctx, setCount, budget, ndLevels, ndBonus, ndAbilityMap, ndZones, name, note, skills, potential, generatedAt, gameVersion,
+  ctx, setCount, budget, ndLevels, ndBonus, ndAbilityMap, ndZones, name, note, skills, trainings, potential, generatedAt, gameVersion,
   shareCode, shareUrl,
 }: LoadoutExportCardProps) {
   const { pilot, mech } = ctx
@@ -548,6 +551,7 @@ export function LoadoutExportCard({
         <div style={{ display: 'flex', flexDirection: 'column', background: C.bg, minWidth: 0 }}>
           <NoteBand note={note} />
           <SkillBand skills={skills ?? []} />
+          <TrainingBand groups={trainings ?? []} />
           <WeaponDetailBand ctx={ctx} />
           <ModuleBand ctx={ctx} />
         </div>
@@ -899,6 +903,24 @@ function SkillBand({ skills }: { skills: readonly PilotSkillDoc[] }) {
               <span style={{ fontSize: 13, color: C.text, whiteSpace: 'nowrap' }}>{sk.name}</span>
               <span style={{ fontSize: 10, color: C.dim, whiteSpace: 'nowrap' }}>{sk.type}</span>
             </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** 科研特訓：一種一行，只印名稱（九個都畫成方塊會比武器那一區還高） */
+function TrainingBand({ groups }: { groups: readonly TrainingGroup[] }) {
+  if (groups.length === 0) return null
+  return (
+    <div style={{ borderTop: `1px solid ${C.line}`, background: C.bg }}>
+      <SectionHead title="科研特訓" tone={C.cyan} />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 16px 12px' }}>
+        {groups.map((g) => (
+          <div key={g.kind} style={{ display: 'flex', gap: 10, fontSize: 12, lineHeight: 1.5 }}>
+            <span style={{ color: C.dim, flexShrink: 0 }}>{g.label}</span>
+            <span style={{ color: C.text }}>{g.items.map((t) => t.name).join('、')}</span>
           </div>
         ))}
       </div>

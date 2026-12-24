@@ -167,7 +167,7 @@
 
   <div class="summary-row">
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-green)">11</div>
+      <div class="summary-num" style="color:var(--accent-green)">15</div>
       <div class="summary-lbl">已完成</div>
     </div>
     <div class="summary-card">
@@ -175,7 +175,7 @@
       <div class="summary-lbl">進行中</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-dim)">6</div>
+      <div class="summary-num" style="color:var(--text-dim)">2</div>
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
@@ -187,16 +187,16 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-green);">11 / 17</span>
+      <span style="color:var(--accent-green);">15 / 17</span>
     </div>
     <div class="progress-bar-bg">
-      <div class="progress-bar-fill" style="width: 65%"></div>
+      <div class="progress-bar-fill" style="width: 88%"></div>
     </div>
   </div>
 
   <div class="impact-note">
     <strong>目標效果：</strong>
-    配裝可以完整帶上 EX 技能；科研資料有一份能自動更新、對得起來的正本，之後做刷關計算與傷害模擬都用它。
+    配裝可以完整帶上 EX 技能與九格特訓；科研資料有一份能自動更新、對得起來的正本，之後做刷關計算與傷害模擬都用它。
   </div>
 </section>
 
@@ -394,69 +394,69 @@
 <section class="section">
   <div class="section-label green">Phase C</div>
   <div class="section-title">九格特訓</div>
-  <div class="section-desc">另外開工。分享碼加欄位後就不能再改，要先把規則確認完。</div>
+  <div class="section-desc">機師、機甲、武器各三個埠，每套配裝一組、不隨形態變動。</div>
 
   <div class="task-group">
     <div class="task-group-header">
       <div class="task-group-title">C-1 &nbsp; 確認混搭部件時看哪個部位</div>
-      <div class="task-group-meta"></div>
-      <span class="status pending">待開始</span>
+      <div class="task-group-meta">trainingRules.ts</div>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
-        <div class="task-name">在遊戲裡試一套不同尺寸混搭的機甲</div>
-        <div class="task-desc">決定 <code>armorType</code> 該傳哪一台。</div>
+        <div class="task-name">問題不成立</div>
+        <div class="task-desc">部件混搭不能跨裝甲類型（PLAN-052-G），四個部位必定同型，直接看選定機甲的類型。</div>
       </div>
-      <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <div class="task-assignee">2026-12-24</div>
+      <span class="status done">已完成</span>
     </div>
   </div>
 
   <div class="task-group">
     <div class="task-group-header">
       <div class="task-group-title">C-2 &nbsp; 特訓選單</div>
-      <div class="task-group-meta"></div>
-      <span class="status pending">待開始</span>
+      <div class="task-group-meta">TrainingGrid.tsx、TrainingPanel.tsx</div>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
-        <div class="task-name">機師、機甲、武裝各三格</div>
-        <div class="task-desc">互斥的當場說明是和哪一個衝突。</div>
+        <div class="task-name">九格都能點開選</div>
+        <div class="task-desc">只列放得進那一埠的；和別埠互斥的先寫明會換掉哪一個，點了才換。這套有帶的武器大類排前面，已經有 Ⅱ 階的 Ⅰ 階收在最後。換機師或機甲後不合的會拿掉，通知上可以復原。</div>
       </div>
-      <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <div class="task-assignee">2026-12-24</div>
+      <span class="status done">已完成</span>
     </div>
   </div>
 
   <div class="task-group">
     <div class="task-group-header">
       <div class="task-group-title">C-3 &nbsp; 分享碼加一段</div>
-      <div class="task-group-meta"></div>
-      <span class="status pending">待開始</span>
+      <div class="task-group-meta">codec.ts §TRAININGS</div>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
-        <div class="task-name">每套配裝一組，不隨形態變動</div>
-        <div class="task-desc">舊的分享碼照樣要讀得出來。</div>
+        <div class="task-name">排在整串最後，不升格式版本</div>
+        <div class="task-desc">直接存官方編號，新增特訓時不必發號。沒裝特訓的碼一個字都不變，舊碼照樣讀得出來；滿裝九格約多 55 個字元。</div>
       </div>
-      <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <div class="task-assignee">2026-12-24</div>
+      <span class="status done">已完成</span>
     </div>
   </div>
 
   <div class="task-group">
     <div class="task-group-header">
-      <div class="task-group-title">C-4 &nbsp; 配裝圖與站長的配裝</div>
-      <div class="task-group-meta"></div>
-      <span class="status pending">待開始</span>
+      <div class="task-group-title">C-4 &nbsp; 配裝圖、文字摘要與站長的配裝</div>
+      <div class="task-group-meta">LoadoutExportCard.tsx、siteLoadouts.json</div>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
-        <div class="task-name">補上特訓</div>
-        <div class="task-desc"></div>
+        <div class="task-name">175 套裡有 164 套帶特訓</div>
+        <div class="task-desc">其餘內容逐套比對沒有變動，也沒有違反規則；卡片維持不列特訓。配裝圖一種印一行，只寫名稱。</div>
       </div>
-      <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <div class="task-assignee">2026-12-24</div>
+      <span class="status done">已完成</span>
     </div>
   </div>
 </section>
