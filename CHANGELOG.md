@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2026-12-23
+## [Unreleased] - 2026-12-24
 
 ### ⚠ 重大變更
 
@@ -12,6 +12,7 @@
 
 ### ✨ 新功能
 
+- **simulator**: 第 4 技能格可以選 EX 技能，科研資料收成靜態檔（PLAN-066 Phase A／B） (`0db3081`)
 - **simulator**: 機師頁與模擬器可以套用站長的配裝，載入配裝可以復原（PLAN-052-H Phase A） (`789c71f`)
 - **admin**: 用戶管理可以用 Email 或名稱的一部分找人 (`104e887`)
 - **admin**: 傷害模擬驗證台可選「實彈訓練」木樁當目標（PLAN-065-C C-2） (`8696cf1`)
