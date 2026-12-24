@@ -12,6 +12,7 @@
 
 ### ✨ 新功能
 
+- **admin**: 元件可以登記會賦予的 BUFF，用搜尋挑選、指不到的標紅 (`4177728`)
 - **social**: 配裝分享連結貼到 Discord、LINE 時顯示那套配裝的卡片（PLAN-052-H Phase E） (`a1197e5`)
 - **simulator**: 配裝模擬器可以選九格科研特訓，互斥的會自動換掉（PLAN-066 Phase C） (`9710ece`)
 - **simulator**: 第 4 技能格可以選 EX 技能，科研資料收成靜態檔（PLAN-066 Phase A／B） (`0db3081`)
