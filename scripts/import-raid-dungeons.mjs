@@ -58,6 +58,8 @@ const PART_MAP = { body: 'torso', larm: 'leftArm', rarm: 'rightArm', leg: 'legs'
 const KIND_LABEL = { main: '主動', passive: '被動', talent: '天賦', mech: '機體固有', weapon: '武器', level: '等級加成' }
 const SLOT_LABEL = { main: 'main', passive: 'passive', talent: 'talent', mech: 'mech', weapon: 'weapon', level: 'level' }
 const DOC_SOFT_LIMIT = 900_000
+/** 譯名表每片（raidTerms/{kind}）的安全上限：Firestore 單一文件 1 MiB，超過整片寫不進去 */
+const TERM_SHARD_LIMIT = 950_000
 
 // ─── 參數 ──────────────────────────────────────────────────────────────
 const argv = process.argv.slice(2)
@@ -664,6 +666,7 @@ ${step(!rep.atlasMismatch.length, `強敵圖鑑與關卡組對得上${rep.atlasM
 ${step(!rep.notInTimeline.length, `時間線都有收錄${rep.notInTimeline.length ? `：${rep.notInTimeline.map((x) => `第 ${x.seq} 期 ${x.name}`).join('、')} 時間線還沒有，不產草稿（時間線補上後重跑）` : ''}`)}
 ${step(!!rep.twText, rep.twText ? `台版官方文字已套用（台版資料包 ${esc(rep.twText.buildNum)}，收到第 ${rep.twText.lastSeason} 期；這次新增 ${rep.twText.added} 條，其中 ${rep.twText.changed.length} 條與機轉不同，見明細）` : '台版資料包不在本機（E:\\Mecharashi_data_TW\\遊戲參數），譯名全部退回機轉')}
 ${step(!rep.cnWeeks.length, `每週加成的週次取自台版${rep.cnWeeks.length ? `：${rep.cnWeeks.join('、')} 台版資料包還沒有，暫用陸版週次（台版歷來是第 4／6／7 週）` : ''}`)}
+${step(rep.termShard.bytes < TERM_SHARD_LIMIT * 0.9, `譯名表容量：最大一片 ${rep.termShard.kind} ${Math.round(rep.termShard.bytes / 1024)} KB（單片上限約 1,000 KB${rep.termShard.bytes < TERM_SHARD_LIMIT * 0.9 ? '' : '，快滿了，要請開發者把這一片拆開'}）`)}
 ${step(rep.pendingTotal === 0, `譯名待校 ${rep.pendingTotal} 筆（名詞 ${rep.pendingNames}）——到後台 /admin/raids 的譯名校對逐條確認；不校也能發布，前台會標「待校」`)}
 ${step(rep.meta.written || rep.seasons.every((s) => s.draftSame), rep.meta.written ? '草稿已寫入 raidDrafts' : '寫入草稿（只寫 raidDrafts，不碰前台）', rep.meta.written ? null : 'node scripts/import-raid-dungeons.mjs --write')}
 ${step(rep.seasons.every((s) => s.diff === 'same'), `後台審核發布：${rep.seasons.filter((s) => s.diff !== 'same').length} 期有差異或是新期——到 /admin/raids 看差異、按「發布」`)}
@@ -748,6 +751,10 @@ async function main() {
     const e = site.termDocs[x.kind]?.entries?.[termHash(x.cn)]
     return !e || (x.source === 'official' && e.status !== 'verified')
   })
+  const shardBytes = (kind) => Buffer.byteLength(JSON.stringify({
+    ...site.termDocs[kind]?.entries, ...Object.fromEntries(newSeeds.filter((x) => x.kind === kind).map((x) => [termHash(x.cn), x])),
+  }))
+  const [bigKind, bigBytes] = TERM_KINDS.map((k) => [k, shardBytes(k)]).sort((a, b) => b[1] - a[1])[0]
   const officialSeeds = newSeeds.filter((x) => x.source === 'official')
   // 官方與機轉不同的才值得人看一眼（其餘只是把機轉結果確認下來）
   const officialChanged = officialSeeds.map((x) => ({ ...x, was: machine(x.cn) })).filter((x) => x.was !== x.tw)
@@ -789,6 +796,7 @@ async function main() {
       (byKind[x.kind] ||= {})[termHash(x.cn)] = { cn: x.cn, tw: x.tw, status: 'verified', source: x.source, ...(x.firstSeason ? { firstSeason: x.firstSeason } : {}), updatedAt: new Date().toISOString() }
     }
     for (const [kind, entries] of Object.entries(byKind)) {
+      if (shardBytes(kind) > TERM_SHARD_LIMIT) { console.error(`✗ 譯名表 ${kind} 會超過 Firestore 1 MB 上限，這一片沒寫入（草稿本身的譯名不受影響）`); continue }
       await db.collection('raidTerms').doc(kind).set({ kind, entries }, { merge: true })
     }
     written = true
@@ -815,6 +823,7 @@ async function main() {
     twText: twEx ? { buildNum: twEx.meta.build.buildNum, lastSeason: Math.max(...twEx.seasons.map((s) => s.id)), added: officialSeeds.length, changed: officialChanged } : null,
     twConflicts: official.conflicts.filter((c) => usedCn.has(c.cn)),
     cnWeeks: report.cnWeeks,
+    termShard: { kind: bigKind, bytes: bigBytes },
   }
   const out = writeReport(rep)
   const sizes = seasonsRep.reduce((a, s) => a + s.bytes, 0)

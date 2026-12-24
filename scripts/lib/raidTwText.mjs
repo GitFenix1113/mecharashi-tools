@@ -23,14 +23,20 @@ const refKey = (s) => tokenRefs(s).sort().join(',')
  */
 export function pairOfficial(cnEx, twEx) {
   const seen = new Map()
+  const twChars = new Set() // 台版譯文實際用到的字
+  const sameText = [] // 兩版一字不差、機轉卻會改掉的
+  const put = (cn, tw) => {
+    if (!seen.has(cn)) seen.set(cn, new Set())
+    seen.get(cn).add(tw)
+  }
   const add = (cnRaw, twRaw) => {
     const cn = toText(cnRaw)
     const tw = toText(twRaw)
     if (!cn || !tw) return
-    if (tw === cn && machine(cn) !== cn) return // 台版還沒翻（照放簡中）
     if (refKey(cn) !== refKey(tw)) return // 引用的效果／技能不同＝兩版說明本來就不一樣
-    if (!seen.has(cn)) seen.set(cn, new Set())
-    seen.get(cn).add(tw)
+    if (tw !== cn) for (const c of tw) twChars.add(c)
+    else if (machine(cn) !== cn) { sameText.push(cn); return }
+    put(cn, tw)
   }
   const walk = (a, b) => {
     if (typeof a === 'string') { if (typeof b === 'string') add(a, b); return }
@@ -45,6 +51,9 @@ export function pairOfficial(cnEx, twEx) {
     for (const x of cnEx[t] || []) walk(x, byId.get(x.id))
   }
   walk(cnEx.meta?.difficultyNames, twEx.meta?.difficultyNames)
+  // 兩版一字不差有兩種：台版還沒翻（照放簡中，多半是企劃備註），或本來就同字（污泥、雇主、埃里克——機轉反而會轉錯）。
+  // 會被機轉改掉的字，台版別處的譯文也在用 → 本來就同字；沒人用 → 還是簡體，不收。
+  for (const cn of sameText) if ([...cn].every((c) => machine(c) === c || twChars.has(c))) put(cn, cn)
 
   const map = new Map()
   const conflicts = []

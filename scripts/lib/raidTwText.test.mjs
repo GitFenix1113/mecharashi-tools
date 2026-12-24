@@ -25,6 +25,15 @@ test('pairOfficial：兩種寫法不收、沒翻的不收、引用不同不收',
   assert.equal(map.size, 0)
 })
 
+test('pairOfficial：兩版一字不差時，本來就同字的收、還沒翻的不收', () => {
+  const { map } = pairOfficial(
+    ex({ units: { 1: { name: '污泥' }, 2: { name: '召唤预警' } }, buffs: { 1: { name: '污染扩散' } } }),
+    ex({ units: { 1: { name: '污泥' }, 2: { name: '召唤预警' } }, buffs: { 1: { name: '污染擴散' } } }),
+  )
+  assert.equal(map.get('污泥'), '污泥') // 機轉會變成「汙泥」
+  assert.equal(map.has('召唤预警'), false)
+})
+
 test('twWeeks：同一組加成才用台版週次', () => {
   const s = (...w) => ({ weekBuffs: w.map(([week, buffId]) => ({ week, buffId })) })
   assert.deepEqual(twWeeks(s([4, 1], [5, 2]), s([4, 1], [6, 2])), [4, 6])
