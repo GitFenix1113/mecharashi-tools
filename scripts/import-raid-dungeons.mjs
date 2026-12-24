@@ -15,6 +15,8 @@
  *
  * ── 參數 ──────────────────────────────────────────────────────────────
  *   --write             寫入 raidDrafts（以及「台版官方譯名」「站上既有譯名」進 raidTerms，只補缺、不覆蓋人工校過的）
+ *                       同時更新首領半身像對照檔 src/data/raidBossFaces.json（靜態檔，有變動要 commit 推送前台才會換圖）
+ *   --faces             只更新上面那份首領圖對照檔，不寫資料庫（補圖之後用）
  *   --season 9,21       只處理這幾期
  *   --refresh           強制重新擷取
  *   --extract <檔案>     指定擷取結果（不檢查是否過期）
@@ -66,6 +68,7 @@ const argv = process.argv.slice(2)
 const flag = (n) => argv.includes(n)
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined }
 const WRITE = flag('--write')
+const WRITE_FACES = WRITE || flag('--faces')
 const REFRESH = flag('--refresh')
 const ONLY = opt('--season') ? new Set(opt('--season').split(',').map(Number)) : null
 const FROM_BACKUP = opt('--from-backup')
@@ -119,6 +122,7 @@ function loadExtract() {
   else if (!data) reason = '還沒有擷取結果'
   else if (pkg && data.meta.build.package !== pkg) reason = `資料包換新：${data.meta.build.package} → ${pkg}`
   else if (data.meta.parserVersion !== parserVersion()) reason = `擷取規則改版：v${data.meta.parserVersion} → v${parserVersion()}`
+  else if (!data.meta.unitArt) reason = '補上首領立繪鍵'
   else if (fs.existsSync(ESTIMATE_SCRIPT) && fs.statSync(ESTIMATE_SCRIPT).mtimeMs > fs.statSync(file).mtimeMs) reason = '面板推算段有更新'
   else if (!data.meta.estimate && fs.existsSync(ESTIMATE_SCRIPT)) reason = '面板推算段已就位'
   if (reason) {
@@ -602,6 +606,41 @@ class Assembler {
   }
 }
 
+// ─── 首領半身像對照（src/data/raidBossFaces.json）──────────────────────────────
+//
+// 圖是站上既有的官方圖庫（game/npc、game/pilots），這裡只記「首領 id → 圖庫路徑」。
+// 放靜態檔而不放進 bosses 文件：文件多一欄，已發布的每一期都得重新發布才看得到圖。
+const FACES_FILE = path.join(ROOT, 'src/data/raidBossFaces.json')
+const GAME_ART = path.join(ROOT, 'public/images/game')
+function bossFaces(results, ex) {
+  const gallery = new Map()
+  for (const top of ['pilots', 'npc']) {
+    for (const dir of fs.readdirSync(path.join(GAME_ART, top))) {
+      const files = new Set(fs.readdirSync(path.join(GAME_ART, top, dir)))
+      for (const f of files) {
+        const key = /^(.+)_half\.webp$/.exec(f)?.[1]
+        if (key && files.has(`${key}_head.webp`) && !gallery.has(key)) gallery.set(key, `${top}/${dir}/${key}`)
+      }
+    }
+  }
+  const before = fs.existsSync(FACES_FILE) ? JSON.parse(fs.readFileSync(FACES_FILE, 'utf8')) : {}
+  // 只重算這次處理的期（--season）；其他期照舊
+  const doing = new Set(results.map((r) => r.season.id))
+  const faces = Object.fromEntries(Object.entries(before).filter(([id]) => !doing.has(id.replace(/-g\d+-b\d+$/, ''))))
+  const missing = []
+  for (const r of results) {
+    for (const b of r.bosses) {
+      const art = DIFF_ORDER.map((c) => ex.units[String(b.variants[c]?.templateId)]?.art).find(Boolean)
+      const face = art && gallery.get(art)
+      if (face) faces[b.id] = face
+      else missing.push(`${b.id} ${b.name}：${art || '資料包沒有立繪鍵'}`)
+    }
+  }
+  const text = `${JSON.stringify(Object.fromEntries(Object.entries(faces).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`
+  const changed = !fs.existsSync(FACES_FILE) || fs.readFileSync(FACES_FILE, 'utf8').replace(/\r\n/g, '\n') !== text
+  return { text, changed, missing, count: Object.keys(faces).length }
+}
+
 // ─── ④ 回歸基準 ────────────────────────────────────────────────────────────
 function checkRegression(ex) {
   const out = []
@@ -627,7 +666,9 @@ function checkRegression(ex) {
 }
 
 // ─── ⑤ 與已發布版本比對 ─────────────────────────────────────────────────────
-const stable = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([kk]) => kk !== 'updatedAt' && kk !== 'published').sort(([a], [b]) => (a < b ? -1 : 1))) : v))
+// 發布時才寫的欄位不算差異（與後台 raidDraft.ts 的 IGNORED_KEYS 同一組）
+const DIFF_IGNORE = new Set(['updatedAt', 'updatedBy', 'published'])
+const stable = (o) => JSON.stringify(o, (k, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([kk]) => !DIFF_IGNORE.has(kk)).sort(([a], [b]) => (a < b ? -1 : 1))) : v))
 function diffAgainst(result, published) {
   if (!published.seasons[result.season.id]) return { status: 'new', changed: [] }
   const changed = []
@@ -669,6 +710,8 @@ ${step(!rep.cnWeeks.length, `每週加成的週次取自台版${rep.cnWeeks.leng
 ${step(rep.termShard.bytes < TERM_SHARD_LIMIT * 0.9, `譯名表容量：最大一片 ${rep.termShard.kind} ${Math.round(rep.termShard.bytes / 1024)} KB（單片上限約 1,000 KB${rep.termShard.bytes < TERM_SHARD_LIMIT * 0.9 ? '' : '，快滿了，要請開發者把這一片拆開'}）`)}
 ${step(rep.pendingTotal === 0, `譯名待校 ${rep.pendingTotal} 筆（名詞 ${rep.pendingNames}）——到後台 /admin/raids 的譯名校對逐條確認；不校也能發布，前台會標「待校」`)}
 ${step(rep.meta.written || rep.seasons.every((s) => s.draftSame), rep.meta.written ? '草稿已寫入 raidDrafts' : '寫入草稿（只寫 raidDrafts，不碰前台）', rep.meta.written ? null : 'node scripts/import-raid-dungeons.mjs --write')}
+${step(!rep.faces.missing.length, rep.faces.missing.length ? `首領半身像：${rep.faces.missing.length} 位圖庫裡沒有（見明細），前台先顯示名字首字。補圖後再跑一次更新對照檔` : `首領半身像都有圖（${rep.faces.count} 位）`, rep.faces.missing.length ? 'node scripts/import-game-assets.mjs --npc' : null)}
+${step(!rep.faces.changed, rep.faces.changed ? '更新首領圖對照檔（上面的 --write 也會一起更新）；更新後要 commit 推送，前台才會換圖' : '首領圖對照檔 src/data/raidBossFaces.json 是最新的（剛更新過的話記得 commit 推送）', rep.faces.changed ? 'node scripts/import-raid-dungeons.mjs --faces' : null)}
 ${step(rep.seasons.every((s) => s.diff === 'same'), `後台審核發布：${rep.seasons.filter((s) => s.diff !== 'same').length} 期有差異或是新期——到 /admin/raids 看差異、按「發布」`)}
 </ol>
 <h2>各期</h2><table><tr><th>期</th><th>期名</th><th>台版</th><th>版本</th><th>關卡組／首領</th><th>待校</th><th>異常</th><th>與已發布比較</th><th>草稿大小</th></tr>${rows}</table>
@@ -681,6 +724,7 @@ ${list('BossID 只是顯示用（無害）', rep.displayOnly.map((a) => `第 ${a
 ${list('強敵圖鑑不一致', rep.atlasMismatch.map((a) => `第 ${a.season} 期 ${a.boss}：${a.note || `圖鑑「${a.atlasName}」≠ 首領「${a.bossName}」`}`))}
 ${list('沒轉換的文字標籤', rep.unknownTags)}
 ${list('解不出的引用', rep.missingRefs)}
+${list('圖庫裡沒有的首領圖（首領：立繪鍵）', rep.faces.missing)}
 ${list('其他問題', rep.issues)}
 ${list('台版官方譯名：與機轉不同的（原文／機轉 → 官方）', (rep.twText?.changed || []).map((x) => `[${x.kind}] ${x.cn}／${x.was} → ${x.tw}`))}
 ${list('台版有兩種以上寫法，沒有自動採用', rep.twConflicts.map((c) => `${c.cn} → ${c.tws.join('｜')}`))}
@@ -772,7 +816,8 @@ async function main() {
       twStatus: r.season.twStatus, twVersion: r.season.twVersion, twDate: r.season.twDate,
       stages: r.stages.length, bosses: r.bosses.length, anecdotes: r.anecdotes.length,
       pending: draft.pending.length, anomalies: r.anomalies.length, diff: d.status, changed: d.changed.length, bytes,
-      draftSame: !!prev && stable({ ...prev, generatedAt: null }) === stable({ ...buildDraft(draft, ex, d), generatedAt: null }),
+      // 只比會發布出去的內容：發布時間、與已發布的差異摘要、譯名清單的次數與來源，發布或校譯名之後自然會變
+      draftSame: !!prev && ['season', 'stages', 'bosses', 'anecdotes'].every((k) => stable(prev[k]) === stable(stripUndefined(r[k]))),
       _draft: buildDraft(draft, ex, d),
     }
   })
@@ -784,7 +829,12 @@ async function main() {
     console.log(`  草稿另存：${path.relative(ROOT, dir)}`)
   }
 
+  const faces = bossFaces(results, ex)
   let written = false
+  if (WRITE_FACES && faces.changed) {
+    fs.writeFileSync(FACES_FILE, faces.text)
+    console.log(`✓ 首領圖對照檔已更新：src/data/raidBossFaces.json（${faces.count} 位，記得 commit 推送）`)
+  }
   if (WRITE) {
     const db = site.db
     for (const s of seasonsRep) {
@@ -823,6 +873,7 @@ async function main() {
     twText: twEx ? { buildNum: twEx.meta.build.buildNum, lastSeason: Math.max(...twEx.seasons.map((s) => s.id)), added: officialSeeds.length, changed: officialChanged } : null,
     twConflicts: official.conflicts.filter((c) => usedCn.has(c.cn)),
     cnWeeks: report.cnWeeks,
+    faces: { count: faces.count, missing: faces.missing, changed: faces.changed && !WRITE_FACES },
     termShard: { kind: bigKind, bytes: bigBytes },
   }
   const out = writeReport(rep)

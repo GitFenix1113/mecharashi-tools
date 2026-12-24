@@ -57,7 +57,7 @@ export function RaidSeasonCard({ season, rewards, hasReplay = false }: { season:
             const name = g.bosses.map((b) => b.name).join('・') || g.name
             return (
               <div key={g.stageId} className="flex flex-col items-center gap-1 min-w-0" title={`${g.name}：${name}`}>
-                <div className={g.isFinal ? 'rounded-lg ring-1 ring-accent-yellow/60' : ''}><BossPortrait name={g.bosses[0]?.name ?? g.name} size="sm" /></div>
+                <div className={g.isFinal ? 'rounded-lg ring-1 ring-accent-yellow/60' : ''}><BossPortrait bossId={g.bosses[0]?.id} name={g.bosses[0]?.name ?? g.name} variant="head" /></div>
                 <span className={`text-[11px] truncate max-w-full ${g.isFinal ? 'text-accent-yellow' : 'text-text-secondary'}`}>{name}</span>
               </div>
             )

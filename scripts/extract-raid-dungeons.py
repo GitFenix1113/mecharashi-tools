@@ -217,6 +217,8 @@ class Extractor:
         else:
             u['name'] = self.text(pt.get('NameStrKey'), 'unit.name')
             u['pilotTemplateId'] = pt['ID']
+            # 立繪鍵（例 Pilot_12002A）：圖檔鍵不在機師模板上，要再經人物圖片表。只給首領圖對照用，不進草稿
+            u['art'] = (gd.rec('ConfigDataCharacterPicture', pt.get('CharacterPictureId')) or {}).get('Icon') or None
             for m in pt.get('MainSkillList', []):
                 if (k := self.skill('main', m)):
                     u['skills'].append({'ref': k, 'slot': 'main'})
@@ -578,7 +580,8 @@ def main():
              'finalNeedsWeek': gd.string_table(1116), 'freeFirstPass': gd.string_table(1333)}
     n_levels = sum(len(g['variants']) for s in seasons for g in s['groups'])
     data = {
-        'meta': {'parserVersion': PARSER_VERSION, 'estimateVersion': getattr(raid_estimate, 'VERSION', None),
+        # unitArt：單位帶立繪鍵。只多給首領圖對照用、草稿內容不變，所以不動 PARSER_VERSION（動了會讓每一期都變成「有差異」）
+        'meta': {'parserVersion': PARSER_VERSION, 'unitArt': True, 'estimateVersion': getattr(raid_estimate, 'VERSION', None),
                  'estimate': raid_estimate is not None, 'build': gd.build, 'source': str(src),
                  'generatedAt': datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
                  'difficultyNames': difficulty_names, 'rules': rules,

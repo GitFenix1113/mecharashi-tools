@@ -1,17 +1,19 @@
 import { Link } from 'react-router-dom'
 import type { Boss, BossVariant } from '../../types/boss'
 import type { RaidDifficulty } from '../../types/enums'
+import { FallbackImage } from '../common/FallbackImage'
 import { SkillIcon } from '../icons/SkillIcon'
 import { RaidRichText, PendingName } from './RaidRichText'
 import { Tx } from './RaidTx'
 import { RaidManualNote } from './RaidManualNote'
+import { bossFaceUrl } from '../../utils/raidBossFace'
 import { sortBossSkills, skillChangedFromNormal, SKILL_KIND_LABEL, type RaidSeasonLink } from '../../utils/raidView'
 
 // ─── 首領卡（PLAN-064 E-4）────────────────────────────────────────────────────
 //
 // 面板一律標「推算值」：依陸版資料推算、未經台版實測，戰鬥中才成立的效果列在「未計入」（決策六）。
 // 推算方式不在前台說明（開放問題 ① 選 A）。技能依難度完整存放，與初試不同的加提示（決策四）。
-// 頭像：資料包的機師模板沒有圖檔鍵，先用名字首字佔位（E-4 待查項）。
+// 首領圖用站上既有的官方圖庫，對照表見 utils/raidBossFace.ts；查不到或載入失敗時退回名字首字。
 
 const PARTS: { key: 'torso' | 'leftArm' | 'rightArm' | 'legs'; label: string }[] = [
   { key: 'torso', label: '軀幹' }, { key: 'leftArm', label: '左臂' }, { key: 'rightArm', label: '右臂' }, { key: 'legs', label: '腿部' },
@@ -38,11 +40,22 @@ function Stat({ label, value, sub, ratio }: { label: string; value: string; sub?
   )
 }
 
-export function BossPortrait({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' }) {
-  const dim = size === 'sm' ? 'w-11 h-11 text-lg' : 'w-16 h-16 text-2xl'
+/**
+ * 首領圖。`bust`＝首領卡左側的半身像（寬度由卡頭的格線決定，高度跟著右邊文字走、圖靠下）；`head`＝列表卡的頭部特寫小格。
+ * 旁邊一定有首領名，所以圖不另外給替代文字。
+ */
+export function BossPortrait({ bossId, name, variant = 'bust' }: { bossId?: string; name: string; variant?: 'bust' | 'head' }) {
+  const url = bossFaceUrl(bossId, variant === 'bust' ? 'half' : 'head')
+  const initial = <span className="absolute inset-0 flex items-center justify-center font-bold text-white/70">{name.slice(0, 1)}</span>
+  const [px, box] = variant === 'bust'
+    ? [340, 'min-h-[104px] sm:min-h-[148px] sm:row-span-2 text-4xl'] as const
+    : [90, 'w-11 h-11 rounded-lg border border-accent-red/40 text-lg'] as const
   return (
-    <div className={`${dim} shrink-0 rounded-lg border border-accent-red/30 bg-gradient-to-b from-accent-red/15 to-bg-dark flex items-center justify-center font-bold text-accent-red/80`} aria-hidden>
-      {name.slice(0, 1)}
+    <div className={`${box} relative shrink-0 overflow-hidden bg-gradient-to-b from-[#7f1d1d] to-[#b91c1c]`} aria-hidden>
+      <FallbackImage
+        candidates={url ? [url] : []} fallback={initial}
+        alt="" width={px} height={px} loading="lazy" className="absolute inset-x-0 bottom-0 w-full h-auto"
+      />
     </div>
   )
 }
@@ -64,9 +77,10 @@ export function RaidBossCard({ boss, difficulty, normal, alsoIn }: {
 
   return (
     <div className="rounded-lg border border-border bg-bg-card overflow-hidden">
-      <div className="flex gap-3 p-3">
-        <BossPortrait name={boss.name} />
-        <div className="min-w-0 flex-1">
+      {/* 台詞與「也出現在」在手機排到圖下方整列，不然窄欄換行太多、圖會被撐成長條 */}
+      <div className="grid grid-cols-[104px_minmax(0,1fr)] sm:grid-cols-[148px_minmax(0,1fr)] sm:grid-rows-[auto_1fr]">
+        <BossPortrait bossId={boss.id} name={boss.name} />
+        <div className="px-3 pt-3 pb-2">
           <div className="flex items-center gap-2 flex-wrap">
             <PendingName pending={boss.i18nPending?.includes('name')} className="text-lg font-bold text-text-primary">{boss.name}</PendingName>
             <span className="px-1.5 py-px text-[10.5px] rounded border border-accent-red/40 text-accent-red bg-accent-red/10">首領</span>
@@ -77,25 +91,29 @@ export function RaidBossCard({ boss, difficulty, normal, alsoIn }: {
             {weapon && (<><span className="text-text-dim">武器</span><span>{v.weapons.map((w, i) => <span key={i}>{i > 0 && '、'}<Tx text={w.name} /></span>)}</span></>)}
             {talent && (<><span className="text-text-dim">天賦</span><span><Tx text={talent.name} /></span></>)}
           </div>
-          {boss.quote && (
-            <p className="text-[12px] text-text-dim italic mt-1.5">「<RaidRichText text={boss.quote} refDict={refDict} />」</p>
-          )}
-          {alsoIn && alsoIn.length > 0 && (
-            <div className="text-[11.5px] text-text-dim mt-1.5">
-              也出現在：
-              {alsoIn.map((s, i) => (
-                <span key={s.id}>
-                  {i > 0 && '、'}
-                  <Link to={`/raids/${s.id}`} className="text-accent-cyan hover:underline">第 {s.seq} 期「{s.name}」</Link>
-                </span>
-              ))}
-            </div>
-          )}
         </div>
+        {(boss.quote || !!alsoIn?.length) && (
+          <div className="col-span-2 sm:col-span-1 px-3 pt-2 sm:pt-0 pb-3 space-y-1.5">
+            {boss.quote && (
+              <p className="text-[12px] text-text-dim italic">「<RaidRichText text={boss.quote} refDict={refDict} />」</p>
+            )}
+            {!!alsoIn?.length && (
+              <div className="text-[11.5px] text-text-dim">
+                也出現在：
+                {alsoIn.map((s, i) => (
+                  <span key={s.id}>
+                    {i > 0 && '、'}
+                    <Link to={`/raids/${s.id}`} className="text-accent-cyan hover:underline">第 {s.seq} 期「{s.name}」</Link>
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {v.anomaly && (
-        <div className="mx-3 mb-2 px-2.5 py-1.5 rounded border border-accent-yellow/30 bg-accent-yellow/10 text-[12px] text-accent-yellow">⚠ {v.anomaly}</div>
+        <div className="mx-3 my-2 px-2.5 py-1.5 rounded border border-accent-yellow/30 bg-accent-yellow/10 text-[12px] text-accent-yellow">⚠ {v.anomaly}</div>
       )}
 
       {v.estimated && v.parts && (
