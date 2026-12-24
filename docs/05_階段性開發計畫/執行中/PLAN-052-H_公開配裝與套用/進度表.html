@@ -167,15 +167,15 @@
 
   <div class="summary-row">
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-green)">6</div>
+      <div class="summary-num" style="color:var(--accent-green)">8</div>
       <div class="summary-lbl">已完成</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-cyan)">1</div>
+      <div class="summary-num" style="color:var(--accent-cyan)">2</div>
       <div class="summary-lbl">進行中</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-dim)">22</div>
+      <div class="summary-num" style="color:var(--text-dim)">19</div>
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
@@ -187,10 +187,10 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-pink);">6 / 29</span>
+      <span style="color:var(--accent-pink);">8 / 29</span>
     </div>
     <div class="progress-bar-bg">
-      <div class="progress-bar-fill" style="width: 21%"></div>
+      <div class="progress-bar-fill" style="width: 28%"></div>
     </div>
   </div>
 
@@ -622,43 +622,45 @@
   <div class="task-group">
     <div class="task-group-header">
       <div class="task-group-title">E-1 &nbsp; Worker 支援配裝連結</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc">解開 <code>/simulator?b=</code> 的分享碼，換上機師立繪與配裝摘要。codec 沒有 React 與 Firebase 相依，可以直接搬進 Worker。</div>
-        <div class="task-file">workers/src/socialPreview.ts、workers/wrangler.jsonc</div>
+        <div class="task-desc">解開 <code>/simulator?b=</code> 的分享碼，換上機師立繪與配裝摘要。codec 沒有 React 與 Firebase 相依，可以直接搬進 Worker。<br><b>2026-12-24 程式完成：</b>標題是「機師 × 機甲」，有方案名稱就接在後面；描述先寫模組，再寫武器與背包，不列技能；圖用機師立繪。
+          Worker 直接引用站上同一份 codec，每張卡只讀用到的 5～10 筆資料並快取一天；壞碼或沒帶分享碼的連結維持站名卡。
+          <br>「推不出號碼的模組」靠別名表辨識，新增別名後 Worker 要重新部署，否則卡片會寫「另有 1 件」。</div>
+        <div class="task-file">workers/src/loadoutPreview.ts、workers/src/index.ts、workers/src/firestoreRest.ts、workers/wrangler.jsonc</div>
       </div>
       <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
   </div>
 
   <div class="task-group">
     <div class="task-group-header">
       <div class="task-group-title">E-2 &nbsp; Cloudflare 規則放行爬蟲</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc"><code>/simulator</code> 目前會先被改寫成首頁，Worker 收不到。要把它加進既有規則的爬蟲排除區塊，做法見 <code>CLAUDE.md</code> 第 3 節。改完要補驗機師頁的分享卡沒有壞掉。</div>
+        <div class="task-desc"><code>/simulator</code> 目前會先被改寫成首頁，Worker 收不到。要把它加進既有規則的爬蟲排除區塊，做法見 <code>CLAUDE.md</code> 第 3 節。改完要補驗機師頁的分享卡沒有壞掉。<br><b>順序：先部署 Worker，再改規則</b>；反過來的話，中間那段時間爬蟲抓 <code>/simulator</code> 會拿到 404。<br><b>2026-12-24：</b>Worker 已部署，站長已改規則；既有卡片、主要頁面與 404 都複驗正常。</div>
       </div>
       <div class="task-assignee">站長</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
   </div>
 
   <div class="task-group">
     <div class="task-group-header">
       <div class="task-group-title">E-3 &nbsp; 驗收</div>
-      <span class="status pending">待開始</span>
+      <span class="status doing">進行中</span>
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc">以社群爬蟲的身分抓取連結，並實際貼到 Discord 看一次。</div>
+        <div class="task-desc">以社群爬蟲的身分抓取連結，並實際貼到 Discord 看一次。<br><b>2026-12-24：</b>本機 Worker 已驗過 9 套站長配裝，機師、機甲、武器、故事館的既有卡片與線上完全相同，一般瀏覽器拿到的頁面不變。正式站以 Discord、LINE、Facebook、Twitter、Telegram、Slack 的身分抓取都拿到正確卡片；規則剛存檔的幾分鐘內有 2 次退回站名卡，之後未再出現。只剩實際貼到 Discord 看一次。</div>
       </div>
       <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <span class="status doing">進行中</span>
     </div>
   </div>
 </section>
