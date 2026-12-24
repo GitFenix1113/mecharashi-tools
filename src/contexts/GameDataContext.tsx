@@ -1,11 +1,12 @@
-import { createContext, useContext, useState, useCallback, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useState, useCallback, useEffect, useRef, type ReactNode } from 'react'
 import type { Pilot, Mech, Module, Weapon, Backpack, BackpackSkillDoc, Component, GrayOpsRoster, GameBuff, PilotSkillDoc, GlossaryTerm, NeuralDriveAbility, MechForm, LoreDoc, FactionEmblem, MechLoreDoc, MechMaker, RaidSeason, Stage, Boss } from '../types'
 import {
   getPilots, getMechs, getModules, getWeapons, getBackpacks, getBackpackSkills, getComponents, getBuffs, getPilotSkills, getGlossaryTerms,
   getNeuralDriveAbilities, getForms, getPilotLore, getFactionEmblems, getMechLore, getMechMakers, getRaidSeasons, getStages, getBosses, getGrayOpsRoster, getDataVersions, type DataVersions,
 } from '../lib/firestoreApi'
 // PLAN-029 Phase 2-3：flag 開時，公開資料與版本改走 Cloudflare Worker 代理（可灰度／回退）
-import { WORKER_ENABLED, getWorkerDataVersions, fetchWorkerCollection } from '../lib/api/workerData'
+import { WORKER_ENABLED, getWorkerDataVersions, fetchWorkerCollection, isBackedOffError } from '../lib/api/workerData'
+import { LoadRetryTracker } from '../lib/loadRetry'
 import { ALL_COLLECTION_KEYS, skipsLocalCache, type CollectionKey } from '../lib/collectionKeys'
 
 // PLAN-043 事後補強：清單移至零依賴的 lib/collectionKeys.ts，讓 node --test 讀得到
@@ -98,8 +99,14 @@ export interface GameDataState {
   loadedKeys:     ReadonlySet<CollectionKey>
   errorMap:       Readonly<Partial<Record<CollectionKey, Error>>>
   reloadTick:     number
+  /**
+   * 確保集合已載入；已載入、載入中、正在等重試、或重試次數用完的一律不送請求，重複呼叫無妨。
+   * 失敗後會自動重試幾次，成功時 errorMap 的該筆會清掉（規則見 lib/loadRetry.ts）。
+   */
   ensureLoaded:   (keys: CollectionKey[]) => void
   reload:         () => void
+  /** 換頁時由 GameDataVisitTracker 呼叫：重試次數用完的集合可以再試一輪。頁面元件不必呼叫。 */
+  markPageVisit:  () => void
   /**
    * PLAN-017 Part 1：後台儲存陣列集合單筆後，就地同步編輯者自己的快取（免重讀）。
    * 該集合本 session 已載入 → upsert 進記憶體 + 以新版本號改寫 localStorage；
@@ -147,6 +154,11 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   // 版本：undefined=尚未讀取；DataVersions=已讀（global + 每集合 byKey）
   const versionsRef = useRef<DataVersions | undefined>(undefined)
   const versionsPromiseRef = useRef<Promise<void> | null>(null)
+  // 失敗後的重試：次數與狀態在 retryRef，計時器在 retryTimersRef（每個集合最多一個）
+  const retryRef = useRef(new LoadRetryTracker<CollectionKey>())
+  const retryTimersRef = useRef(new Map<CollectionKey, ReturnType<typeof setTimeout>>())
+  // reload() 每次 +1：reload 之前送出、之後才失敗的請求不能再動新一輪的狀態
+  const generationRef = useRef(0)
 
   // 某集合的有效版本 = byKey[key] ?? global；皆無 → null（該集合退化為直接讀取、不快取）
   const effectiveVersion = useCallback((key: CollectionKey): string | null => {
@@ -208,10 +220,12 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const ensureLoaded = useCallback(async (keys: CollectionKey[]) => {
-    const toFetch = keys.filter(k => !fetchedRef.current.has(k))
+  // 具名函式：重試的計時器要再呼叫自己
+  const ensureLoaded = useCallback(async function load(keys: CollectionKey[]): Promise<void> {
+    const toFetch = keys.filter(k => !fetchedRef.current.has(k) && !retryRef.current.isHeld(k))
     if (toFetch.length === 0) return
     toFetch.forEach(k => fetchedRef.current.add(k))
+    const generation = generationRef.current
 
     // 讀版本一次/ session（1 次讀取；失敗 → 空版本退化）。
     // WORKER_ENABLED 時走 Worker /api/versions（Phase 3 收緊 meta 後仍讀得到）。
@@ -238,15 +252,45 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
           if (version) writeCache(key, version, data)
         }
         setLoadedKeys(prev => new Set([...prev, key]))
+        retryRef.current.succeed(key)
+        // 呼叫端一律先判 error 再判 loading：重試成功後不清掉，畫面會停在錯誤
+        setErrorMap(prev => {
+          if (!(key in prev)) return prev
+          const next = { ...prev }
+          delete next[key]
+          return next
+        })
       } catch (e) {
+        if (generation !== generationRef.current) return
         fetchedRef.current.delete(key)
+        // 先登記再 setErrorMap：重新渲染後 effect 會立刻再呼叫一次，那時必須已經擋下
+        const delay = retryRef.current.fail(key, { backedOff: isBackedOffError(e) })
+        if (delay !== null) {
+          retryTimersRef.current.set(key, setTimeout(() => {
+            retryTimersRef.current.delete(key)
+            retryRef.current.release(key)
+            void load([key])
+          }, delay))
+        }
         const err = e instanceof Error ? e : new Error(String(e))
         setErrorMap(prev => ({ ...prev, [key]: err }))
       }
     }))
   }, [applyData, fetchCollectionData, effectiveVersion])
 
+  // 計時器與次數一起清：只清計時器的話，「等待中」的集合會永遠等不到放行
+  const resetRetries = useCallback(() => {
+    retryTimersRef.current.forEach(t => clearTimeout(t))
+    retryTimersRef.current.clear()
+    retryRef.current.reset()
+  }, [])
+  useEffect(() => resetRetries, [resetRetries])
+
+  const markPageVisit = useCallback(() => { retryRef.current.newVisit() }, [])
+
   const reload = useCallback(() => {
+    generationRef.current++
+    resetRetries()
     fetchedRef.current.clear()
     versionsRef.current = undefined
     versionsPromiseRef.current = null
@@ -254,7 +298,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     setLoadedKeys(new Set())
     setErrorMap({})
     setReloadTick(t => t + 1)
-  }, [])
+  }, [resetRetries])
 
   // ── PLAN-017 Part 1：儲存後就地同步編輯者自己的快取 ──────────────────────────
   // 只在「版本已讀且該集合本 session 已載入」時就地 patch；否則僅清掉該集合
@@ -351,7 +395,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
       raidSeasons, stages, bosses,
       grayOpsRoster,
       loadedKeys, errorMap, reloadTick,
-      ensureLoaded, reload, patchCollectionItem, removeCollectionItem, patchSingleton,
+      ensureLoaded, reload, markPageVisit, patchCollectionItem, removeCollectionItem, patchSingleton,
     }}>
       {children}
     </GameDataContext.Provider>

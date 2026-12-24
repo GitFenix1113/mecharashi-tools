@@ -59,7 +59,8 @@ export default function AdminLorePage() {
 
   // ⚠ 必須解構出 ensureLoaded 當依賴。寫成 [gd] 的話：Provider 的 value 是每次 render
   //   新建的物件字面量（未 memo），而抓取失敗的 catch 會 setErrorMap → re-render →
-  //   新的 gd → effect 再跑 → 再抓，形成無限重抓迴圈（畫面只是轉圈，看不出來）。
+  //   新的 gd → effect 再跑。這曾經是無限重抓迴圈；2026-12-24 起 Provider 端有間隔與次數上限
+  //   （lib/loadRetry.ts），不再會狂打，但沒必要讓 effect 空跑。
   const { ensureLoaded } = gd
   useEffect(() => { void ensureLoaded(['pilotLore', 'pilots']) }, [ensureLoaded])
 

@@ -237,7 +237,8 @@ export function useFormsByPilot(pilotId: string | undefined): HookResult<MechFor
 // ── 機師故事館（PLAN-042-A）───────────────────────────────────────────────────
 //
 // ⚠ 呼叫端契約：ensureLoaded 的 catch 只寫 errorMap、不把 key 加進 loadedKeys，
-//   抓取失敗時 loading 永遠是 true —— **所有呼叫端一律先判 error 再判 loading**。
+//   抓取失敗時 loading 一直是 true —— **所有呼叫端一律先判 error 再判 loading**。
+//   Provider 會自動重試幾次（lib/loadRetry.ts），成功後 error 清掉、loading 轉 false。
 // ⚠ pilotLore 在 NO_LOCAL_CACHE_KEYS 內，每個新 session 會重打一次
 //   /api/data/pilotLore，這是刻意的，不要自建快取。
 

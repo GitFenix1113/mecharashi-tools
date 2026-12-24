@@ -6,6 +6,7 @@ import { ReferenceProvider } from './contexts/ReferenceContext'
 import { PageTitleProvider } from './contexts/PageTitleContext'
 import Layout from './components/layout/Layout'
 import { ScrollManager } from './components/layout/ScrollManager'
+import { GameDataVisitTracker } from './components/layout/GameDataVisitTracker'
 import AdminRoute from './components/auth/AdminRoute'
 import HomePage from './pages/home/HomePage'
 import PilotsPage from './pages/pilots/PilotsPage'
@@ -67,6 +68,8 @@ function App() {
       <BrowserRouter basename={import.meta.env.BASE_URL}>
         {/* 換頁捲動：進新頁回到頂端、上一頁回到原位（元件式路由用不了 <ScrollRestoration>，見元件檔頭） */}
         <ScrollManager />
+        {/* 換頁後，先前重試次數用完的遊戲資料可以再試一輪 */}
+        <GameDataVisitTracker />
         <ReferenceProvider>
         {/* 分頁標題（PLAN-061）：依路由給預設頁名，詳情頁再以 usePageTitle 換成實體名稱 */}
         <PageTitleProvider>

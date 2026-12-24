@@ -138,10 +138,24 @@ export async function fetchWithRetry(url: string, deps: RetryDeps = {}, init?: R
   }
 }
 
+/** Worker 回了非 2xx。帶著狀態碼，上層才分得出「這裡已經退避重試過」的失敗（isBackedOffError）。 */
+export class WorkerHttpError extends Error {
+  readonly status: number
+  constructor(path: string, status: number) {
+    super(`Worker ${path} 失敗 ${status}`)
+    this.name = 'WorkerHttpError'
+    this.status = status
+  }
+}
+
+/** 這個錯誤是否已經在 fetchWithRetry 退避重試過（一次失敗＝多個請求，上層要少試幾次）。 */
+export const isBackedOffError = (e: unknown): boolean =>
+  e instanceof WorkerHttpError && RETRYABLE_STATUS.has(e.status)
+
 // 刻意只送簡單請求（不帶自訂 header）→ 保證是 CORS「simple request」、免 preflight。
 async function fetchJson<T>(path: string): Promise<T> {
   const res = await fetchWithRetry(workerUrl(path))
-  if (!res.ok) throw new Error(`Worker ${path} 失敗 ${res.status}`)
+  if (!res.ok) throw new WorkerHttpError(path, res.status)
   return res.json() as Promise<T>
 }
 

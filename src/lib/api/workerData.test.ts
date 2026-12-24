@@ -10,6 +10,8 @@ import {
   fetchWithRetry,
   retryAfterMs,
   getWorkerDataVersions,
+  isBackedOffError,
+  WorkerHttpError,
   RETRY_DELAYS_MS,
   MAX_RETRY_AFTER_MS,
 } from './workerData.ts'
@@ -152,6 +154,12 @@ test('getter 錯誤訊息照舊：Worker <path> 失敗 <status>', async () => {
     await assert.rejects(getWorkerDataVersions(), { message: 'Worker /api/versions 失敗 500' })
     assert.equal(f.calls(), 1)
   })
+})
+
+test('isBackedOffError：只有這裡重試過的狀態碼才算，斷線與 500 不算', () => {
+  for (const status of [429, 502, 503, 504]) assert.equal(isBackedOffError(new WorkerHttpError('/api/x', status)), true)
+  for (const status of [500, 404, 403]) assert.equal(isBackedOffError(new WorkerHttpError('/api/x', status)), false)
+  assert.equal(isBackedOffError(new TypeError('Failed to fetch')), false)
 })
 
 test('getter 遇 429 會重試（Retry-After: 0，只等不到 1 秒的抖動）', async () => {
