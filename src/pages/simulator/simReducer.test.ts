@@ -5,9 +5,9 @@
 // 這裡就要真的看到肩部武器被移除、而且 toast 講得出被移除了什麼。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Backpack, Component, LoadoutDraft, Mech, MechForm, Module, NeuralDrive, Pilot, PilotSkillDoc, Weapon } from '../../types/index.ts'
-import { INITIAL_SIM_STATE, isEmptyDraft, reconcile, simReduce, type SimState } from './simReducer.ts'
-import { buildWorld, buildContext, loadoutBudget } from '../../utils/loadoutRules.ts'
+import type { Backpack, Component, ExSkill, LoadoutDraft, Mech, MechForm, Module, NeuralDrive, Pilot, PilotSkillDoc, Weapon } from '../../types/index.ts'
+import { INITIAL_SIM_STATE, isEmptyDraft, reconcile, simReduce, type LoadoutAction, type SimState } from './simReducer.ts'
+import { buildWorld, buildContext, loadoutBudget, type LoadoutWorld } from '../../utils/loadoutRules.ts'
 import { equipSetKeys } from '../../utils/forms.ts'
 import { ArmorType, BackpackType, MechLicense, MechRestriction, WeaponEquipSlot, WeaponType, MechPartPosition, ModuleSlot, PartInterface } from '../../types/enums.ts'
 
@@ -1483,9 +1483,58 @@ test('⚠ 技能庫尚未載入時 reconcile 一個都不准動（本 Phase 最�
   )
 })
 
-test('⚠ 技能：「改」技能（mod）不受候選池檢查 —— 它不在 pilot.skills 裡', () => {
-  // 站上今天沒有這份資料、也沒有 UI，但分享碼**只進不出**：別的 client 寫進去的值
-  // 必須原樣留著。拿候選池去驗它一定驗不過 ⇒ 每跑一次 reconcile 就清掉一次。
+// ─── 第 4 格 EX 技能（PLAN-066）─────────────────────────────────────────────
+
+const 不限EX = { id: 'ex_1', gameId: 1, name: '不限·改', classes: ['突擊手', '守護者'] } as unknown as ExSkill
+const 守護EX = { id: 'ex_2', gameId: 2, name: '守護·改', classes: ['守護者'] } as unknown as ExSkill
+const 突擊機師 = { ...技能機師, id: 'pilot_ex_a', class: '突擊手' } as Pilot
+const 守護機師 = { ...技能機師, id: 'pilot_ex_b', class: '守護者' } as Pilot
+const EX世界 = (over: { pilotSkills?: boolean } = {}): LoadoutWorld => ({
+  ...(over.pilotSkills === false ? WORLD_NO_SKILLS : WORLD),
+  pilots: new Map([突擊機師, 守護機師].map((p) => [p.id, p])),
+  exSkills: new Map([不限EX, 守護EX].map((s) => [s.id, s])),
+})
+const EX跑 = (world: LoadoutWorld, ...actions: LoadoutAction[]) =>
+  actions.reduce((s, a) => simReduce(s, a, world), INITIAL_SIM_STATE)
+
+test('EX 技能：選、換、卸下；卸光之後整個 skills 欄位消失', () => {
+  const w = EX世界()
+  const on = EX跑(w, { type: 'selectPilot', pilotId: 守護機師.id }, { type: 'setExSkill', skillId: 不限EX.id })
+  assert.deepEqual(on.draft.skills, { carried: [], mod: 不限EX.id })
+  const swap = simReduce(on, { type: 'setExSkill', skillId: 守護EX.id }, w)
+  assert.equal(swap.draft.skills?.mod, 守護EX.id)
+  assert.equal('skills' in simReduce(swap, { type: 'setExSkill', skillId: null }, w).draft, false)
+})
+
+test('EX 技能：與前三格互不影響', () => {
+  const w = EX世界()
+  const s = EX跑(w,
+    { type: 'selectPilot', pilotId: 守護機師.id },
+    { type: 'equipSkill', index: 0, skillId: 技能甲.id },
+    { type: 'setExSkill', skillId: 守護EX.id },
+    { type: 'equipSkill', index: 1, skillId: 技能乙.id },
+    { type: 'unequipSkill', skillId: 技能甲.id },
+  )
+  assert.deepEqual(s.draft.skills, { carried: [技能乙.id], mod: 守護EX.id })
+  assert.deepEqual(simReduce(s, { type: 'setExSkill', skillId: null }, w).draft.skills, { carried: [技能乙.id] })
+})
+
+test('EX 技能：別的職業才能帶的選不上，換機師時也會拿掉；共用的留著', () => {
+  const w = EX世界()
+  const wrong = EX跑(w, { type: 'selectPilot', pilotId: 突擊機師.id }, { type: 'setExSkill', skillId: 守護EX.id })
+  assert.equal(wrong.draft.skills?.mod, undefined)
+  const a = EX跑(w, { type: 'selectPilot', pilotId: 守護機師.id }, { type: 'setExSkill', skillId: 守護EX.id }, { type: 'selectPilot', pilotId: 突擊機師.id })
+  assert.equal('skills' in a.draft, false)
+  const b = EX跑(w, { type: 'selectPilot', pilotId: 守護機師.id }, { type: 'setExSkill', skillId: 不限EX.id }, { type: 'selectPilot', pilotId: 突擊機師.id })
+  assert.equal(b.draft.skills?.mod, 不限EX.id)
+})
+
+test('EX 技能：技能庫還沒載入也選得動（它是靜態檔，不等 pilotSkills）', () => {
+  const s = EX跑(EX世界({ pilotSkills: false }), { type: 'selectPilot', pilotId: 守護機師.id }, { type: 'setExSkill', skillId: 守護EX.id })
+  assert.equal(s.draft.skills?.mod, 守護EX.id)
+})
+
+test('⚠ 技能：不認得的「改」技能 id 原樣留著（分享碼可能來自比較新的版本）', () => {
   const draft = 技能草稿([技能甲.id], { skills: { carried: [技能甲.id], mod: 'skill_科研改' } })
   const st = simReduce({ ...INITIAL_SIM_STATE, draft }, { type: 'loadDraft', draft }, WORLD)
   assert.equal(st.draft.skills?.mod, 'skill_科研改')

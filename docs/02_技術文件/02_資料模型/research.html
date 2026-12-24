@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>research（靜態檔）— 科研與 EX 技能 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../_shared/style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../01_規劃書/米赫瑪超吉情豹站_規劃書.html">📋 規劃書</a>
+    <span>›</span>
+    <a href="../index.html">技術文件</a>
+    <span>›</span>
+    <span>資料模型</span>
+    <span>›</span>
+    <span class="current">research（靜態檔）</span>
+  </div>
+</nav>
+
+<header class="hero orange">
+  <div class="hero-badge">◆ Data Model</div>
+  <h1>research<span>科研與 EX 技能 · 靜態檔</span></h1>
+  <p class="hero-sub">src/data/research/*.json — 由匯入腳本產生，不進 Firestore，不要手改</p>
+  <div class="version-badge">PLAN-066</div>
+</header>
+
+<main class="container">
+
+<section class="section">
+  <div class="section-label">總覽</div>
+  <div class="section-title">六份檔案</div>
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <tr><th>檔案</th><th>型別</th><th>說明</th></tr>
+      <tr><td>exSkills.json</td><td>ExSkill[]</td><td>技能列第 4 格的「·改」技能</td></tr>
+      <tr><td>trainings.json</td><td>{ trainings, ports }</td><td>特訓與它們的埠</td></tr>
+      <tr><td>nodes.json</td><td>ResearchNode[]</td><td>科研節點：加成、花費、解鎖內容</td></tr>
+      <tr><td>trees.json</td><td>{ trees, matrices }</td><td>16 棵樹（機師 7、機甲 3、武器 6）與矩陣</td></tr>
+      <tr><td>materials.json</td><td>ResearchMaterial[]</td><td>科研材料</td></tr>
+      <tr><td>bonuses.json</td><td>ResearchBonuses</td><td>全部點滿的加成，由節點加總，不手動維護</td></tr>
+      <tr><td>meta.json</td><td>ResearchMeta</td><td>資料版本：台版 build 與陸版先行內容的日期</td></tr>
+    </table>
+  </div>
+  <div class="info-block">
+    <strong>更新方式</strong>
+    <code>node scripts/import-research.mjs</code> 預覽 → <code>--write</code> 寫入 → 照報告的 ✅／⬜ 清單做。型別在 <code>src/types/researchData.ts</code>，讀取走 <code>src/lib/</code>（EX 技能是 <code>exSkills.ts</code>）。<br>
+    轉換後的錯字、官方筆誤寫在 <code>scripts/lib/researchOverrides.json</code>，重跑不會洗掉。
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label">ExSkill</div>
+  <div class="section-title">EX 技能</div>
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <tr><th>欄位</th><th>型別</th><th>說明</th></tr>
+      <tr><td>id</td><td>string</td><td><code>ex_</code>＋官方編號。<strong>已進分享碼，發出去就不能改</strong></td></tr>
+      <tr><td>gameId</td><td>number</td><td>官方編號</td></tr>
+      <tr><td>type／ap／cd</td><td></td><td>技能類型、AP、冷卻回合（0＝沒有）</td></tr>
+      <tr><td>weaponKinds?</td><td>WeaponKind[]</td><td>要帶哪幾種武器才用得出來，其中一種即可；不填＝不看武器</td></tr>
+      <tr><td>requires?</td><td>string</td><td>官方寫的裝備條件原文</td></tr>
+      <tr><td>classes</td><td>PilotClass[]</td><td>哪些職業能帶</td></tr>
+      <tr><td>nodes</td><td>number[]</td><td>解鎖它的科研節點</td></tr>
+      <tr><td>baseGameId?</td><td>number</td><td>原版技能；沒有通用原版的不填</td></tr>
+      <tr><td>cn?</td><td>true</td><td>陸版先行內容，台版更新後重跑會消失</td></tr>
+    </table>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label">Training</div>
+  <div class="section-title">特訓</div>
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <tr><th>欄位</th><th>型別</th><th>說明</th></tr>
+      <tr><td>kind</td><td>pilot／mech／weapon</td><td>機師、機甲、武器</td></tr>
+      <tr><td>scope</td><td>string</td><td>職業、裝甲類型或武器大類</td></tr>
+      <tr><td>ports</td><td>number[]</td><td>裝得進哪幾號埠（1–3）</td></tr>
+      <tr><td>group</td><td>number</td><td>互斥組：同組不能同時裝，Ⅰ／Ⅱ 階也算同組</td></tr>
+      <tr><td>tier／requires?</td><td>number</td><td>階級與前置特訓</td></tr>
+      <tr><td>anyScope?</td><td>true</td><td>機甲特訓不限尺寸</td></tr>
+    </table>
+  </div>
+  <div class="info-block">
+    <strong>裝配規則</strong>
+    互斥、埠位、職業、裝甲四條都在 <code>src/utils/trainingRules.ts</code>，不要在畫面上另寫一份。
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label">ResearchNode</div>
+  <div class="section-title">科研節點</div>
+  <div class="data-table-wrap">
+    <table class="data-table">
+      <tr><th>欄位</th><th>型別</th><th>說明</th></tr>
+      <tr><td>type</td><td>string</td><td>stat 加成｜port 開埠｜training 解鎖特訓｜exSkill 解鎖 EX 技能｜upgradePlan／advancePlan 改進與進階方案</td></tr>
+      <tr><td>tree／matrix?／layer／deg</td><td>number</td><td>位置；調構師的樹沒有矩陣</td></tr>
+      <tr><td>requires?</td><td>number[]</td><td>前置節點</td></tr>
+      <tr><td>cost?／credits?</td><td></td><td>材料編號 → 數量、資金</td></tr>
+      <tr><td>stats?／weaponStats?</td><td></td><td>加成；<code>xxxPct</code> 是百分比，0.2＝20%</td></tr>
+      <tr><td>ssOnly?</td><td>true</td><td>只對 SS 機甲生效</td></tr>
+      <tr><td>unlocks?</td><td>number[]</td><td>解鎖的埠、特訓或 EX 技能</td></tr>
+      <tr><td>progress?</td><td>number</td><td>調構師：整體進度到幾 % 自動點亮，不花材料</td></tr>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 資料模型 · globalResearch — <a href="../index.html" style="color:var(--accent-cyan);text-decoration:none;">← 技術文件總覽</a>
+</footer>
+
+<!--LAST-UPDATED-->
+<div class="doc-updated">最後更新：2026-08-23 · 依 git 紀錄自動產生</div>
+<!--/LAST-UPDATED-->
+</body>
+</html>

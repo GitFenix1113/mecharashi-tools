@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import type { Backpack, Mech, Pilot, PilotSkillDoc, Weapon } from '../../types'
 import type { LoadoutDraft } from '../../types/loadout'
+import { CARRIED_SKILL_SLOTS } from '../../types/loadout'
 import type { ModuleSlotRef, SlotKey, WeaponSlotRef } from '../../types/slots'
 import { slotKey } from '../../types/slots'
 import { WeaponEquipSlot, WeaponKind, WeaponType } from '../../types/enums'
@@ -30,6 +31,7 @@ import { weaponRows } from '../../utils/loadoutRows'
 import { ComponentPanel } from '../../components/loadout/ComponentPanel'
 import { ModulePanel } from '../../components/loadout/ModulePanel'
 import { SkillPanel } from '../../components/loadout/SkillPanel'
+import { ExSkillPanel } from '../../components/loadout/ExSkillPanel'
 import { CarriedSkillRow } from '../../components/loadout/CarriedSkillRow'
 import { EquippedEffects, ModuleThumbStrip } from '../../components/loadout/EquippedEffects'
 import { LoadoutExportRunner } from '../../components/loadout/LoadoutExportCard'
@@ -63,6 +65,8 @@ import { encodeLoadout, decodeLoadout, type ShareIndexes } from '../../utils/loa
 import { readShareCode, buildShareUrl, staleCacheKeys, SHARE_PARAM } from '../../utils/loadoutCode/shareLink'
 import { useGameData } from '../../contexts/GameDataContext'
 import { buildSkillMap } from '../../utils/pilotSkills'
+import { EX_SKILLS } from '../../lib/exSkills'
+import { exSkillToDoc } from '../../utils/exSkillRules'
 import { PilotTalentStrip } from '../../components/loadout/PilotTalentStrip'
 import { WeaponSkillPanel, WeaponSkillStrip } from '../../components/loadout/WeaponSkillPanel'
 import { usePatchVersions } from '../../hooks/usePatchVersions'
@@ -240,7 +244,7 @@ export default function LoadoutPage() {
   // ⚠ `world` 要**連技能庫一起帶**（PLAN-052-L D-3）：`reconcile()` 的候選池檢查靠它，
   //   而它刻意不在 `LOADOUT_STAGE_KEYS` 裡（見下方技能庫那一段）。空 Map 時 reconcile
   //   會跳過驗證而不是清空 —— 那條 gate 寫在 `reconcileSkills()` 裡。
-  const world = useMemo(() => buildWorld({ ...data, pilotSkills: gdSkills }), [data, gdSkills])
+  const world = useMemo(() => buildWorld({ ...data, pilotSkills: gdSkills, exSkills: EX_SKILLS }), [data, gdSkills])
 
   // ── 技能庫（PLAN-032 的 `pilotSkills`）──────────────────────────────────────
   //
@@ -363,6 +367,12 @@ export default function LoadoutPage() {
   )
   const activeKey = setKeys.includes(state.draft.activeSetKey) ? state.draft.activeSetKey : setKeys[0]
   const ctx = useMemo(() => buildContext(state.draft, activeKey, world), [state.draft, activeKey, world])
+
+  // ── 第 4 技能格：EX 技能（PLAN-066）──
+  const exSkillId = state.draft.skills?.mod ?? null
+  const exSkill = exSkillId ? world.exSkills.get(exSkillId) ?? null : null
+  /** 這一套裝著的武器種類（含固定武裝）：EX 技能面板用它提醒「沒帶對應武器」 */
+  const equippedKinds = useMemo(() => new Set(weaponRows(ctx).flatMap((r) => r.weapon?.kind ?? [])), [ctx])
   const budget = useMemo(() => loadoutBudget(ctx), [ctx])
 
   /** 「全部清空」要不要 disable。與 reducer 共用同一支判斷，不各判各的 */
@@ -736,11 +746,13 @@ export default function LoadoutPage() {
    *   的 chip 讀者無從查證。真的斷鏈時圖上少一個，畫面上的三格則會顯示 doc id
    *   （`CarriedSkillRow` 那一段）—— 兩邊的角色不同：畫面要能除錯，圖只要誠實。
    */
+  // 第 4 格 EX 技能排在最後，與遊戲的技能列同順序（PLAN-066）
   const carriedSkillDocs = useMemo(
-    () => (state.draft.skills?.carried ?? [])
-      .map((id) => skillMap.get(id))
-      .filter((d): d is PilotSkillDoc => !!d),
-    [state.draft.skills?.carried, skillMap],
+    () => [
+      ...(state.draft.skills?.carried ?? []).map((id) => skillMap.get(id)).filter((d): d is PilotSkillDoc => !!d),
+      ...(exSkill ? [exSkillToDoc(exSkill)] : []),
+    ],
+    [state.draft.skills?.carried, skillMap, exSkill],
   )
 
   /**
@@ -1286,6 +1298,8 @@ export default function LoadoutPage() {
                 skillMap={skillMap}
                 loading={skillsLoading}
                 carried={state.draft.skills?.carried ?? []}
+                exId={exSkillId}
+                exSkill={exSkill}
                 activeIndex={openSkillIndex}
                 onOpenSlot={openSkillSlot}
               />
@@ -1452,8 +1466,19 @@ export default function LoadoutPage() {
             />
           )}
 
-          {/* 技能面板 —— 切換鏈的第五種內容（PLAN-052-L D-4）。入口是中欄的三格 */}
-          {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex !== null && (
+          {/* 技能面板 —— 切換鏈的第五種內容（PLAN-052-L D-4）。入口是中欄的四格，第 4 格是 EX 技能（PLAN-066） */}
+          {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex === CARRIED_SKILL_SLOTS && (
+            <ExSkillPanel
+              pilot={ctx.pilot}
+              all={EX_SKILLS}
+              currentId={exSkillId}
+              weaponKinds={equippedKinds}
+              onBack={() => setOpenSkillIndex(null)}
+              onPick={(skillId) => send({ type: 'setExSkill', skillId })}
+              onClear={() => send({ type: 'setExSkill', skillId: null })}
+            />
+          )}
+          {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex !== null && openSkillIndex < CARRIED_SKILL_SLOTS && (
             <SkillPanel
               pilot={ctx.pilot}
               skillMap={skillMap}

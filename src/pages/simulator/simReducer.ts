@@ -32,6 +32,7 @@ import {
 import { ND_RULES, isGammaZone, zonePower } from '../../utils/ndOverrides.ts'
 import { sanitizeLoadoutName, sanitizeLoadoutNote } from '../../utils/loadoutName.ts'
 import { keepCarriableSkills } from '../../utils/carriedSkills.ts'
+import { keepsExSkill } from '../../utils/exSkillRules.ts'
 import { MAX_POTENTIAL } from '../../utils/talentLoadoutMods.ts'
 import { CARRIED_SKILL_SLOTS } from '../../types/loadout.ts'
 
@@ -86,6 +87,8 @@ export type LoadoutAction =
   | { type: 'equipSkill'; index: number; skillId: string }
   /** 拿掉一個攜帶技能（PLAN-052-L D-4）。**用 id 不用 index**：拿掉之後陣列會往前收， */
   | { type: 'unequipSkill'; skillId: string }
+  /** 第 4 格 EX 技能（PLAN-066）；null ＝ 卸下 */
+  | { type: 'setExSkill'; skillId: string | null }
   | { type: 'undo' }
   | { type: 'dismissNotice' }
   /**
@@ -778,21 +781,24 @@ function sameNdLevels(a: Record<string, number> | undefined, b: Record<string, n
  *   ⚠ 這一份比元件／模組更容易踩到：`pilotSkills` **不在** `LOADOUT_STAGE_KEYS` 裡
  *     （見 `useFirestore.ts`），所以「還沒載入」是常態而不是開頁的一瞬間。
  *
- * ⚠ **`mod`（科研「改」技能）一律不動。** 它不在 `pilot.skills` 裡（那是另一條科研線
- *   給的），拿候選池去驗它一定驗不過 ⇒ 每跑一次 reconcile 就清掉一次。
- *   站上今天沒有這份資料、也沒有 UI，但分享碼**只進不出**：別的 client（或未來的我們）
- *   寫進去的值必須原樣留著。
+ * ⚠ **`mod`（第 4 格 EX 技能）走自己的規則，不進候選池檢查**（PLAN-066）：它不在 `pilot.skills`
+ *   裡，拿候選池去驗一定驗不過。只有「確定是別的職業才能帶」時才拿掉，不認得的 id 原樣留著
+ *   （分享碼可能來自比較新的版本）。它也不等 `pilotSkills`：EX 技能庫是靜態檔，一直都在。
  *
  * ⚠ **不進 `removed`、不跳 toast**（與算力同一條、與元件相反）：技能面板就在中欄、
  *   換機師時整片會就地換掉，玩家看得到。元件之所以要 toast，是因為它藏在
  *   「點開武器列再鑽進面板」兩層之後。
  */
 function reconcileSkills(draft: LoadoutDraft, world: LoadoutWorld): LoadoutDraft {
+  if (!draft.skills) return draft
+  const pilot = draft.pilotId ? world.pilots.get(draft.pilotId) ?? null : null
+
+  if (draft.skills.mod && pilot && !keepsExSkill(draft.skills.mod, pilot, world.exSkills)) {
+    draft = withExSkill(draft, null)
+  }
   const cur = draft.skills
   if (!cur) return draft
   if (world.pilotSkills.size === 0) return draft        // ← 載入 gate，見上方 ⚠
-
-  const pilot = draft.pilotId ? world.pilots.get(draft.pilotId) ?? null : null
   const carried = keepCarriableSkills(cur.carried ?? [], pilot, world.pilotSkills)
     .slice(0, CARRIED_SKILL_SLOTS)
 
@@ -809,6 +815,13 @@ function withoutSkills(draft: LoadoutDraft): LoadoutDraft {
   const rest = { ...draft }
   delete rest.skills
   return rest
+}
+
+/** 設定第 4 格（EX 技能）；null ＝ 清空。兩邊都沒有技能時整個欄位拿掉 */
+function withExSkill(draft: LoadoutDraft, id: string | null): LoadoutDraft {
+  const carried = draft.skills?.carried ?? []
+  if (id) return { ...draft, skills: { carried, mod: id } }
+  return carried.length ? { ...draft, skills: { carried } } : withoutSkills(draft)
 }
 
 /**
@@ -1286,6 +1299,12 @@ export function simReduce(state: SimState, action: LoadoutAction, world: Loadout
       const carried = cur.filter((id) => id !== action.skillId)
       const base: LoadoutDraft = { ...state.draft, skills: { ...state.draft.skills, carried } }
       const { draft } = reconcile(base, world)
+      return { ...state, draft, notice: null }
+    }
+
+    case 'setExSkill': {
+      const { draft } = reconcile(withExSkill(state.draft, action.skillId), world)
+      if (draft.skills?.mod === state.draft.skills?.mod) return state
       return { ...state, draft, notice: null }
     }
 

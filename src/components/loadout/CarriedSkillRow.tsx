@@ -1,18 +1,17 @@
-import type { Pilot, PilotSkillDoc } from '../../types'
+import type { ExSkill, Pilot, PilotSkillDoc } from '../../types'
 import { CARRIED_SKILL_SLOTS } from '../../types/loadout'
 import { carriableSkills } from '../../utils/carriedSkills'
 import { SkillIcon } from '../icons/SkillIcon'
 import { HUD, HUD_ACTIONABLE } from './loadoutTheme'
 import { ActionChevron } from './ActionChevron'
 
-// ─── 攜帶技能的三格（PLAN-052-L D-4，團隊回饋 3）─────────────────────────────
+// ─── 攜帶技能的四格（PLAN-052-L D-4；第 4 格 PLAN-066）────────────────────────
 //
-// 中欄的入口：三個格子。點任一格會在右欄開 `SkillPanel`（切換鏈的第五種內容），
+// 中欄的入口：與遊戲的技能列相同，三格自由替換 ＋ 一格 EX 技能（科研的「·改」技能）。
+// 點前三格開 `SkillPanel`、點第 4 格開 `ExSkillPanel`，都在右欄的切換鏈裡，
 // 不疊第二層彈窗 —— 手機版右欄是 BottomSheet。
 //
-// ⚠ **只畫三格，不畫第四格**。遊戲的技能列是「三格自由替換 ＋ 一格『改』技能」，
-//   而站上沒有「改」技能的資料（見 `LoadoutSkills.mod`）。畫一個永遠點不動的第四格
-//   等於在畫面上留一個我們答不出來的問題；欄位先開、格子隱藏是使用者的裁決。
+// 第 4 格的資料是靜態檔，不必等技能庫載入；這裡仍跟前三格一起出現，免得先跳出一格再補三格。
 //
 // ⚠ **職業單元不畫**（使用者裁決 2026-08-30 逐字：「這個不用顯示，這遊戲但凡有點腦子的、
 //   真的有玩的玩家不會不知道」）。曾經在三格下方列一行「職業單元 ／ 天生自帶，不佔上面
@@ -30,12 +29,15 @@ interface Props {
   loading?: boolean
   /** 目前帶著的技能 doc id，緊湊、長度 ≤ 3 */
   carried: readonly string[]
-  /** 目前正在挑第幾格（右欄開著 `SkillPanel` 時）。`null` ＝ 沒開 */
+  /** 第 4 格的 id，與查到的 EX 技能（id 有、技能沒有 ＝ 這個版本不認得） */
+  exId: string | null
+  exSkill: ExSkill | null
+  /** 目前正在挑第幾格（0–2 ＝ 前三格、3 ＝ EX 技能）。`null` ＝ 沒開 */
   activeIndex: number | null
   onOpenSlot: (index: number) => void
 }
 
-export function CarriedSkillRow({ pilot, skillMap, loading, carried, activeIndex, onOpenSlot }: Props) {
+export function CarriedSkillRow({ pilot, skillMap, loading, carried, exId, exSkill, activeIndex, onOpenSlot }: Props) {
   if (!pilot) return null
   // ⚠ **空 Map 也算載入中**，不只看 `loading` 這個 prop（D-4 瀏覽器實測抓到）：
   //   呼叫端的 `skillsLoading` 有可能因為「還沒開始載」而是 false，而那時 map 同樣是空的。
@@ -55,21 +57,24 @@ export function CarriedSkillRow({ pilot, skillMap, loading, carried, activeIndex
     )
   }
 
-  const slots = Array.from({ length: CARRIED_SKILL_SLOTS }, (_, i) => ({
-    i,
-    doc: carried[i] ? skillMap.get(carried[i]) ?? null : null,
-    /** 有 id 卻查不到 ＝ 資料斷鏈，要看得見而不是靜默留白 */
-    brokenId: carried[i] && !skillMap.get(carried[i]) ? carried[i] : null,
-  }))
+  const slots: { i: number; doc: Pick<PilotSkillDoc, 'name' | 'type' | 'icon'> | null; brokenId: string | null; hint: string }[] =
+    Array.from({ length: CARRIED_SKILL_SLOTS }, (_, i) => ({
+      i,
+      doc: carried[i] ? skillMap.get(carried[i]) ?? null : null,
+      /** 有 id 卻查不到 ＝ 資料斷鏈，要看得見而不是靜默留白 */
+      brokenId: carried[i] && !skillMap.get(carried[i]) ? carried[i] : null,
+      hint: `第 ${i + 1} 格`,
+    }))
+  slots.push({ i: CARRIED_SKILL_SLOTS, doc: exSkill, brokenId: exId && !exSkill ? exId : null, hint: 'EX 技能' })
 
   return (
-    <div className="grid grid-cols-3" style={{ gap: 8 }}>
-      {slots.map(({ i, doc, brokenId }) => (
+    <div className="grid grid-cols-2 sm:grid-cols-4" style={{ gap: 8 }}>
+      {slots.map(({ i, doc, brokenId, hint }) => (
         <button
           key={i}
           type="button"
           onClick={() => onOpenSlot(i)}
-          aria-label={doc ? `第 ${i + 1} 格：${doc.name}，點擊更換` : `第 ${i + 1} 格：空的，點擊選擇技能`}
+          aria-label={doc ? `${hint}：${doc.name}，點擊更換` : `${hint}：空的，點擊選擇技能`}
           // ⚠ 選中態用**底色**而不是覆寫 `border-accent-orange`：後者與 `HUD_ACTIONABLE`
           //   裡的 `border-border` 特異性相同，勝負取決於產生出來的 CSS 順序 ——
           //   那是一個會隨著別處新增類名而改變結果的賭注（loadoutTheme 的
@@ -97,7 +102,7 @@ export function CarriedSkillRow({ pilot, skillMap, loading, carried, activeIndex
               {doc?.name ?? brokenId ?? '未選擇'}
             </span>
             <span className="block text-[11px] text-text-dim truncate">
-              {doc ? doc.type : `第 ${i + 1} 格`}
+              {doc && i < CARRIED_SKILL_SLOTS ? doc.type : hint}
             </span>
           </span>
         </button>

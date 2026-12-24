@@ -1,7 +1,7 @@
 {
   "fmt": 1,
   "note": "線上號碼的已核可快照，供 scripts/check-share-ids.mjs 對帳。前端不 import 這個檔；人工指派的別名在 src/utils/loadoutCode/shareIdRegistry.json。",
-  "updatedAt": "2026-11-20",
+  "updatedAt": "2026-12-24",
   "kinds": {
     "pilot": {
       "collection": "pilots",

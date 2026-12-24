@@ -68,6 +68,15 @@ export const KIND_COLLECTIONS = Object.freeze({
 })
 
 /**
+ * 不住在 Firestore 的分享碼成員（PLAN-066）：EX 技能是靜態檔，但佔用 `pilotSkill` 的號碼
+ * （分享碼的「改」技能欄位走同一份索引）。少了這一段，它們的別名會被判成「指向不存在的文件」而擋下。
+ */
+const EX_SKILLS_PATH = path.resolve(__dirname, '../src/data/research/exSkills.json')
+export const staticDocIds = () => ({
+  pilotSkill: JSON.parse(fs.readFileSync(EX_SKILLS_PATH, 'utf8')).map((s) => s.id),
+})
+
+/**
  * 號碼**推導不出來就自動續號**的 kind（PLAN-052-L D-2）。
  *
  * `pilotSkills` 的 doc id 是 `skill_槍林彈雨` 這種純名稱，一個數字都推不出來，
@@ -213,6 +222,7 @@ async function readLiveDocIds() {
     // listDocuments()：只取 DocumentReference，不讀文件內容
     out[kind] = (await db.collection(coll).listDocuments()).map((r) => r.id)
   }
+  for (const [kind, ids] of Object.entries(staticDocIds())) out[kind].push(...ids)
   return out
 }
 

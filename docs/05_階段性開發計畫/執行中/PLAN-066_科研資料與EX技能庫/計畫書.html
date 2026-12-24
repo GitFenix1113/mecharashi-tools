@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN-066 科研資料與 EX 技能庫 — 計畫書 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../../_shared/style.css">
+<style>
+.plan-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.meta-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.meta-label {
+  font-size: 10px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.meta-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.meta-value.orange { color: var(--accent-orange); }
+.meta-value.green  { color: var(--accent-green); }
+.meta-value.yellow { color: var(--accent-yellow); }
+.meta-value.purple { color: var(--accent-purple); }
+.meta-value.cyan   { color: var(--accent-cyan); }
+.meta-value.red    { color: var(--accent-red); }
+
+.problem-block {
+  background: rgba(239,68,68,0.06);
+  border: 1px solid rgba(239,68,68,0.25);
+  border-left: 3px solid var(--accent-red);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.decision-block {
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-left: 3px solid var(--accent-green);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.warning-block {
+  background: rgba(234,179,8,0.06);
+  border: 1px solid rgba(234,179,8,0.2);
+  border-left: 3px solid var(--accent-yellow);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.info-block {
+  background: rgba(34,211,238,0.06);
+  border: 1px solid rgba(34,211,238,0.2);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.code-block {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin: 14px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.9;
+  overflow-x: auto;
+  color: #e6edf3;
+}
+.code-block .kw  { color: #ff7b72; }
+.code-block .ty  { color: #79c0ff; }
+.code-block .st  { color: #a5d6ff; }
+.code-block .cm  { color: #8b949e; }
+.code-block .nm  { color: #e3b341; }
+.code-block .fn  { color: #d2a8ff; }
+
+.impact-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 16px 0;
+}
+.impact-table th {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+.impact-table td {
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+.impact-table tr:hover td { background: rgba(255,255,255,0.02); }
+.badge-high   { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-med    { background: rgba(234,179,8,0.15);  color: #fbbf24; border: 1px solid rgba(234,179,8,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-low    { background: rgba(107,114,128,0.15);color: #9ca3af; border: 1px solid rgba(107,114,128,0.3);border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-good   { background: rgba(34,197,94,0.15);  color: #4ade80; border: 1px solid rgba(34,197,94,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../../index.html">📋 文件首頁</a>
+    <span>›</span>
+    <a href="../../index.html">階段性開發計畫</a>
+    <span>›</span>
+    <a href="../index.html">執行中</a>
+    <span>›</span>
+    <span class="current">PLAN-066 計畫書</span>
+  </div>
+</nav>
+
+<header class="hero" style="background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(34,197,94,0.12) 0%, transparent 60%), var(--bg-dark);">
+  <div class="hero-badge green">◆ PLAN-066</div>
+  <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-green) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+    科研資料與 EX 技能庫<span style="-webkit-text-fill-color:var(--text-secondary);">EX 技能 · 特訓 · 科研樹 · 靜態資料</span>
+  </h1>
+  <p class="hero-sub">把整棵科研樹與第 4 格的「·改」技能收成結構化的靜態檔，模擬器補上第 4 技能格；九格特訓另做一個階段</p>
+</header>
+
+<main class="container">
+
+<!-- 計畫概要 -->
+<section class="section">
+  <div class="section-label green">Overview</div>
+  <div class="section-title">計畫概要</div>
+
+  <div class="plan-meta">
+    <div class="meta-item">
+      <div class="meta-label">計畫編號</div>
+      <div class="meta-value green">PLAN-066</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">建立日期</div>
+      <div class="meta-value">2026-12-24</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">影響範圍</div>
+      <div class="meta-value purple">src/data/research、匯入腳本、配裝模擬器</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">優先級</div>
+      <div class="meta-value yellow">MID</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">狀態</div>
+      <div class="meta-value green">A、B 已上線，C 待開工</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">前置依賴</div>
+      <div class="meta-value cyan">無</div>
+    </div>
+  </div>
+</section>
+
+<!-- 問題背景 -->
+<section class="section">
+  <div class="section-label red">Problem</div>
+  <div class="section-title">問題背景</div>
+
+  <div class="problem-block">
+    <strong>第 4 技能格一直是空的</strong><br>
+    遊戲的技能列是「三格自由替換＋一格 EX 技能」，站上只有前三格的資料，第 4 格只好不畫。分享碼的欄位在 PLAN-052-L 就留好了，缺的是資料。
+  </div>
+  <div class="problem-block">
+    <strong>站上舊的科研數值不能用</strong><br>
+    資料庫裡的科研表大多是佔位值：中型、重型沒有真實數值，武器只有 5 種而且錯位，也沒有調構師。目前沒有計算在用它。
+  </div>
+  <div class="info-block">
+    <strong>現在做得成的原因</strong><br>
+    台版遊戲資料已有官方繁中，不必翻譯也不必手動建檔；EX 技能、特訓、節點、材料都有官方編號可以互相對照。
+  </div>
+</section>
+
+<!-- 設計決策 -->
+<section class="section">
+  <div class="section-label green">Design</div>
+  <div class="section-title">設計決策</div>
+
+  <table class="impact-table">
+    <tr><th>資料</th><th>檔案</th><th>筆數</th><th>內容</th></tr>
+    <tr><td>EX 技能</td><td><code>exSkills.json</code></td><td>18</td><td>AP、冷卻、說明、對應武器、可用職業、解鎖節點</td></tr>
+    <tr><td>特訓</td><td><code>trainings.json</code></td><td>231＋33 埠</td><td>效果、可裝哪一埠、互斥組、前置</td></tr>
+    <tr><td>科研節點</td><td><code>nodes.json</code></td><td>1,962</td><td>加成、花費、前置、解鎖內容</td></tr>
+    <tr><td>樹與矩陣</td><td><code>trees.json</code></td><td>16＋172</td><td>結構與順序</td></tr>
+    <tr><td>科研材料</td><td><code>materials.json</code></td><td>75</td><td>名稱、說明、圖示</td></tr>
+    <tr><td>全滿加成</td><td><code>bonuses.json</code></td><td>32 組</td><td>由節點自動加總，不手動維護</td></tr>
+  </table>
+  <div class="decision-block">
+    <strong>決策一：靜態檔，不進資料庫（站長 2026-12-24）</strong><br>
+    科研以年為單位才變一次，沒有後台編輯的需要。靜態檔 0 讀取，每次改版差了什麼看 git 就知道。代價是改一個字也要重新上線。
+  </div>
+  <div class="decision-block">
+    <strong>決策二：EX 技能與機師技能庫分開</strong><br>
+    前三格看機師、第 4 格看職業，候選來源不同。併進機師技能庫要先加欄位再把 18 筆從九百多筆裡區分出來，沒有好處。分享碼共用同一種編號（前綴 <code>ex_</code>），格式不必改。
+  </div>
+  <div class="decision-block">
+    <strong>決策三：陸版先行內容直接收，台版更新後自動換掉（站長 2026-12-24）</strong><br>
+    浮游刃台版還沒有，先取陸版資料、用 OpenCC 轉成繁中並標 <code>cn: true</code>。匯入時台版永遠優先，台版更新後重跑一次，標記會消失、文字換成官方的。陸版改了既有數值則不採用，只列在報告。
+  </div>
+  <div class="decision-block">
+    <strong>決策四：以數值欄位為準</strong><br>
+    官方說明與實際數值有 63 處不一致，原因都查過；加總與顯示一律用數值欄位。
+  </div>
+  <div class="decision-block">
+    <strong>決策五：沒帶對應武器只提醒、不擋</strong><br>
+    遊戲裡本來就裝得上，只是用不出來。面板把用得到的排前面，其餘註明「沒帶○○」。換成職業不符的機師時才會拿掉。
+  </div>
+  <div class="info-block">
+    <strong>特訓的四條規則（<code>src/utils/trainingRules.ts</code>）</strong><br>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>互斥：同一種的三個埠裡，同一個互斥組只能裝一個；Ⅰ／Ⅱ 階算同組。武裝最容易弄錯：「格鬥武器-命中改造」與「格鬥武器-暴擊改造」只能擇一，但可以和「攻堅改造-會心」並存</li>
+      <li>埠位：有些特訓只能放指定的埠</li>
+      <li>機師特訓看職業</li>
+      <li>機甲特訓看裝甲類型，全庫有 3 個不限尺寸</li>
+    </ul>以 186 套實際配裝、1,620 格比對過，沒有違反。
+  </div>
+  <div class="warning-block">
+    <strong>還沒確認（只影響 Phase C）</strong><br>
+    混搭不同尺寸的部件時，機甲特訓看哪個部位。要先在遊戲裡試一套才知道。
+  </div>
+</section>
+
+<!-- 實作範圍 -->
+<section class="section">
+  <div class="section-label green">Scope</div>
+  <div class="section-title">實作範圍與不在範圍內</div>
+
+  <div class="decision-block">
+    <strong>在範圍內：</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>六份靜態檔、匯入腳本（附差異報告與照抄清單）、自動測試</li>
+      <li>特訓的四條裝配規則（純函式，先不接畫面）</li>
+      <li>模擬器第 4 技能格：挑選、分享碼、配裝圖、文字摘要、站長的配裝</li>
+      <li>九格特訓（Phase C，另外開工）</li>
+    </ul>
+  </div>
+
+  <div class="warning-block">
+    <strong>不在範圍內：</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>材料在哪裡刷：等做刷關計算時再處理</li>
+      <li>特訓在戰鬥中怎麼觸發：屬於傷害模擬</li>
+      <li>邊境衝突的支援科技：以後再看情況做圖鑑</li>
+      <li>科研的後台編輯</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 關聯文件 -->
+<section class="section">
+  <div class="section-label green">相關文件</div>
+  <div class="section-title">關聯資料</div>
+  <div class="doc-grid">
+    <a class="doc-item" href="進度表.html">
+      <div class="doc-tag">Progress</div>
+      <h4>◆ PLAN-066 進度表</h4>
+      <p>各工作項目狀態追蹤</p>
+    </a>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 階段性開發計畫 · PLAN-066 — <a href="../index.html" style="color:var(--accent-green);text-decoration:none;">← 執行中</a>
+</footer>
+
+</body>
+</html>

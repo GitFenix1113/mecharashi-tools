@@ -1,10 +1,8 @@
 import { useMemo, useState } from 'react'
 import type { Pilot, PilotSkillDoc } from '../../types'
 import { carriableSkills } from '../../utils/carriedSkills'
-import { SkillIcon } from '../icons/SkillIcon'
-import { RefText } from '../refs/RefText'
-import { HUD, HUD_ACTIONABLE, HUD_BTN, HUD_BTN_DANGER, HUD_INPUT, HUD_PANEL, HUD_READONLY } from './loadoutTheme'
-import { ActionChevron } from './ActionChevron'
+import { HUD, HUD_BTN, HUD_INPUT, HUD_PANEL } from './loadoutTheme'
+import { EquippedSkill, SkillOption } from './SkillOption'
 
 // ─── 技能挑選面板（PLAN-052-L D-4）──────────────────────────────────────────
 //
@@ -75,20 +73,7 @@ export function SkillPanel({
               「我要讓這一格空著」與「換一個」是兩件事（沿用 ModulePanel 的既有裁決）。
               換一個直接點清單就好，不必先卸下。 */}
           {current && (
-            <div className={`${HUD_READONLY} rounded mt-3 p-2 flex items-center`} style={{ gap: 8 }}>
-              <SkillIcon icon={current.icon} name={current.name} size="sm" />
-              <span className="flex flex-col min-w-0 grow">
-                <span className={`${HUD.bodyStrong} text-text-primary truncate`}>{current.name}</span>
-                <span className="text-[11px] text-text-dim">目前這一格</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => onClear(current.id)}
-                className={`${HUD_BTN_DANGER} shrink-0 px-2 py-1 text-[12px]`}
-              >
-                卸下
-              </button>
-            </div>
+            <EquippedSkill skill={current} onClear={() => onClear(current.id)} />
           )}
 
           <input
@@ -103,36 +88,18 @@ export function SkillPanel({
               const at = carried.indexOf(d.id)
               const here = at === index
               return (
-                <button
+                <SkillOption
                   key={d.id}
-                  type="button"
-                  onClick={() => onPick(d.id)}
-                  disabled={here}
-                  aria-label={`選擇 ${d.name}`}
-                  className={`group hud-cut-sm border p-2 text-left flex items-start min-w-0 ${
-                    here ? `${HUD_READONLY} cursor-default` : HUD_ACTIONABLE
-                  }`}
-                  style={{ gap: 8 }}
-                >
-                  <SkillIcon icon={d.icon} name={d.name} size="sm" />
-                  <span className="flex flex-col min-w-0 grow" style={{ gap: 2 }}>
-                    <span className="flex items-baseline flex-wrap min-w-0" style={{ gap: 6 }}>
-                      <span className={`${HUD.bodyStrong} text-text-primary truncate`}>{d.name}</span>
-                      <span className="text-[11px] text-text-dim shrink-0">{d.type}</span>
-                      {/* ⚠ 已經在別格時要說出來，否則點下去會「憑空從那一格消失」——
-                          reducer 的規則是對調（見 `withCarriedSkill`），先講清楚才不意外 */}
-                      {at >= 0 && (
-                        <span className={`text-[11px] shrink-0 ml-auto ${here ? 'text-text-dim' : 'text-accent-yellow'}`}>
-                          {here ? '就在這一格' : `已在第 ${at + 1} 格 · 點此對調`}
-                        </span>
-                      )}
-                    </span>
-                    <span className={`${HUD.body} text-text-secondary`}>
-                      <RefText text={d.description} refs={d.descriptionRefs} />
-                    </span>
-                  </span>
-                  {!here && <ActionChevron className="mt-1" />}
-                </button>
+                  skill={d}
+                  meta={d.type}
+                  here={here}
+                  // ⚠ 已經在別格時要說出來，否則點下去會「憑空從那一格消失」——
+                  //   reducer 的規則是對調（見 `withCarriedSkill`），先講清楚才不意外
+                  badge={at < 0 ? undefined : here
+                    ? <span className="text-text-dim">就在這一格</span>
+                    : <span className="text-accent-yellow">已在第 {at + 1} 格 · 點此對調</span>}
+                  onPick={() => onPick(d.id)}
+                />
               )
             })}
             {list.length === 0 && (

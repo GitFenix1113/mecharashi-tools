@@ -13,7 +13,7 @@
 //
 // 純函式、無 React / Firestore 依賴，可單測（npm test）。
 
-import type { Backpack, Component, Mech, MechForm, Module, Pilot, PilotSkillDoc, Weapon } from '../types'
+import type { Backpack, Component, ExSkill, Mech, MechForm, Module, Pilot, PilotSkillDoc, Weapon } from '../types'
 import type { EquipSet, LoadoutMount } from '../types/loadout'
 import type { ModuleSlotRef, SlotCapacity, SlotKey, WeaponSlotRef } from '../types/slots.ts'
 import { slotKey, slotAcceptsSide } from '../types/slots.ts'
@@ -246,11 +246,16 @@ export interface LoadoutWorld {
    *   （見 `useFirestore.ts`），所以「還沒載入」在這裡是常態而不是開頁的一瞬間。
    */
   pilotSkills: ReadonlyMap<string, PilotSkillDoc>
+  /**
+   * EX 技能庫（第 4 技能格，PLAN-066）。靜態檔、一直都在；空 Map ＝ 呼叫端沒給，
+   * 這時 `reconcile()` 不驗證也不動 `draft.skills.mod`。
+   */
+  exSkills: ReadonlyMap<string, ExSkill>
 }
 
 export const EMPTY_WORLD: LoadoutWorld = {
   pilots: new Map(), mechs: new Map(), weapons: new Map(), backpacks: new Map(), forms: [],
-  components: new Map(), modules: new Map(), pilotSkills: new Map(),
+  components: new Map(), modules: new Map(), pilotSkills: new Map(), exSkills: new Map(),
 }
 
 export function buildWorld(data: {
@@ -264,6 +269,7 @@ export function buildWorld(data: {
   modules?: readonly Module[]
   /** ⚠ 缺欄位／空陣列 ＝ 尚未載入（見 `LoadoutWorld.pilotSkills`），不是「沒有技能」 */
   pilotSkills?: readonly PilotSkillDoc[]
+  exSkills?: readonly ExSkill[]
 }): LoadoutWorld {
   const index = <T extends { id: string }>(xs: readonly T[]): Map<string, T> =>
     new Map(xs.map((x) => [x.id, x]))
@@ -280,6 +286,7 @@ export function buildWorld(data: {
     components: index(data.components ?? []),
     modules: index(data.modules ?? []),
     pilotSkills: index(data.pilotSkills ?? []),
+    exSkills: index(data.exSkills ?? []),
   }
 }
 

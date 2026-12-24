@@ -1,0 +1,302 @@
+{
+  "pilotByClass": {
+    "格鬥家": {
+      "melee": 2244,
+      "defense": 2244,
+      "assault": 1800,
+      "engineering": 1800,
+      "tactics": 1800,
+      "shooting": 1800,
+      "meleePct": 0.2,
+      "assaultPct": 0.2,
+      "shootingPct": 0.2,
+      "tacticsPct": 0.2,
+      "engineeringPct": 0.2,
+      "defensePct": 0.2
+    },
+    "突擊手": {
+      "assault": 2244,
+      "defense": 2244,
+      "melee": 1800,
+      "engineering": 1800,
+      "tactics": 1800,
+      "shooting": 1800,
+      "meleePct": 0.2,
+      "assaultPct": 0.2,
+      "shootingPct": 0.2,
+      "tacticsPct": 0.2,
+      "engineeringPct": 0.2,
+      "defensePct": 0.2
+    },
+    "狙擊手": {
+      "shooting": 2244,
+      "defense": 2244,
+      "melee": 1800,
+      "assault": 1800,
+      "engineering": 1800,
+      "tactics": 1800,
+      "meleePct": 0.2,
+      "assaultPct": 0.2,
+      "shootingPct": 0.2,
+      "tacticsPct": 0.2,
+      "engineeringPct": 0.2,
+      "defensePct": 0.2
+    },
+    "戰術家": {
+      "tactics": 2244,
+      "defense": 2244,
+      "melee": 1800,
+      "assault": 1800,
+      "engineering": 1800,
+      "shooting": 1800,
+      "meleePct": 0.2,
+      "assaultPct": 0.2,
+      "shootingPct": 0.2,
+      "tacticsPct": 0.2,
+      "engineeringPct": 0.2,
+      "defensePct": 0.2
+    },
+    "守護者": {
+      "melee": 1884,
+      "assault": 1884,
+      "shooting": 1884,
+      "tactics": 1884,
+      "engineering": 1884,
+      "defense": 2244,
+      "meleePct": 0.2,
+      "assaultPct": 0.2,
+      "shootingPct": 0.2,
+      "tacticsPct": 0.2,
+      "engineeringPct": 0.2,
+      "defensePct": 0.2
+    },
+    "機械師": {
+      "engineering": 2244,
+      "defense": 2244,
+      "melee": 1800,
+      "assault": 1800,
+      "tactics": 1800,
+      "shooting": 1800,
+      "meleePct": 0.2,
+      "assaultPct": 0.2,
+      "shootingPct": 0.2,
+      "tacticsPct": 0.2,
+      "engineeringPct": 0.2,
+      "defensePct": 0.2
+    },
+    "調構師": {
+      "melee": 2244,
+      "assault": 2244,
+      "engineering": 2244,
+      "tactics": 2244,
+      "shooting": 2244,
+      "defense": 2244,
+      "meleePct": 0.2,
+      "assaultPct": 0.2,
+      "shootingPct": 0.2,
+      "tacticsPct": 0.2,
+      "engineeringPct": 0.2,
+      "defensePct": 0.2
+    }
+  },
+  "mechByArmor": {
+    "輕型": {
+      "torsoHP": 5402,
+      "legsHP": 4058,
+      "leftArmHP": 2720,
+      "rightArmHP": 2720,
+      "antiCrit": 2164,
+      "evasion": 2544,
+      "accuracy": 1698,
+      "torsoArmor": 294,
+      "legsArmor": 196,
+      "leftArmArmor": 196,
+      "rightArmArmor": 196,
+      "firepower": 2620,
+      "torsoHPPct": 0.19,
+      "leftArmHPPct": 0.19,
+      "rightArmHPPct": 0.19,
+      "legsHPPct": 0.19,
+      "torsoArmorPct": 0.19,
+      "leftArmArmorPct": 0.19,
+      "rightArmArmorPct": 0.19,
+      "legsArmorPct": 0.19,
+      "firepowerPct": 0.09,
+      "antiCritPct": 0.09,
+      "evasionPct": 0.09,
+      "accuracyPct": 0.09
+    },
+    "中甲": {
+      "torsoHP": 6202,
+      "legsHP": 4646,
+      "leftArmHP": 3090,
+      "rightArmHP": 3090,
+      "antiCrit": 2164,
+      "evasion": 1882,
+      "accuracy": 1730,
+      "torsoArmor": 604,
+      "legsArmor": 408,
+      "leftArmArmor": 408,
+      "rightArmArmor": 408,
+      "firepower": 2696,
+      "torsoHPPct": 0.19,
+      "leftArmHPPct": 0.19,
+      "rightArmHPPct": 0.19,
+      "legsHPPct": 0.19,
+      "torsoArmorPct": 0.19,
+      "leftArmArmorPct": 0.19,
+      "rightArmArmorPct": 0.19,
+      "legsArmorPct": 0.19,
+      "firepowerPct": 0.09,
+      "antiCritPct": 0.09,
+      "evasionPct": 0.09,
+      "accuracyPct": 0.09
+    },
+    "重型": {
+      "torsoHP": 6974,
+      "legsHP": 5212,
+      "leftArmHP": 3476,
+      "rightArmHP": 3476,
+      "antiCrit": 2164,
+      "evasion": 1600,
+      "accuracy": 1616,
+      "torsoArmor": 892,
+      "legsArmor": 604,
+      "leftArmArmor": 604,
+      "rightArmArmor": 604,
+      "firepower": 2472,
+      "torsoHPPct": 0.19,
+      "leftArmHPPct": 0.19,
+      "rightArmHPPct": 0.19,
+      "legsHPPct": 0.19,
+      "torsoArmorPct": 0.19,
+      "leftArmArmorPct": 0.19,
+      "rightArmArmorPct": 0.19,
+      "legsArmorPct": 0.19,
+      "firepowerPct": 0.09,
+      "antiCritPct": 0.09,
+      "evasionPct": 0.09,
+      "accuracyPct": 0.09
+    }
+  },
+  "mechByArmorSS": {
+    "輕型": {
+      "torsoHP": 627,
+      "legsHP": 471,
+      "leftArmHP": 315,
+      "rightArmHP": 315,
+      "firepower": 324
+    },
+    "中甲": {
+      "torsoHP": 720,
+      "legsHP": 540,
+      "leftArmHP": 357,
+      "rightArmHP": 357,
+      "firepower": 333
+    },
+    "重型": {
+      "torsoHP": 810,
+      "legsHP": 603,
+      "leftArmHP": 402,
+      "rightArmHP": 402,
+      "firepower": 306
+    }
+  },
+  "weaponByKind": {
+    "拳套": {
+      "attack": 490,
+      "accuracy": 1832,
+      "crit": 2598
+    },
+    "打樁機": {
+      "attack": 490,
+      "accuracy": 1832,
+      "crit": 2598
+    },
+    "長柄": {
+      "attack": 554,
+      "accuracy": 894,
+      "crit": 2598
+    },
+    "電鋸": {
+      "attack": 674,
+      "accuracy": 1038,
+      "crit": 2598
+    },
+    "刀劍": {
+      "attack": 462,
+      "accuracy": 1900,
+      "crit": 2598
+    },
+    "浮游刃": {
+      "crit": 2598,
+      "attack": 490,
+      "accuracy": 2876
+    },
+    "機槍": {
+      "attack": 1022,
+      "accuracy": 1790,
+      "crit": 2598
+    },
+    "重機槍": {
+      "attack": 1136,
+      "accuracy": 880,
+      "crit": 2598
+    },
+    "霰彈槍": {
+      "attack": 1158,
+      "accuracy": 1790,
+      "crit": 2598
+    },
+    "噴火器": {
+      "attack": 990,
+      "accuracy": 2146,
+      "crit": 2598
+    },
+    "輕型狙擊步槍": {
+      "attack": 370,
+      "accuracy": 1718,
+      "crit": 2598
+    },
+    "狙擊步槍": {
+      "attack": 462,
+      "accuracy": 880,
+      "crit": 2598
+    },
+    "導彈": {
+      "attack": 348,
+      "accuracy": 2038,
+      "crit": 2598
+    },
+    "火箭": {
+      "attack": 674,
+      "accuracy": 1578,
+      "crit": 2598
+    },
+    "電磁炮": {
+      "attack": 554,
+      "accuracy": 2806,
+      "crit": 2598
+    },
+    "浮游炮": {
+      "attack": 614,
+      "accuracy": 2930,
+      "crit": 2598
+    },
+    "粒子莢艙": {
+      "attack": 696,
+      "accuracy": 2740,
+      "crit": 2598
+    },
+    "大盾": {
+      "attack": 276,
+      "accuracy": 1974,
+      "durability": 1716
+    },
+    "手盾": {
+      "attack": 206,
+      "accuracy": 1718,
+      "durability": 604
+    }
+  }
+}

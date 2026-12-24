@@ -3,6 +3,9 @@ import type { ChangelogMonth } from './types'
 const dec2026: ChangelogMonth = {
   month: '2026-12',
   entries: [
+    { date: '2026-12-24', type: 'feat', summary: '配裝模擬器新增第 4 個技能格，可以選科研解鎖的「<b>·改</b>」技能（EX 技能）；'
+      + '分享連結、配裝圖與文字摘要都會一起帶上，「站長的配裝」套用時也會填好。' },
+    { date: '2026-12-24', type: 'fix', summary: '配裝模擬器挑選技能時，點說明裡的關鍵字只會打開解說，不會再誤選那個技能。' },
     { date: '2026-12-24', type: 'style', summary: '機師頁「站長的配裝」縮成一列，不再把天賦與技能擠到下面；'
       + '每套直接寫出<b>裝了哪些模組</b>，滑鼠停上去可看武器與背包名稱。' },
     { date: '2026-12-24', type: 'feat', summary: '機師頁新增「<b>站長的配裝</b>」，按一下就能套用到配裝模擬器再自己修改；'

@@ -10,6 +10,7 @@ import { shareIdAliases, shareIdRegisteredIds } from '../../utils/loadoutCode/sh
 import { decodeLoadout, type ShareIndexes } from '../../utils/loadoutCode/codec'
 import { readShareCode } from '../../utils/loadoutCode/shareLink'
 import { readShelf } from '../../lib/localBuilds'
+import { EX_SKILLS } from '../../lib/exSkills'
 import { getRaidDrafts, getRaidOverrides, getRaidTerms } from '../../lib/api/raids'
 import { buildRaidDocs, indexTerms } from '../../utils/raidDraft'
 import type { ActionSpecV1, PanelSnapshotV1, SimRequestV1, SimResponseV1, SimScenarioV1, WeaponSlot } from '../../lib/sim/contract'
@@ -96,7 +97,7 @@ export default function AdminSimVerifyPage() {
   const { data, loading } = useLoadoutGameData('equip')
   const gd = useGameData()
   useEffect(() => { void gd.ensureLoaded(['pilotSkills', 'raidSeasons', 'stages', 'bosses']) }, [gd])
-  const world = useMemo(() => buildWorld({ ...data, pilotSkills: gd.pilotSkills }), [data, gd.pilotSkills])
+  const world = useMemo(() => buildWorld({ ...data, pilotSkills: gd.pilotSkills, exSkills: EX_SKILLS }), [data, gd.pilotSkills])
   // 分享碼索引：與 LoadoutPage／CloudBuildList 同一組（理由見 LoadoutPage 的 shareIndexes 註解）
   const shareIndexes = useMemo<ShareIndexes>(() => ({
     pilot: buildShareIndex('pilot', data.pilots.map((x) => x.id)),

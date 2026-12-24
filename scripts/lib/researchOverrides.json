@@ -1,0 +1,24 @@
+{
+  "說明": "科研匯入（scripts/import-research.mjs）的人工修正。重跑匯入不會洗掉；用不到的條目會列在報告裡，可以刪。",
+  "textFixes": [
+    {
+      "from": "精准",
+      "to": "精準",
+      "why": "台版官方文字是簡體用字，站上一律寫「精準」"
+    }
+  ],
+  "bufRefs": {
+    "7100701": {
+      "refType": "buff",
+      "refId": "buff_抵禦",
+      "level": 1
+    },
+    "900065": {
+      "refType": "term",
+      "refId": "TERM_火焰傷害"
+    }
+  },
+  "cnTexts": {
+    "游刃穿袭·改": "游刃穿襲·改"
+  }
+}

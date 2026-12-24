@@ -224,7 +224,7 @@ export function loadoutSummaryText(input: LoadoutSummaryInput): string {
   }
 
   // ── 攜帶技能 ──────────────────────────────────────────────────────────────
-  // ⚠ 不印敘述、不印格數分母（第四格「改」技能站上沒有資料，算進分母會讓人以為漏了一個）。
+  // ⚠ 不印敘述、不印格數分母（沒帶滿是常態，印了分母會讓人以為漏了一個）。
   const skills = input.skills ?? []
   if (skills.length > 0) {
     out.push('', '■ 攜帶技能')
