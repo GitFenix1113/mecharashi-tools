@@ -2,7 +2,9 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useRaidSeason } from '../../hooks/useFirestore'
 import { usePatchVersions } from '../../hooks/usePatchVersions'
 import { usePageTitle } from '../../contexts/PageTitleContext'
+import { RaidGuideCard } from '../../components/raids/RaidGuideCard'
 import { RaidSeasonView } from '../../components/raids/RaidSeasonView'
+import { raidGuideEntry } from '../../lib/raidGuideData'
 import { raidRewardsFromTimeline } from '../../utils/raidView'
 import { RAID_DIFFICULTY_ORDER, type RaidDifficulty } from '../../types/enums'
 
@@ -14,6 +16,7 @@ export default function RaidSeasonPage() {
   const [params, setParams] = useSearchParams()
   const { data, loading, error } = useRaidSeason(seasonId)
   const { data: versions } = usePatchVersions()
+  const guide = raidGuideEntry(seasonId)
   usePageTitle(data ? `${data.season.name} 武裝討伐` : null)
 
   if (loading) {
@@ -26,6 +29,7 @@ export default function RaidSeasonPage() {
         <div className="mt-8 bg-bg-card border border-border rounded-xl p-12 text-center text-text-dim">
           {error ? `載入失敗：${error.message}` : '找不到這一期武裝討伐'}
         </div>
+        {guide && <div className="mt-4 max-w-md"><RaidGuideCard entry={guide} /></div>}
       </div>
     )
   }
@@ -37,6 +41,7 @@ export default function RaidSeasonPage() {
   return (
     <div className="max-w-6xl mx-auto px-4 py-10 bg-bg-dark/10 backdrop-blur-sm rounded-2xl">
       <Link to="/raids" className="text-accent-cyan hover:underline text-sm">← 武裝討伐</Link>
+      {guide && <div className="mt-4 max-w-md"><RaidGuideCard entry={guide} /></div>}
       <div className="mt-4">
         <RaidSeasonView
           season={data.season}

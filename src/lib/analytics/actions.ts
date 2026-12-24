@@ -13,6 +13,8 @@ import type { AnalyticsDaily } from '../../types/analytics'
 export const ACTION_LABELS = {
   act_loadout_apply_pilot: '套用配裝（機師頁）',
   act_loadout_apply_sim: '套用配裝（模擬器）',
+  act_loadout_apply_raid: '套用配裝（通關重播）',
+  act_raid_replay: '看武裝討伐通關重播',
 } as const
 
 export type ActionKey = keyof typeof ACTION_LABELS

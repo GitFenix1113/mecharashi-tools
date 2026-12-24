@@ -3,6 +3,8 @@ import type { ChangelogMonth } from './types'
 const dec2026: ChangelogMonth = {
   month: '2026-12',
   entries: [
+    { date: '2026-12-24', type: 'feat', summary: '新增<b>武裝討伐通關重播</b>：把站長的實際通關一步一步播放，看得到站位、技能與各部位傷害，'
+      + '出戰配裝可以直接套用到配裝模擬器。第一批是第 19 期「歸途」煉獄的一、二、三號通道，從「武裝討伐」或「攻略」進入。' },
     { date: '2026-12-24', type: 'fix', summary: '配裝模擬器：海莉絲的突擊形態與戰術形態現在可以裝備<b>手盾</b>，與遊戲一致。' },
     { date: '2026-12-24', type: 'feat', summary: '後台「元件管理」（管理員限定）新增「<b>會賦予的 BUFF</b>」欄位：用搜尋挑選，'
       + '指不到的會標紅；刪除 BUFF 時也會找出用到它的元件。' },

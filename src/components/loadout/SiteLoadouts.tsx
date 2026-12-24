@@ -4,6 +4,7 @@ import { FallbackImage } from '../common/FallbackImage'
 import { ModuleIcon } from '../icons/ModuleIcon'
 import { WeaponIcon } from '../icons/WeaponIcon'
 import { useGameData } from '../../contexts/GameDataContext'
+import type { ActionKey } from '../../lib/analytics/actions'
 import { trackAction } from '../../lib/analytics/track'
 import { countIds, loadSiteLoadouts, siteLoadoutsOf, type SiteLoadout, type SiteLoadoutFile } from '../../lib/siteLoadouts'
 import { mechPortraitPath } from '../../utils/assets'
@@ -92,10 +93,13 @@ const CHIP_CLASS =
 
 interface Item { key: string; name: string; count: number; icon: ReactNode }
 
-function LoadoutChip({ loadout, updatedAt, onApply }: {
+/** 一套配裝的卡片。通關重播（PLAN-069）也用它，所以動作統計鍵由呼叫端決定；名稱要靠呼叫端先 ensureLoaded。 */
+export function LoadoutChip({ loadout, updatedAt, onApply, track = 'act_loadout_apply_pilot' }: {
   loadout: SiteLoadout
-  updatedAt: string
+  updatedAt?: string
   onApply?: (code: string) => void
+  /** 連到模擬器時要記的動作 */
+  track?: ActionKey
 }) {
   const gd = useGameData()
   const mech = gd.mechs.find((m) => m.id === loadout.mech)
@@ -173,7 +177,7 @@ function LoadoutChip({ loadout, updatedAt, onApply }: {
           <span key={i.key} className="flex items-center gap-2 text-[13px] text-text-secondary">{i.icon}{withCount(i)}</span>
         ))}
         <span className="mt-0.5 border-t border-border pt-1.5 text-[12px] text-text-dim">
-          點一下{action}（以滿級計算）<br />{updatedAt.replaceAll('-', '/')} 更新
+          點一下{action}（以滿級計算）{updatedAt && <><br />{updatedAt.replaceAll('-', '/')} 更新</>}
         </span>
       </span>
     </>
@@ -194,7 +198,7 @@ function LoadoutChip({ loadout, updatedAt, onApply }: {
       to={`/simulator?${SHARE_PARAM}=${loadout.code}`}
       aria-label={label}
       className={CHIP_CLASS}
-      onClick={() => trackAction('act_loadout_apply_pilot')}
+      onClick={() => trackAction(track)}
     >
       {body}
     </Link>
