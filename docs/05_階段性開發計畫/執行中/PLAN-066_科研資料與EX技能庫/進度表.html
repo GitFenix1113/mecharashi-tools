@@ -171,11 +171,11 @@
       <div class="summary-lbl">已完成</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-cyan)">0</div>
+      <div class="summary-num" style="color:var(--accent-cyan)">1</div>
       <div class="summary-lbl">進行中</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-dim)">2</div>
+      <div class="summary-num" style="color:var(--text-dim)">1</div>
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
@@ -470,13 +470,21 @@
   <div class="task-group">
     <div class="task-group-header">
       <div class="task-group-title">D-1 &nbsp; 舊科研資料退場</div>
-      <div class="task-group-meta">globalResearch、pilotResearch</div>
-      <span class="status pending">待開始</span>
+      <div class="task-group-meta">globalResearch、pilotResearch、/research 頁</div>
+      <span class="status doing">進行中</span>
     </div>
     <div class="task-row">
       <div>
-        <div class="task-name">刪除資料庫裡的舊科研表與沒在用的型別</div>
-        <div class="task-desc">刪除前要站長同意。<code>/research</code> 頁的去留一起決定。</div>
+        <div class="task-name">移除程式、「研究所」頁與說明文件</div>
+        <div class="task-desc"><code>/research</code> 改成轉到配裝模擬器，舊連結不會壞，Cloudflare 規則也不必改。會員文件上的舊科研進度欄位刻意不清。</div>
+      </div>
+      <div class="task-assignee">2026-12-24</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">刪除資料庫裡的 2 份舊科研文件</div>
+        <div class="task-desc">已備份並取得站長同意；等新版上線確認正常後才刪。</div>
       </div>
       <div class="task-assignee">開發者</div>
       <span class="status pending">待開始</span>
