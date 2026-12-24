@@ -30,10 +30,10 @@
   <div class="section-label">基本資訊</div>
   <div class="section-title">頁面規格</div>
   <table class="spec-table">
-    <tr><th>路由</th><td><code>/raids</code>（期列表）｜<code>/raids/:seasonId</code>（期詳情，難度放查詢字串 <code>?d=hard|hell|d4</code>，初試省略）｜<code>/admin/raids</code>（審核，<code>AdminRoute</code>：只開 ADMIN／OWNER，不放行 LORE_EDITOR）。
+    <tr><th>路由</th><td><code>/raids</code>（期列表）｜<code>/raids/:seasonId</code>（期詳情，難度放查詢字串 <code>?d=hard|hell|d4</code>，初試省略）｜<code>/raids/:seasonId/guide</code>（通關重播，關卡放 <code>?g=2</code>）｜<code>/admin/raids</code>（審核，<code>AdminRoute</code>：只開 ADMIN／OWNER，不放行 LORE_EDITOR）。
       <strong>新頂層路徑</strong>：上線前要到 Cloudflare 把 <code>/raids</code> 加進 SPA fallback 白名單（CLAUDE.md §3、PLAN-064 F-3）</td></tr>
     <tr><th>導覽</th><td>「資料圖鑑」群組的第七個成員（<code>Layout.tsx</code> 的 <code>catalogNavItems</code>，圖示 <code>target</code>），所以進到 /raids 時 header 下方常駐圖鑑分頁列</td></tr>
-    <tr><th>開發階段</th><td><a href="../../05_階段性開發計畫/執行中/PLAN-064_武裝討伐敵人資訊頁/計畫書.html">PLAN-064</a> Phase D／E（2026-10-24）</td></tr>
+    <tr><th>開發階段</th><td><a href="../../05_階段性開發計畫/執行中/PLAN-064_武裝討伐敵人資訊頁/計畫書.html">PLAN-064</a> Phase D／E（2026-10-24）；通關重播是 <a href="../../05_階段性開發計畫/執行中/PLAN-069_武裝討伐通關重播/計畫書.html">PLAN-069</a>（2026-12-24）</td></tr>
     <tr><th>登入需求</th><td>前台不需要登入；審核頁 ADMIN／OWNER</td></tr>
     <tr><th>資料來源</th><td>列表頁只載 <code>raidSeasons</code>（約 30 K 字元，照常快取）＋版本時間線（取每期的專武與背包）；期詳情才載 <code>stages</code>＋<code>bosses</code>（各約 1.3 MB，不落 localStorage）。
       一律走 <code>useRaidSeasons()</code>／<code>useRaidSeason(id)</code>；只顯示 <code>published</code> 的期，未公開的期與不存在同樣處理。
@@ -58,6 +58,14 @@
     <li>每關：勝敗與回合上限、線索門檻（最終關）、關卡特性與地形、難度強化文字；左欄首領卡（推算面板、技能依難度、與初試不同的標註、「未計入」清單、異常註記、「也出現在：第 N 期」互連——同名首領在前台推導，見 <code>relatedSeasons</code>）；右欄開場陣容（同名同等級合成 ×N 並列出所有機體）、懸賞與線索（詳情預設收合）；下方增援與回合事件（回合格＋條件觸發列）；有人工覆寫時在關卡／首領卡底部列「✎ 人工修正（與陸版資料不同）：…」（只列這個難度的欄位）。</li>
     <li>頁尾：每週規則與支援協議Ⅰ～Ⅲ。</li>
   </ul>
+
+  <div class="section-title" style="margin-top:24px;">通關重播 /raids/:seasonId/guide</div>
+  <ul style="line-height:1.9;margin-left:18px;">
+    <li>資料是靜態檔 <code>src/data/raidGuides/</code>，不讀 Firestore、<strong>不依賴該期是否已發布</strong>。入口卡在期列表上方、單期頁（該期未發布時也有）與攻略頁。</li>
+    <li>頁首提醒「練度不同，照著做不一定會過」；關卡按鈕；有站長的打法總覽才顯示。</li>
+    <li>播放器：左棋盤與播放控制，右側是這一步的說明、單位耐久（預設首領，可用選單或點棋子切換）、步驟清單；手機由上往下排。我方圓形、敵方方形；實線＝本人出手，虛線＝聯動或回擊。</li>
+    <li>出戰配裝：沿用站長配裝卡，另標潛能、戰力、這一場造成的傷害；模擬器規則帶不進去的裝備用文字寫明。</li>
+  </ul>
 </section>
 
 <section class="section">
@@ -67,6 +75,8 @@
     <tr><th>元件</th><th>用途</th></tr>
     <tr><td><code>RaidSeasonCard</code></td><td>列表卡片；<code>RaidStatusChip</code> 台版狀態</td></tr>
     <tr><td><code>RaidSeasonView</code></td><td>期詳情的本體——/raids/:seasonId 與後台預覽<strong>共用同一個元件</strong>，審核時看到的就是上線後的樣子</td></tr>
+    <tr><td><code>RaidGuideCard</code></td><td>通關重播的入口卡（PLAN-069）</td></tr>
+    <tr><td><code>replay/*</code></td><td>通關重播：<code>RaidReplay</code>（播放狀態）、<code>ReplayBoard</code>（SVG 棋盤）、<code>ReplayDetail</code>（步驟說明與耐久）、<code>ReplaySteps</code>、<code>ReplaySquad</code>、<code>ReplayFace</code></td></tr>
     <tr><td><code>RaidStageSection</code></td><td>一個關卡組在某難度（可受控展開）</td></tr>
     <tr><td><code>RaidBossCard</code></td><td>首領卡；<code>BossPortrait</code> 首字佔位頭像</td></tr>
     <tr><td><code>RaidTimeline</code></td><td>增援時程與回合事件</td></tr>
@@ -74,7 +84,7 @@
     <tr><td><code>RaidManualNote</code></td><td>「人工修正」註記（文件的 <code>manualPaths</code>，依難度篩選）</td></tr>
     <tr><td><code>RaidRichText</code></td><td>說明文字的 <code>⟦…⟧</code> 記號：Buff／技能／地形畫成可點開說明的 [名稱]、單位名、強調數字；<code>PendingName</code> 待校虛線底線</td></tr>
   </table>
-  <p style="font-size:13px;color:var(--text-secondary);">純顯示邏輯在 <code>src/utils/raidView.ts</code>（記號解析、時點標籤、回合格、技能差異、時間線獎勵；有 node:test）。</p>
+  <p style="font-size:13px;color:var(--text-secondary);">純顯示邏輯在 <code>src/utils/raidView.ts</code>（記號解析、時點標籤、回合格、技能差異、時間線獎勵；有 node:test）。通關重播的型別與盤面還原在 <code>src/lib/raidGuides.ts</code>，測試會一併檢查資料檔。</p>
 </section>
 
 <section class="section">

@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN-069 武裝討伐通關重播 — 計畫書 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../../_shared/style.css">
+<style>
+.plan-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.meta-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.meta-label {
+  font-size: 10px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.meta-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.meta-value.orange { color: var(--accent-orange); }
+.meta-value.green  { color: var(--accent-green); }
+.meta-value.yellow { color: var(--accent-yellow); }
+.meta-value.purple { color: var(--accent-purple); }
+.meta-value.cyan   { color: var(--accent-cyan); }
+.meta-value.red    { color: var(--accent-red); }
+
+.problem-block {
+  background: rgba(239,68,68,0.06);
+  border: 1px solid rgba(239,68,68,0.25);
+  border-left: 3px solid var(--accent-red);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.decision-block {
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-left: 3px solid var(--accent-green);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.warning-block {
+  background: rgba(234,179,8,0.06);
+  border: 1px solid rgba(234,179,8,0.2);
+  border-left: 3px solid var(--accent-yellow);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.info-block {
+  background: rgba(34,211,238,0.06);
+  border: 1px solid rgba(34,211,238,0.2);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.code-block {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin: 14px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.9;
+  overflow-x: auto;
+  color: #e6edf3;
+}
+.code-block .kw  { color: #ff7b72; }
+.code-block .ty  { color: #79c0ff; }
+.code-block .st  { color: #a5d6ff; }
+.code-block .cm  { color: #8b949e; }
+.code-block .nm  { color: #e3b341; }
+.code-block .fn  { color: #d2a8ff; }
+
+.impact-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 16px 0;
+}
+.impact-table th {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+.impact-table td {
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+.impact-table tr:hover td { background: rgba(255,255,255,0.02); }
+.badge-high   { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-med    { background: rgba(234,179,8,0.15);  color: #fbbf24; border: 1px solid rgba(234,179,8,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-low    { background: rgba(107,114,128,0.15);color: #9ca3af; border: 1px solid rgba(107,114,128,0.3);border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-good   { background: rgba(34,197,94,0.15);  color: #4ade80; border: 1px solid rgba(34,197,94,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../../index.html">📋 文件首頁</a>
+    <span>›</span>
+    <a href="../../index.html">階段性開發計畫</a>
+    <span>›</span>
+    <a href="../index.html">執行中</a>
+    <span>›</span>
+    <span class="current">PLAN-069 計畫書</span>
+  </div>
+</nav>
+
+<header class="hero" style="background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(34,197,94,0.12) 0%, transparent 60%), var(--bg-dark);">
+  <div class="hero-badge green">◆ PLAN-069</div>
+  <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-green) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+    武裝討伐通關重播<span style="-webkit-text-fill-color:var(--text-secondary);">逐步重播 · 出戰配裝 · 站長註解</span>
+  </h1>
+  <p class="hero-sub">把站長實際通關的過程做成可以逐步播放的攻略：每一步站在哪、用什麼技能、打了多少，配裝可以直接套用。只放靜態檔，不開放上傳。</p>
+</header>
+
+<main class="container">
+
+<!-- 計畫概要 -->
+<section class="section">
+  <div class="section-label green">Overview</div>
+  <div class="section-title">計畫概要</div>
+
+  <div class="plan-meta">
+    <div class="meta-item">
+      <div class="meta-label">計畫編號</div>
+      <div class="meta-value green">PLAN-069</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">建立日期</div>
+      <div class="meta-value">2026-12-24</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">影響範圍</div>
+      <div class="meta-value purple">武裝討伐頁 · 攻略頁 · src/data</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">優先級</div>
+      <div class="meta-value yellow">MID</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">狀態</div>
+      <div class="meta-value green">開發中</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">前置依賴</div>
+      <div class="meta-value cyan">無（第 19 期不必先發布）</div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label red">Problem</div>
+  <div class="section-title">問題背景</div>
+  <div class="problem-block">
+    <strong>資料有了，打法沒有</strong><br>
+    PLAN-064 的武裝討伐頁列出首領、增援與懸賞，但沒有回答玩家最想知道的事：高難度到底怎麼打過。
+  </div>
+  <div class="problem-block">
+    <strong>文字攻略寫起來慢、讀起來也慢</strong><br>
+    煉獄一場要 18～38 步，每一步有站位、技能和目標。用文字和截圖寫，作者要花很多時間，讀者還要自己在腦中拼出棋盤。
+  </div>
+  <div class="info-block">
+    <strong>遊戲內建錄影的不足</strong><br>
+    遊戲能保存錄影並分享給好友，但改版後會過期，也不能跳到某一步、看不到累計數字、不能寫註解。站上版本補的是這幾點。
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label green">Design</div>
+  <div class="section-title">設計決策</div>
+  <div class="decision-block">
+    <strong>決策一：靜態檔，不進 Firestore、不開放上傳</strong><br>
+    一期一個 JSON 放在 <code>src/data/raidGuides/</code>，隨網站發布、進頁面才載入。沒有讀取費用，也不需要後端與審核。資料由腳本產生，<strong>不要手改</strong>；整理規則改了就重跑。
+  </div>
+  <div class="decision-block">
+    <strong>決策二：路由是 /raids/:seasonId/guide</strong><br>
+    關卡放查詢字串 <code>?g=2</code>（省略＝第一個有收錄的關卡）。沿用 <code>/raids</code> 前綴，Cloudflare 白名單不必改。
+  </div>
+  <div class="decision-block">
+    <strong>決策三：不依賴該期是否已發布</strong><br>
+    重播頁需要的關卡名、勝利條件、單位名稱都寫在靜態檔裡，所以該期資料還在校對時也能上線。入口有三個：武裝討伐列表、單期頁、攻略頁。
+  </div>
+  <div class="decision-block">
+    <strong>決策四：站長註解獨立成一個檔</strong><br>
+    <code>raid-19.notes.json</code> 由站長手寫：每關一段打法總覽，加上任意步驟的說明。重新產生重播資料不會動到它。沒寫註解時頁面照常運作，不顯示空框；<strong>不代寫站長的想法</strong>。
+  </div>
+  <div class="decision-block">
+    <strong>決策五：配裝沿用站長配裝卡（PLAN-052-H）</strong><br>
+    出戰機師各附一套配裝，直接寫出模組名稱，點了就帶進模擬器。另外標出潛能與戰力，讓讀者判斷自己的練度差多少。
+  </div>
+  <div class="decision-block">
+    <strong>決策六：看得出數字的來源</strong><br>
+    頁首寫明「練度不同，傷害就不同，照著做不一定會過」。只收每一步數字都完整的關卡，缺任何一步就不收；逐擊傷害加總必須等於耐久減少量。
+  </div>
+  <div class="decision-block">
+    <strong>決策七：效果與技能連到既有說明</strong><br>
+    每一步列出獲得與失去的效果，技能和效果都用站上的引用浮窗（PLAN-019）查看說明。站上沒收錄的效果不列，也不顯示編號。
+  </div>
+  <div class="warning-block">
+    <strong>邊界情況</strong><br>
+    設施只有一條耐久，不分部位；海莉絲切換形態時耐久上限會變，記在那一步的 <code>max</code>；同名敵機加編號；增援在出現的那一步才上棋盤；陣亡單位留在原地變暗；同一格的單位不會重疊（遊戲規則）。棋盤方向已用實際截圖比對，x 往右、y 往上。
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label green">Data</div>
+  <div class="section-title">資料格式</div>
+  <div class="code-block"><span class="cm">// src/data/raidGuides/raid-19.json（腳本產生）</span>
+{ season, seq, name, difficulty, difficultyName, updatedAt,
+  buffs: { <span class="nm">效果文件編號</span>: 名稱 },
+  stages: [{
+    group, name, win, clearedAt, turns,
+    board: { cols, rows, cells },      <span class="cm">// 每格一個字元，由左下角開始</span>
+    units: { <span class="nm">單位編號</span>: { name, side, hp, ap, pilot?, face?, boss?, whole? } },
+    start: { <span class="nm">單位編號</span>: [x, y] },          <span class="cm">// 開場站位</span>
+    squad: [{ unit, potential, power, loadout, missing? }],  <span class="cm">// missing：模擬器規則帶不進去的裝備</span>
+    steps: [{ turn, unit, skill?, ref?, at?, hits?, state, max?, buffs? }]
+  }] }
+
+<span class="cm">// src/data/raidGuides/index.json（腳本產生的目錄，入口卡片只載這一份）</span>
+[{ season, seq, name, difficulty, difficultyName, stages: [{ group, name, win, turns }] }]
+
+<span class="cm">// src/data/raidGuides/raid-19.notes.json（站長手寫，可以留空）</span>
+{ <span class="st">"1"</span>: { <span class="st">"summary"</span>: <span class="st">"打法總覽"</span>, <span class="st">"steps"</span>: { <span class="st">"12"</span>: <span class="st">"這一步為什麼這樣打"</span> } } }</div>
+  <p style="font-size:14px;color:var(--text-secondary);"><code>state</code> 只存有變動的單位（位置、四部位耐久、AP），播放器依序疊加。公開檔不含玩家編號、暱稱，也不含面板攻擊值與裝甲。</p>
+</section>
+
+<section class="section">
+  <div class="section-label green">Scope</div>
+  <div class="section-title">實作範圍與不在範圍內</div>
+  <div class="decision-block">
+    <strong>在範圍內：</strong><br>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>第 19 期「歸途」煉獄：一、二、三號通道；四號通道補齊紀錄後加入</li><li>播放器：棋盤、步驟清單、首領耐久、播放與拖曳、鍵盤與手機操作</li><li>出戰配裝、傷害統計、站長註解</li><li>三個入口、頁面標題、使用統計（播放、套用配裝）</li><li>產生資料的腳本（只在站長本機）</li></ul>
+  </div>
+  <div class="warning-block">
+    <strong>不在範圍內：</strong><br>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>用戶上傳、審核、雲端儲存（看過使用量再決定，且要先完成 PLAN-053 的寫入防護）</li><li>網頁解析用戶自己的紀錄檔</li><li>打法建議自動生成、替代機師推薦</li><li>圖文攻略的編輯器（PLAN-010）</li></ul>
+  </div>
+</section>
+
+<!-- 關聯文件 -->
+<section class="section">
+  <div class="section-label green">相關文件</div>
+  <div class="section-title">關聯資料</div>
+  <div class="doc-grid">
+    <a class="doc-item" href="進度表.html">
+      <div class="doc-tag">Progress</div>
+      <h4>◆ PLAN-069 進度表</h4>
+      <p>各工作項目狀態追蹤</p>
+    </a>
+    <a class="doc-item" href="../PLAN-064_武裝討伐敵人資訊頁/計畫書.html">
+      <div class="doc-tag">Related</div>
+      <h4>◆ PLAN-064 武裝討伐敵人資訊頁</h4>
+      <p>首領、增援與懸賞；單期頁會連到這裡的重播</p>
+    </a>
+    <a class="doc-item" href="../PLAN-052-H_公開配裝與套用/計畫書.html">
+      <div class="doc-tag">Related</div>
+      <h4>◆ PLAN-052-H 公開配裝與套用他人配裝</h4>
+      <p>配裝卡與「套用到模擬器」沿用該計畫</p>
+    </a>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 階段性開發計畫 · PLAN-069 — <a href="../index.html" style="color:var(--accent-green);text-decoration:none;">← 執行中</a>
+</footer>
+
+</body>
+</html>

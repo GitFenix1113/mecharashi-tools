@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN-069 武裝討伐通關重播 — 進度表 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../../_shared/style.css">
+<style>
+/* ── Status Badges ── */
+.status {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.status.done     { background: rgba(34,197,94,0.15);  color: var(--accent-green);  border: 1px solid rgba(34,197,94,0.3); }
+.status.doing    { background: rgba(34,211,238,0.15);  color: var(--accent-cyan);   border: 1px solid rgba(34,211,238,0.3); }
+.status.pending  { background: rgba(107,114,128,0.15);color: var(--text-dim);      border: 1px solid rgba(107,114,128,0.3); }
+.status.blocked  { background: rgba(239,68,68,0.15);  color: var(--accent-red);    border: 1px solid rgba(239,68,68,0.3); }
+
+/* ── Task List ── */
+.task-group {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.task-group-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+.task-group-title {
+  font-weight: 700;
+  font-size: 15px;
+  flex: 1;
+}
+.task-group-meta {
+  font-size: 12px;
+  color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.task-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: start;
+  gap: 16px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.task-row:last-child { border-bottom: none; }
+.task-row:hover { background: rgba(255,255,255,0.02); }
+
+.task-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.task-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.task-file {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent-green);
+  margin-top: 5px;
+}
+.task-assignee {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  text-align: right;
+  padding-top: 2px;
+}
+
+/* ── Progress Bar ── */
+.progress-wrap { margin: 20px 0 32px; }
+.progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.progress-bar-bg {
+  height: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan));
+  transition: width 0.4s ease;
+}
+
+/* ── Summary Cards ── */
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.summary-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+.summary-num  { font-size: 28px; font-weight: 900; font-family: 'Orbitron', sans-serif; }
+.summary-lbl  { font-size: 11px; color: var(--text-dim); margin-top: 4px; letter-spacing: 1px; }
+
+/* ── Impact Badge ── */
+.impact-note {
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 16px 0 28px;
+}
+.impact-note strong { color: var(--accent-green); }
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../../index.html">📋 文件首頁</a>
+    <span>›</span>
+    <a href="../../index.html">階段性開發計畫</a>
+    <span>›</span>
+    <a href="../index.html">執行中</a>
+    <span>›</span>
+    <span class="current">PLAN-069 進度表</span>
+  </div>
+</nav>
+
+<header class="hero" style="background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(34,197,94,0.12) 0%, transparent 60%), var(--bg-dark);">
+  <div class="hero-badge green">◆ PLAN-069</div>
+  <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-green) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+    進度表<span style="-webkit-text-fill-color:var(--text-secondary);">武裝討伐通關重播</span>
+  </h1>
+  <p class="hero-sub">各工作項目狀態追蹤 · 建立於 2026-12-24</p>
+</header>
+
+<main class="container">
+
+<!-- 總進度 -->
+<section class="section">
+  <div class="section-label green">Progress</div>
+  <div class="section-title">總進度</div>
+
+  <div class="summary-row">
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--accent-green)">11</div>
+      <div class="summary-lbl">已完成</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--accent-cyan)">0</div>
+      <div class="summary-lbl">進行中</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--text-dim)">3</div>
+      <div class="summary-lbl">待開始</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--text-primary)">11</div>
+      <div class="summary-lbl">開發者任務</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>整體完成度</span>
+      <span style="color:var(--accent-green);">11 / 14</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" style="width: 79%"></div>
+    </div>
+  </div>
+
+  <div class="impact-note">
+    <strong>目標效果：</strong>
+    想打煉獄的玩家能照著實際通關的過程一步一步看，並把出戰配裝直接帶進模擬器調整。
+  </div>
+</section>
+
+<!-- Phase A -->
+<section class="section">
+  <div class="section-label green">Phase A</div>
+  <div class="section-title">重播資料</div>
+  <div class="section-desc">把通關紀錄整理成公開的靜態檔。</div>
+
+  <div class="task-group" id="A-1">
+    <div class="task-group-header">
+      <div class="task-group-title">A-1 &nbsp; 資料產生腳本</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">選出每關最完整的一場，合成棋盤、站位、技能、傷害與效果；核對逐擊加總與耐久差，不合格的關卡不輸出</div>
+        <div class="task-file">只在站長本機</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="A-2">
+    <div class="task-group-header">
+      <div class="task-group-title">A-2 &nbsp; 出戰配裝轉分享碼</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">沿用站長配裝的轉換與檢查，任何一件對不上就停下來列出</div>
+        <div class="task-file">只在站長本機</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="A-3">
+    <div class="task-group-header">
+      <div class="task-group-title">A-3 &nbsp; 第 19 期三關煉獄</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">一號通道 31 步、二號通道 17 步、三號通道 29 步；逐擊加總與耐久減少全部相符</div>
+        <div class="task-file">src/data/raidGuides/raid-19.json</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="A-4">
+    <div class="task-group-header">
+      <div class="task-group-title">A-4 &nbsp; 型別、載入與狀態還原</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">動態載入、把差分狀態疊成每一步的盤面、傷害統計；附單元測試，測試也檢查資料檔本身</div>
+        <div class="task-file">src/lib/raidGuides.ts、raidGuideData.ts、raidGuides.test.ts</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Phase B -->
+<section class="section">
+  <div class="section-label green">Phase B</div>
+  <div class="section-title">播放器與頁面</div>
+  <div class="section-desc">桌面左棋盤右步驟；手機棋盤在上。</div>
+
+  <div class="task-group" id="B-1">
+    <div class="task-group-header">
+      <div class="task-group-title">B-1 &nbsp; 棋盤與播放控制</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">SVG 棋盤、頭像、攻擊連線；播放／上一步／下一步／拖曳；左右方向鍵；同名敵機加編號</div>
+        <div class="task-file">src/components/raids/replay/</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="B-2">
+    <div class="task-group-header">
+      <div class="task-group-title">B-2 &nbsp; 步驟說明與首領耐久</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">這一步的傷害（分本人、聯動、回擊）、效果變化、站長註解；預設看首領耐久，可切換任何單位</div>
+        <div class="task-file">src/components/raids/replay/</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="B-3">
+    <div class="task-group-header">
+      <div class="task-group-title">B-3 &nbsp; 重播頁</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">關卡切換、出戰配裝、傷害統計、練度提醒</div>
+        <div class="task-file">src/pages/raids/RaidGuidePage.tsx</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Phase C -->
+<section class="section">
+  <div class="section-label green">Phase C</div>
+  <div class="section-title">接上網站</div>
+
+  <div class="task-group" id="C-1">
+    <div class="task-group-header">
+      <div class="task-group-title">C-1 &nbsp; 路由、標題、網站地圖、統計鍵</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">含「看武裝討伐通關重播」（每關第一次操作記一次）「套用配裝（通關重播）」兩個動作</div>
+        <div class="task-file">src/App.tsx、src/lib/seo.ts、src/lib/analytics/</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="C-2">
+    <div class="task-group-header">
+      <div class="task-group-title">C-2 &nbsp; 三個入口</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">該期未發布時，列表頁仍看得到重播</div>
+        <div class="task-file">RaidsPage、RaidSeasonPage、GuidesPage</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="C-3">
+    <div class="task-group-header">
+      <div class="task-group-title">C-3 &nbsp; 頁面規劃文件</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">頁面規劃文件</div>
+        <div class="task-file">docs/03_頁面規劃/14_武裝討伐</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="C-4">
+    <div class="task-group-header">
+      <div class="task-group-title">C-4 &nbsp; 測試、build、桌面與手機驗收</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">桌面 1280 與手機 390：逐步、自動播放、切關、配裝帶進模擬器、三個入口，主控台沒有錯誤</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Phase D -->
+<section class="section">
+  <div class="section-label green">Phase D</div>
+  <div class="section-title">站長補內容</div>
+  <div class="section-desc">不影響上線，可以之後再補。</div>
+
+  <div class="task-group" id="D-1">
+    <div class="task-group-header">
+      <div class="task-group-title">D-1 &nbsp; 每關打法總覽與關鍵步驟註解</div>
+      <div class="task-group-meta">站長</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">頁面上的步驟編號就是檔案裡的編號</div>
+        <div class="task-file">src/data/raidGuides/raid-19.notes.json</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="D-2">
+    <div class="task-group-header">
+      <div class="task-group-title">D-2 &nbsp; 補齊四號通道的紀錄</div>
+      <div class="task-group-meta">站長</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">在遊戲的「錄影倉庫」把四號通道那場從頭播放一次，再重跑 A-1 的腳本</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="D-3">
+    <div class="task-group-header">
+      <div class="task-group-title">D-3 &nbsp; 上線滿四週看使用量</div>
+      <div class="task-group-meta">站長</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">2026-12-24 上線，2027-01-21 滿四週；看播放次數與套用配裝次數，決定要不要做「用戶看自己的重播」</div>
+        <div class="task-file">後台使用統計</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 階段性開發計畫 · PLAN-069 — <a href="../index.html" style="color:var(--accent-green);text-decoration:none;">← 執行中</a>
+</footer>
+
+</body>
+</html>
