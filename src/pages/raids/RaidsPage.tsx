@@ -19,7 +19,7 @@ export default function RaidsPage() {
   return (
     <div className="max-w-7xl mx-auto px-4 py-12 bg-bg-dark/10 backdrop-blur-sm rounded-2xl">
       <div className="mb-6">
-        <span className="text-xs text-accent-orange tracking-[3px] uppercase font-[Orbitron,sans-serif]">Armament Raid</span>
+        <span className="text-xs text-accent-orange tracking-[3px] uppercase font-[Orbitron,sans-serif]">Armed Conquest</span>
         <h1 className="text-3xl font-bold mt-2">武裝討伐</h1>
         <p className="text-text-secondary mt-2">
           每期 4 個關卡組、最多 4 種難度。首領、增援與懸賞依陸版遊戲資料整理，首領面板為推算值。

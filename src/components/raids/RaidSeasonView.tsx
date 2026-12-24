@@ -90,8 +90,8 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
     <div className="space-y-5">
       {/* ── 頁首 ── */}
       <div className="flex flex-wrap gap-4 items-start">
-        <div className="min-w-0 flex-1">
-          <div className="text-xs text-accent-orange tracking-[3px] uppercase font-[Orbitron,sans-serif]">#{season.seq} · Armament Raid</div>
+        <div className="min-w-0 grow basis-64">
+          <div className="text-xs text-accent-orange tracking-[3px] uppercase font-[Orbitron,sans-serif]">#{season.seq} · Armed Conquest</div>
           <h1 className="text-3xl font-bold mt-1">
             <PendingName pending={season.i18nPending?.includes('name')}>{season.name}</PendingName>
           </h1>
@@ -110,7 +110,7 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
           </div>
         </div>
         {rewards && (rewards.weapons.length > 0 || rewards.backpacks.length > 0) && (
-          <div className="rounded-lg border border-border bg-bg-card px-3 py-2 min-w-[220px] text-[12.5px]">
+          <div className="rounded-lg border border-border bg-bg-card px-3 py-2 min-w-[220px] grow sm:grow-0 text-[12.5px]">
             <div className="text-[9.5px] tracking-[2px] text-text-dim font-[Orbitron,sans-serif] uppercase mb-1">Rewards・取自版本時間線</div>
             {rewards.weapons.map((w, i) => (
               <div key={`w${i}`} className="flex justify-between gap-3"><span>專武「{w.name}」</span>{w.pilot && <span className="text-text-dim">{w.pilot}</span>}</div>
@@ -137,7 +137,7 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
       )}
 
       {/* ── 難度分頁 ── */}
-      <div role="tablist" aria-label="難度" className="flex gap-1 border-b border-border overflow-x-auto">
+      <div role="tablist" aria-label="難度" className="flex gap-1 border-b border-border overflow-x-auto overflow-y-hidden">
         {diffs.map((d) => {
           const tone = DIFFICULTY_TONE[d]
           const active = d === difficulty
