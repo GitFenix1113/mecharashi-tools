@@ -8,7 +8,6 @@ export * from './api/versions'        // DataVersions / getDataVersions / bumpDa
 export * from './api/pilots'          // getPilots / getPilot / getPilotsByClass / updatePilot
 export * from './api/skills'          // getPilotSkills / updatePilotSkill / deletePilotSkill
 export * from './api/neuralDriveAbilities' // getNeuralDriveAbilities / updateNeuralDriveAbility
-export * from './api/research'        // getGlobalResearch / getPilotResearch / getAllPilotResearch
 export * from './api/mechs'           // getMechs / getMech / getMechsByArmorType / updateMech
 export * from './api/modules'         // getModules / getAvailableModules / getModulesByMech / updateModule
 export * from './api/weapons'         // getWeapons / getWeapon / updateWeapon

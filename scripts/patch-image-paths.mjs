@@ -35,7 +35,7 @@ const PUBLIC_DIR = resolve(ROOT, 'public')
 // 只有這些集合走版本 gate 快取，因此也只有這些需要 bump。
 const BUMPABLE_KEYS = [
   'pilots', 'mechs', 'modules', 'weapons', 'backpacks', 'backpackSkills', 'components',
-  'buffs', 'pilotSkills', 'neuralDriveAbilities', 'glossaryTerms', 'globalResearch', 'grayOpsRoster',
+  'buffs', 'pilotSkills', 'neuralDriveAbilities', 'glossaryTerms', 'grayOpsRoster',
 ]
 
 /**

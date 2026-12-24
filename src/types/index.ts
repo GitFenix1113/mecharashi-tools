@@ -19,7 +19,6 @@ export * from './mechMaker'   // 機甲廠商：MechMaker（PLAN-042-B）
 export * from './slots'       // 槽位模型：ArmamentMount / SlotBank / WeaponSlotRef / SlotKey / SlotCapacity（PLAN-052-A）
 export * from './loadout'     // 配裝草稿：LoadoutDraft / EquipSet / LoadoutMount / MountSetup（PLAN-052-B）
 export * from './component'   // 元件：Component / Condition|FunctionComponent …
-export * from './research'    // 科研：GlobalResearch / PilotResearch / *ResearchBonus / UserResearchLevels
 export * from './researchData' // 科研靜態資料：ExSkill / Training / ResearchNode / ResearchBonuses（PLAN-066，src/data/research）
 export * from './user'        // 用戶：UserProfile / UserProfileInput（配裝存檔看 ./loadout 的 CloudBuildDoc）
 export * from './grayOps'     // 灰燼行動：GrayOpsRoster / GrayOpsMechEntry

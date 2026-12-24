@@ -91,7 +91,7 @@ const UNTRACKED_PREFIXES = ['/admin']
  * 使用者永遠停不到那個網址上 —— 記它等於每次都多算一筆幽靈瀏覽，
  * 而且會讓「三個檢視各佔多少」這個 PLAN-050 A-6 唯一要問的問題失真。
  */
-const UNTRACKED_EXACT = new Set(['/versions'])
+const UNTRACKED_EXACT = new Set(['/versions', '/research'])
 
 /** 該樣板是否納入統計。 */
 export function isTracked(pattern: string): boolean {
@@ -162,7 +162,7 @@ export const ROUTE_LABELS: Record<string, string> = {
   lore_story_detail:         '劇情（單篇）',
   lore_story_detail_detail:  '劇情（單關）',
   simulator:             '配裝模擬器',
-  research:              '研究所',
+  research:              '研究所（已退場）',
   news:                  '最新消息',
   guides:                '攻略',
   tools:                 '工具',

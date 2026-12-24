@@ -16,7 +16,6 @@ import WeaponsPage from './pages/weapons/WeaponsPage'
 import BackpacksPage from './pages/backpacks/BackpacksPage'
 import ModulesPage from './pages/modules/ModulesPage'
 import LoadoutPage from './pages/simulator/LoadoutPage'
-import ResearchPage from './pages/simulator/ResearchPage'
 import NewsPage from './pages/news/NewsPage'
 import GuidesPage from './pages/guides/GuidesPage'
 import ToolsPage from './pages/tools/ToolsPage'
@@ -127,7 +126,8 @@ function App() {
                 而且不碰 Cloudflare 的 Transform Rule——新開頂層路由等於新增一個只存在於
                 CF Dashboard 的例外條件（PLAN-038 踩過）。 */}
             <Route path="simulator" element={<LoadoutPage />} />
-            <Route path="research" element={<ResearchPage />} />
+            {/* 舊「研究所」頁已退場（PLAN-066 D-1）。留著轉址，舊連結不會壞、Cloudflare 白名單也不必改 */}
+            <Route path="research" element={<Navigate to="/simulator" replace />} />
             <Route path="news" element={<NewsPage />} />
             <Route path="guides" element={<GuidesPage />} />
             <Route path="tools" element={<ToolsPage />} />

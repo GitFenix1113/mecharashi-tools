@@ -67,8 +67,8 @@ const ARRAY_COLLECTIONS = new Set<string>([
   'mechLore', 'mechMakers',
   // PLAN-064：武裝討伐（後台限定的 raidDrafts／raidTerms 刻意不代理）
   'raidSeasons', 'stages', 'bosses',
-  // PLAN-029 Phase 3-1：原本前台仍直讀的兩個公開集合，一併代理以便 Phase 3-2 收緊。
-  'pilotResearch', 'patchVersions',
+  // PLAN-029 Phase 3-1：原本前台仍直讀的公開集合，一併代理以便 Phase 3-2 收緊。
+  'patchVersions',
 ])
 
 // 白名單同時服務 CORS 與反爬守門（antiScrapeBlock）。除正式站外要納入：
@@ -215,7 +215,7 @@ export default {
     if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405, cors)
 
     const key = m[1]
-    const isValid = ARRAY_COLLECTIONS.has(key) || key === 'globalResearch' || key === 'grayOpsRoster'
+    const isValid = ARRAY_COLLECTIONS.has(key) || key === 'grayOpsRoster'
     if (!isValid) return json({ error: `unknown collection: ${key}` }, 404, cors)
 
     try {
@@ -240,7 +240,6 @@ export default {
       // miss → 讀 Firestore
       let data: unknown
       if (ARRAY_COLLECTIONS.has(key)) data = await listCollection(sa, token, key)
-      else if (key === 'globalResearch') data = await getDocument(sa, token, 'globalResearch', 'global')
       else data = await assembleGrayOpsRoster(sa, token) // grayOpsRoster
 
       const body = JSON.stringify(data)
@@ -488,7 +487,7 @@ function json(data: unknown, status: number, headers: Record<string, string>): R
  *
  * 用白名單（列出要什麼）而不是黑名單（排除 email）：日後 UserProfile 新增欄位時，
  * 黑名單會**自動把新欄位外洩出去**，白名單則預設不給——這正是本計畫要修的那類問題。
- * email 與 researchLevels 一律不回。
+ * email 一律不回。
  *
  * photoURL 有列入：AvatarDisplay 的頭像回退鏈在 avatarType 為 'google' 或未設定時吃它，
  * 少了它「沒自訂頭像的維護者」在首頁會退成字母圓圈。它是 googleusercontent 的圖片網址，

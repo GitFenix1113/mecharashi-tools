@@ -1,7 +1,6 @@
 // ─── 用戶系統（Phase 5）────────────────────────────────────────────────────────
 
 import type { GameServer, UserRole } from './enums'
-import type { UserResearchLevels } from './research'
 
 /** 存在 profile 文件裡的角色。GUEST 只描述「未登入」，從不落地。 */
 export type ProfileRole = Exclude<UserRole, 'GUEST'>
@@ -12,13 +11,14 @@ export type ViewMode = 'compact' | 'detailed'
 export type ViewPrefsKey = 'pilots' | 'mechs'
 export type ViewPrefs = Partial<Record<ViewPrefsKey, ViewMode>>
 
+// 2026-12-24 以前註冊的會員，文件上還有 `researchLevels`（舊「研究所」頁的滑桿值）。
+// 該頁已退場、沒有程式再讀寫它；刻意不清會員資料，看到了不必處理（PLAN-066 D-1）。
 export interface UserProfile {
   uid: string
   displayName: string
   email: string
   photoURL?: string
   role: ProfileRole
-  researchLevels: UserResearchLevels
   createdAt: string
   updatedAt: string
   // PLAN-011 個人檔案管理

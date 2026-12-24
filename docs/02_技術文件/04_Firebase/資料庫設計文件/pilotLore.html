@@ -70,7 +70,7 @@
   <div class="data-table-wrap">
     <table class="data-table">
       <tr><th>欄位</th><th>型別</th><th>說明</th></tr>
-      <tr><td>id</td><td>string</td><td>文件 ID <strong>＝ 機師的文件 ID</strong>（<code>pilot_049_海莉絲</code>），比照 <code>pilotResearch</code> 慣例。故事與機師一對一，不另造 slug</td></tr>
+      <tr><td>id</td><td>string</td><td>文件 ID <strong>＝ 機師的文件 ID</strong>（<code>pilot_049_海莉絲</code>）。故事與機師一對一，不另造 slug</td></tr>
       <tr><td>name</td><td>string?</td><td>機師名快照（去正規化）。供稽核記錄的 <code>targetName</code> 與後台列表使用，目標被刪後仍看得懂 log 在講誰</td></tr>
       <tr><td>intro</td><td>string?</td><td>🆕 PLAN-042-E <strong>扉頁簡介</strong>（原 <code>pilots.lore</code>，搬遷 B-2 搬來）。純文字、換行即分段，前台走 <code>readableParagraphs()</code> 排版。
         <br><small style="color:var(--text-dim)">欄位名刻意不叫 <code>lore</code>，避免和集合名、型別名混在一起（決策四）。<strong>署名不在這裡</strong>：搬遷時已從正文尾端切掉、改存 <code>frontSource</code>，所以渲染端<strong>不再跑 <code>stripTrailingSource</code></strong>（那支函式只留給搬遷／對帳腳本用）。

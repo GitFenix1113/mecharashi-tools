@@ -1,12 +1,12 @@
 import { useEffect, useMemo } from 'react'
 import type {
   Pilot, Mech, Module, Weapon, Backpack, BackpackSkillDoc, Component,
-  GlobalResearch, GameBuff, PilotSkillDoc, MechForm, NeuralDriveAbility, LoreDoc, FactionEmblem,
+  GameBuff, PilotSkillDoc, MechForm, NeuralDriveAbility, LoreDoc, FactionEmblem,
   MechLoreDoc, MechMaker, GlossaryTerm, RaidSeason, Stage, Boss,
 } from '../types'
 import { mechModuleSet, type MechModuleSet } from '../utils/mechModules'
 import { relatedSeasons, type RaidSeasonLink } from '../utils/raidView'
-import { useGameData, EMPTY_GLOBAL_RESEARCH, type CollectionKey } from '../contexts/GameDataContext'
+import { useGameData, type CollectionKey } from '../contexts/GameDataContext'
 
 // ── 通用型別 ──────────────────────────────────────────────────────────────────
 
@@ -350,14 +350,6 @@ export function useComponents(): HookResult<Component[]> {
   return { data: components, loading, error }
 }
 
-// ── 全域科研 ──────────────────────────────────────────────────────────────────
-
-export function useGlobalResearch(): HookResult<GlobalResearch> {
-  const { globalResearch } = useGameData()
-  const { loading, error } = useCollections(['globalResearch'])
-  return { data: globalResearch, loading, error }
-}
-
 // ── 配裝模擬器：分階段載入（PLAN-052-B B-1）─────────────────────
 
 /**
@@ -434,7 +426,6 @@ export interface AllGameData {
   backpacks: Backpack[]
   modules: Module[]
   components: Component[]
-  globalResearch: GlobalResearch
   /** PLAN-019-B：可達 buff 收斂用（buffs 集合 + 解析字串 ID 技能的 pilotSkills） */
   buffs: GameBuff[]
   pilotSkills: PilotSkillDoc[]
@@ -452,16 +443,16 @@ export interface AllGameData {
   forms: MechForm[]
 }
 
-const SIMULATOR_KEYS: CollectionKey[] = ['pilots', 'mechs', 'modules', 'weapons', 'backpacks', 'backpackSkills', 'components', 'globalResearch', 'buffs', 'pilotSkills', 'forms']
+const SIMULATOR_KEYS: CollectionKey[] = ['pilots', 'mechs', 'modules', 'weapons', 'backpacks', 'backpackSkills', 'components', 'buffs', 'pilotSkills', 'forms']
 
 export function useAllGameData(): HookResult<AllGameData | null> {
-  const { pilots, mechs, weapons, backpacks, backpackSkills, modules, components, globalResearch, buffs, pilotSkills, forms } = useGameData()
+  const { pilots, mechs, weapons, backpacks, backpackSkills, modules, components, buffs, pilotSkills, forms } = useGameData()
   const { loading, error } = useCollections(SIMULATOR_KEYS)
 
   const data = useMemo<AllGameData | null>(() => {
     if (loading) return null
-    return { pilots, mechs, weapons, backpacks, backpackSkills, modules, components, globalResearch, buffs, pilotSkills, forms }
-  }, [loading, pilots, mechs, weapons, backpacks, backpackSkills, modules, components, globalResearch, buffs, pilotSkills, forms])
+    return { pilots, mechs, weapons, backpacks, backpackSkills, modules, components, buffs, pilotSkills, forms }
+  }, [loading, pilots, mechs, weapons, backpacks, backpackSkills, modules, components, buffs, pilotSkills, forms])
 
   return { data, loading, error }
 }
@@ -501,4 +492,3 @@ export function useIconUsageData(): HookResult<IconUsageData | null> {
 
 // ── 便利重新整理 ─────────────────────────────────────────────────────────────
 
-export { EMPTY_GLOBAL_RESEARCH }

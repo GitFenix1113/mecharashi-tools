@@ -1,19 +1,12 @@
 import { createContext, useContext, useState, useCallback, useRef, type ReactNode } from 'react'
-import type { Pilot, Mech, Module, Weapon, Backpack, BackpackSkillDoc, Component, GlobalResearch, GrayOpsRoster, GameBuff, PilotSkillDoc, GlossaryTerm, NeuralDriveAbility, MechForm, LoreDoc, FactionEmblem, MechLoreDoc, MechMaker, RaidSeason, Stage, Boss } from '../types'
+import type { Pilot, Mech, Module, Weapon, Backpack, BackpackSkillDoc, Component, GrayOpsRoster, GameBuff, PilotSkillDoc, GlossaryTerm, NeuralDriveAbility, MechForm, LoreDoc, FactionEmblem, MechLoreDoc, MechMaker, RaidSeason, Stage, Boss } from '../types'
 import {
   getPilots, getMechs, getModules, getWeapons, getBackpacks, getBackpackSkills, getComponents, getBuffs, getPilotSkills, getGlossaryTerms,
-  getNeuralDriveAbilities, getForms, getPilotLore, getFactionEmblems, getMechLore, getMechMakers, getRaidSeasons, getStages, getBosses, getGlobalResearch, getGrayOpsRoster, getDataVersions, type DataVersions,
+  getNeuralDriveAbilities, getForms, getPilotLore, getFactionEmblems, getMechLore, getMechMakers, getRaidSeasons, getStages, getBosses, getGrayOpsRoster, getDataVersions, type DataVersions,
 } from '../lib/firestoreApi'
 // PLAN-029 Phase 2-3：flag 開時，公開資料與版本改走 Cloudflare Worker 代理（可灰度／回退）
 import { WORKER_ENABLED, getWorkerDataVersions, fetchWorkerCollection } from '../lib/api/workerData'
 import { ALL_COLLECTION_KEYS, skipsLocalCache, type CollectionKey } from '../lib/collectionKeys'
-
-export const EMPTY_GLOBAL_RESEARCH: GlobalResearch = {
-  // PLAN-052-A D-2：三個欄位是 Array 不是 Record（型別原本說謊，線上資料一直是 Array）
-  pilotResearchByClass: [],
-  mechResearchByType:   [],
-  weaponResearchByType: [],
-}
 
 // PLAN-043 事後補強：清單移至零依賴的 lib/collectionKeys.ts，讓 node --test 讀得到
 // （見該檔檔頭：這份清單被四個地方各自複製過，每一份都曾經或正在漂移）。
@@ -101,7 +94,6 @@ export interface GameDataState {
   stages:         Stage[]
   /** PLAN-064 首領。**不落 localStorage**，理由同 stages */
   bosses:         Boss[]
-  globalResearch: GlobalResearch
   grayOpsRoster:  GrayOpsRoster | null
   loadedKeys:     ReadonlySet<CollectionKey>
   errorMap:       Readonly<Partial<Record<CollectionKey, Error>>>
@@ -145,7 +137,6 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   const [raidSeasons,    setRaidSeasons]    = useState<RaidSeason[]>([])
   const [stages,         setStages]         = useState<Stage[]>([])
   const [bosses,         setBosses]         = useState<Boss[]>([])
-  const [globalResearch, setGlobalResearch] = useState<GlobalResearch>(EMPTY_GLOBAL_RESEARCH)
   const [grayOpsRoster,  setGrayOpsRoster]  = useState<GrayOpsRoster | null>(null)
   const [loadedKeys,     setLoadedKeys]     = useState<Set<CollectionKey>>(new Set())
   const [errorMap,       setErrorMap]       = useState<Partial<Record<CollectionKey, Error>>>({})
@@ -185,7 +176,6 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
       case 'raidSeasons':    setRaidSeasons(data as RaidSeason[]); break
       case 'stages':         setStages(data as Stage[]); break
       case 'bosses':         setBosses(data as Boss[]); break
-      case 'globalResearch': setGlobalResearch(data as GlobalResearch); break
       case 'grayOpsRoster':  setGrayOpsRoster(data as GrayOpsRoster | null); break
     }
   }, [])
@@ -193,11 +183,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
   // 抓單一集合的原始資料。WORKER_ENABLED 時走 Worker 代理，否則 Firestore 直連。
   // 兩條路徑回傳形狀一致（Worker 回應刻意對齊 getter），故上游套快取邏輯無須分岔。
   const fetchCollectionData = useCallback(async (key: CollectionKey): Promise<unknown> => {
-    if (WORKER_ENABLED) {
-      const data = await fetchWorkerCollection(key)
-      // globalResearch 缺文件時對齊直連路徑的 EMPTY fallback（避免 null 汙染下游）
-      return key === 'globalResearch' ? (data ?? EMPTY_GLOBAL_RESEARCH) : data
-    }
+    if (WORKER_ENABLED) return fetchWorkerCollection(key)
     switch (key) {
       case 'pilots':         return getPilots()
       case 'mechs':          return getMechs()
@@ -218,7 +204,6 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
       case 'raidSeasons':    return getRaidSeasons()
       case 'stages':         return getStages()
       case 'bosses':         return getBosses()
-      case 'globalResearch': return (await getGlobalResearch()) ?? EMPTY_GLOBAL_RESEARCH
       case 'grayOpsRoster':  return getGrayOpsRoster()
     }
   }, [])
@@ -364,7 +349,7 @@ export function GameDataProvider({ children }: { children: ReactNode }) {
     <GameDataContext.Provider value={{
       pilots, mechs, weapons, backpacks, backpackSkills, modules, components, buffs, pilotSkills, neuralDriveAbilities, glossaryTerms, forms, pilotLore, factionEmblems, mechLore, mechMakers,
       raidSeasons, stages, bosses,
-      globalResearch, grayOpsRoster,
+      grayOpsRoster,
       loadedKeys, errorMap, reloadTick,
       ensureLoaded, reload, patchCollectionItem, removeCollectionItem, patchSingleton,
     }}>

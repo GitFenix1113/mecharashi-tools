@@ -130,14 +130,6 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow write: if isAdmin();
     }
-    match /pilotResearch/{docId} {
-      allow read: if isAdmin();
-      allow write: if isAdmin();
-    }
-    match /globalResearch/{docId} {
-      allow read: if isAdmin();
-      allow write: if isAdmin();
-    }
     match /enemies/{docId} {
       allow read: if isAdmin();
       allow write: if isAdmin();

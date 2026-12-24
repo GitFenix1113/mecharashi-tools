@@ -3,6 +3,7 @@ import type { ChangelogMonth } from './types'
 const dec2026: ChangelogMonth = {
   month: '2026-12',
   entries: [
+    { date: '2026-12-24', type: 'refactor', summary: '移除沒有實際功能的舊「研究所」頁，原網址會自動轉到配裝模擬器。' },
     { date: '2026-12-24', type: 'feat', summary: '配裝模擬器可以選<b>科研特訓</b>，機師、機甲、武器各三格；只列放得進去的，'
       + '互斥的會先寫明換掉哪一個。分享連結、配裝圖與文字摘要都會帶上，「站長的配裝」也補齊了。' },
     { date: '2026-12-24', type: 'fix', summary: '配裝模擬器開著技能選單時按「全部清空」，現在可以直接重新選機師，不會再卡在空的選單。' },

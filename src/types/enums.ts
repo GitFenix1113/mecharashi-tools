@@ -420,14 +420,3 @@ export const GameServer = {
   DAWN_CENTURY:      '破曉世紀',
 } as const;
 export type GameServer = typeof GameServer[keyof typeof GameServer];
-
-// ─── 科研分類常數（與 Firestore globalResearch 結構同步） ──────────────────────
-
-/** 可於科研頁設定的機師職業列表 */
-export const RESEARCH_PILOT_CLASSES = ['格鬥家', '突擊手', '狙擊手', '戰術家', '守護者', '機械師'] as const
-
-/** 可於科研頁設定的機甲類型列表 */
-export const RESEARCH_MECH_TYPES = ['輕型', '中型', '重型'] as const
-
-/** 可於科研頁設定的武器種類列表 */
-export const RESEARCH_WEAPON_TYPES = ['狙擊步槍', '機槍', '重機槍', '刀劍', '拳套'] as const

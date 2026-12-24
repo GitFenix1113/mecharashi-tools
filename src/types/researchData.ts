@@ -4,8 +4,7 @@
 // 不進 Firestore：科研以年為單位才變一次，沒有後台編輯的需要。
 // 各筆以官方編號互相引用（譯名改了關聯也不會斷），斷鏈由 src/lib/researchData.test.ts 把關。
 //
-// ⚠ 舊的 `GlobalResearch`／`PilotResearch`（./research.ts、存在 Firestore）數值大多是佔位或錯位，
-//   要全滿加成請用這裡的 `ResearchBonuses`。
+// 要全滿加成請用 `ResearchBonuses`。Firestore 上的舊科研表已於 2026-12-24 退場（PLAN-066 D-1）。
 
 import type { DescriptionRefs } from './common'
 import type { ArmorType, PilotClass, WeaponKind } from './enums'

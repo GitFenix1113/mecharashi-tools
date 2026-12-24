@@ -149,6 +149,7 @@ test('只做轉址的 index route 不納入統計，但其下層照常計數', (
   // /versions 是 <Navigate to="quick" replace />，使用者停不到那個網址上。
   // 記它會多算一筆幽靈瀏覽，並讓「三個檢視各佔多少」（PLAN-050 A-6）失真。
   assert.equal(isTracked('/versions'), false)
+  assert.equal(isTracked('/research'), false)
   assert.equal(isTracked('/versions/quick'), true)
   assert.equal(isTracked('/versions/grayops'), true)
   assert.equal(isTracked('/versions/timeline'), true)

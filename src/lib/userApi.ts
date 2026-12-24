@@ -10,7 +10,7 @@ import {
 } from 'firebase/firestore'
 import { db } from './firebase'
 import { WORKER_ENABLED, fetchWorkerSiteTeam } from './api/workerData'
-import type { ProfileRole, UserProfile, UserResearchLevels, SiteTeamMember } from '../types'
+import type { ProfileRole, UserProfile, SiteTeamMember } from '../types'
 
 const profileDoc = (uid: string) => doc(db, 'users', uid, 'profile', 'main')
 
@@ -33,7 +33,6 @@ export async function initUserProfile(
     uid,
     ...data,
     role: 'USER',
-    researchLevels: { pilotByClass: {}, mechByType: {}, weaponByType: {} },
     createdAt: now,
     updatedAt: now,
   }
@@ -99,17 +98,6 @@ export async function getSiteTeamProfiles(): Promise<SiteTeamMember[]> {
 
 export async function updateUserRole(uid: string, role: ProfileRole): Promise<void> {
   await setDoc(profileDoc(uid), { role, updatedAt: new Date().toISOString() }, { merge: true })
-}
-
-export async function saveResearchLevels(
-  uid: string,
-  levels: UserResearchLevels
-): Promise<void> {
-  await setDoc(
-    profileDoc(uid),
-    { researchLevels: levels, updatedAt: new Date().toISOString() },
-    { merge: true }
-  )
 }
 
 // ── 配裝存檔已移出本檔（PLAN-052-E B-6，2026-08-29）─────────────────────────

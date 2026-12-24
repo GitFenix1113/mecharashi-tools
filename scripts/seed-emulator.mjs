@@ -82,7 +82,6 @@ async function seedAdmin(email, password, displayName) {
     displayName,
     photoURL: null,
     role: 'OWNER', // ← 這一行就是「偽造管理員」的全部；rules 的 isAdmin() 讀的是同一份文件
-    researchLevels: { pilotByClass: {}, mechByType: {}, weaponByType: {} },
     createdAt: now,
     updatedAt: now,
     avatarType: null,

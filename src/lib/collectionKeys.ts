@@ -27,7 +27,7 @@ export const ARRAY_COLLECTION_KEYS = [
 ] as const
 
 /** 單一文件（singleton）集合；Worker 代理與快取層都走另一條分支。 */
-export const SINGLETON_COLLECTION_KEYS = ['globalResearch', 'grayOpsRoster'] as const
+export const SINGLETON_COLLECTION_KEYS = ['grayOpsRoster'] as const
 
 export type ArrayCollectionKey = typeof ARRAY_COLLECTION_KEYS[number]
 export type SingletonCollectionKey = typeof SINGLETON_COLLECTION_KEYS[number]

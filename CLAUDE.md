@@ -238,7 +238,7 @@ barrel 按領域拆檔（`pilot` / `mech` / `weapon` / `module` / `backpack` / `
   後台 `/admin/raids` 校譯名、看差異後發布到 `raidSeasons`／`stages`／`bosses`（發布會自己 bump 三個版本）。**別用腳本直接改這三個集合**——下次發布會被草稿蓋回；
   譯名錯到後台「譯名校對」（`raidTerms`）、回合／陣容／數值錯到後台「修正」（`raidOverrides`），兩者重跑匯入都不會洗掉；整批同類的錯才改匯入腳本。照抄清單在匯入報告與 `public/images/game/README.md`。
 - **科研與 EX 技能（PLAN-066）是靜態檔、不進 Firestore**：`src/data/research/*.json` 由 `node scripts/import-research.mjs --write` 整批重寫，**不要手改**；台版為正本、陸版只補台版還沒有的（標 `cn: true`），
-  譯字錯改 `scripts/lib/researchOverrides.json`。EX 技能的 `ex_<官方編號>` 已進分享碼，新增後要跑 `check-share-ids --accept` 發號（特訓直接存官方編號，不必發號）。資料庫裡的 `globalResearch`／`pilotResearch` 是舊佔位值，別拿來算。
+  譯字錯改 `scripts/lib/researchOverrides.json`。EX 技能的 `ex_<官方編號>` 已進分享碼，新增後要跑 `check-share-ids --accept` 發號（特訓直接存官方編號，不必發號）。資料庫的舊科研表（`globalResearch`／`pilotResearch`）與「研究所」頁已於 2026-12-24 退場。
 - **官網爬蟲已退場（2026-10-11）**：`scrape-pilots-v3.js`、`scrape-mechs.js`、`scrape-weapons.js`、`scrape-modules.js`、`scrape-components.js`、`scrape-backpacks.js`、`scrape-skill-icons.mjs`
   與 `package.json` 的 `scrape:*`／`migrate*` 指令都已移出 repo。原檔封存在 `E:\Mecharashi_Data\script-archive\2026-10-11\`（多數本來就被 `.gitignore` 擋著、git 裡沒有），
   清單與理由見該夾的 `README.md`。**不要主動提議用爬蟲補資料，也不要把它們搬回來。**

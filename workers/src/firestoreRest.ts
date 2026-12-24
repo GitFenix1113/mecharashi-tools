@@ -174,7 +174,7 @@ export async function readCounterField(
 }
 
 /**
- * 讀取單一文件（singleton 集合用，如 globalResearch/grayOpsRoster），
+ * 讀取單一文件（singleton 文件用），
  * 回 `{ ...decodedFields, id }` 或 null（不存在）。
  */
 export async function getDocument(

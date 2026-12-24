@@ -90,8 +90,7 @@
       <tr><td>displayName</td><td>string</td><td>顯示名稱</td></tr>
       <tr><td>email</td><td>string</td><td>電子郵件。<strong>僅本人與管理員讀得到</strong>——後台使用者管理用，不在首頁團隊名單的公開白名單內（PLAN-051）</td></tr>
       <tr><td>role</td><td>ProfileRole</td><td>角色 Enum：USER / LORE_EDITOR / ADMIN / OWNER（GUEST 不存於 DB）。型別 <code>ProfileRole = Exclude&lt;UserRole, 'GUEST'&gt;</code>（<code>src/types/user.ts</code>）；LORE_EDITOR＝故事館協作編輯（PLAN-042-H），只能寫故事館四個集合</td></tr>
-      <tr><td>globalResearch</td><td>object</td><td>玩家的全域科研等級設定</td></tr>
-      <tr><td>pilotResearchSelections</td><td>object</td><td>各機師的個別科研選擇（{ pilotId: { slot1: optionIdx, ... } }）</td></tr>
+      <tr><td>researchLevels</td><td>object</td><td><strong>已停用。</strong>舊「研究所」頁的滑桿值，只有 2026-12-24 以前註冊的會員有這個欄位；沒有程式再讀寫，也刻意不清（PLAN-066 D-1）</td></tr>
       <tr><td>createdAt</td><td>timestamp</td><td>帳號建立時間</td></tr>
       <tr><td>avatarType</td><td>'upload' | 'pilot' | 'google' | null</td><td>頭像來源模式；null = 首字母預設頭像</td></tr>
       <tr><td>avatarUrl</td><td>string | null</td><td>上傳頭像的 Cloudinary <code>secure_url</code>（avatarType='upload' 時有值；舊版 Firebase Storage URL 已廢棄）</td></tr>

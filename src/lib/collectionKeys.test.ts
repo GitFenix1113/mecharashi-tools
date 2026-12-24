@@ -39,8 +39,8 @@ test('Worker 的 ARRAY_COLLECTIONS 涵蓋全部陣列型集合（漏了 → 正�
 
 test('Worker 額外代理的集合不得誤植為前端集合鍵（反向檢查，避免清單無聲膨脹）', () => {
   const worker = literalStrings(read('workers/src/index.ts'), 'const ARRAY_COLLECTIONS')
-  // Worker 另代理兩個「前端不走 GameDataContext」的公開集合，屬預期差異
-  const EXPECTED_EXTRA = ['pilotResearch', 'patchVersions']
+  // Worker 另代理一個「前端不走 GameDataContext」的公開集合，屬預期差異
+  const EXPECTED_EXTRA = ['patchVersions']
   const extra = worker.filter((k) => !ARRAY_COLLECTION_KEYS.includes(k as never) && !EXPECTED_EXTRA.includes(k))
   assert.deepEqual(extra, [], `Worker 多出未預期的集合：${extra.join('、')}`)
 })
