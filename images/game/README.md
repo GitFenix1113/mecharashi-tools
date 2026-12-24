@@ -121,6 +121,16 @@ icons/                圖示圖庫（PLAN-055／056）：扁平、一張圖一�
 **什麼時候才需要找人改程式**：報告出現「觸發器型別沒對到」「屬性標籤沒收」「回歸基準不符」——那是遊戲改了規則；
 前台不會因此出錯，只會把那幾筆顯示成「特定條件觸發」。首領面板整組空白＝本機少了 `scripts/lib/raid_estimate.py`（報告第二條有複製指令）。
 
+## 科研與 EX 技能（讀參數資料包，不是圖片；PLAN-066）
+
+台版改版重新解包，或陸版有新擷取之後：
+
+1. `node scripts/import-research.mjs`（預覽，不寫檔）：看哪些檔案有變動、陸版先行內容有哪些。
+2. `node scripts/import-research.mjs --write`：重寫 `src/data/research/`。台版更新後，原本標 `cn` 的陸版內容會自動換成官方繁中。
+3. 照報告的「下一步」做（✅／⬜）。有新的 EX 技能要發分享碼號碼，忘了的話 `npm test` 會擋。
+
+轉換出來的字不對，在 `scripts/lib/researchOverrides.json` 的 `cnTexts` 加一行 `"簡中原文": "想要的繁中"` 再重跑。
+
 ## 劇情故事館（讀台版解包；PLAN-042-J 起連場景圖一起）
 
 台版改版、重新解包到 `E:/Mecharashi_data_TW*/` 之後，一樣照抄、不需要 AI：
