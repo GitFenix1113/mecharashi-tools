@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN-070 武器圖鑑與武裝討伐連接 — 進度表 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../../_shared/style.css">
+<style>
+/* ── Status Badges ── */
+.status {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.status.done     { background: rgba(34,197,94,0.15);  color: var(--accent-green);  border: 1px solid rgba(34,197,94,0.3); }
+.status.doing    { background: rgba(34,211,238,0.15);  color: var(--accent-cyan);   border: 1px solid rgba(34,211,238,0.3); }
+.status.pending  { background: rgba(107,114,128,0.15);color: var(--text-dim);      border: 1px solid rgba(107,114,128,0.3); }
+.status.blocked  { background: rgba(239,68,68,0.15);  color: var(--accent-red);    border: 1px solid rgba(239,68,68,0.3); }
+
+/* ── Task List ── */
+.task-group {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.task-group-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+.task-group-title {
+  font-weight: 700;
+  font-size: 15px;
+  flex: 1;
+}
+.task-group-meta {
+  font-size: 12px;
+  color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.task-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: start;
+  gap: 16px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.task-row:last-child { border-bottom: none; }
+.task-row:hover { background: rgba(255,255,255,0.02); }
+
+.task-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.task-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.task-file {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent-green);
+  margin-top: 5px;
+}
+.task-assignee {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  text-align: right;
+  padding-top: 2px;
+}
+
+/* ── Progress Bar ── */
+.progress-wrap { margin: 20px 0 32px; }
+.progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.progress-bar-bg {
+  height: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan));
+  transition: width 0.4s ease;
+}
+
+/* ── Summary Cards ── */
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.summary-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+.summary-num  { font-size: 28px; font-weight: 900; font-family: 'Orbitron', sans-serif; }
+.summary-lbl  { font-size: 11px; color: var(--text-dim); margin-top: 4px; letter-spacing: 1px; }
+
+/* ── Impact Badge ── */
+.impact-note {
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 16px 0 28px;
+}
+.impact-note strong { color: var(--accent-green); }
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../../index.html">📋 文件首頁</a>
+    <span>›</span>
+    <a href="../../index.html">階段性開發計畫</a>
+    <span>›</span>
+    <a href="../index.html">執行中</a>
+    <span>›</span>
+    <span class="current">PLAN-070 進度表</span>
+  </div>
+</nav>
+
+<header class="hero" style="background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(34,211,238,0.12) 0%, transparent 60%), var(--bg-dark);">
+  <div class="hero-badge cyan">◆ PLAN-070</div>
+  <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-cyan) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+    進度表<span style="-webkit-text-fill-color:var(--text-secondary);">武器圖鑑與武裝討伐連接</span>
+  </h1>
+  <p class="hero-sub">各工作項目狀態追蹤 · 建立於 2026-12-25</p>
+</header>
+
+<main class="container">
+
+<!-- 總進度 -->
+<section class="section">
+  <div class="section-label cyan">Progress</div>
+  <div class="section-title">總進度</div>
+
+  <div class="summary-row">
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--accent-green)">11</div>
+      <div class="summary-lbl">已完成</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--accent-cyan)">0</div>
+      <div class="summary-lbl">進行中</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--text-dim)">1</div>
+      <div class="summary-lbl">待開始</div>
+    </div>
+    <div class="summary-card">
+      <div class="summary-num" style="color:var(--text-primary)">11</div>
+      <div class="summary-lbl">開發者任務</div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-label">
+      <span>整體完成度</span>
+      <span style="color:var(--accent-cyan);">11 / 12</span>
+    </div>
+    <div class="progress-bar-bg">
+      <div class="progress-bar-fill" style="width: 92%"></div>
+    </div>
+  </div>
+
+  <div class="impact-note">
+    <strong>目標效果：</strong>
+    看到一把想要的武器，一鍵就到該打的那一關；打某一期討伐時，知道每一關的材料能做什麼。
+  </div>
+</section>
+
+<!-- Phase A -->
+<section class="section">
+  <div class="section-label cyan">Phase A</div>
+  <div class="section-title">生產對照檔</div>
+  <div class="section-desc">從參數資料包產生一份只存官方編號的靜態檔，並讓例行匯入流程自動維護它。</div>
+
+  <div class="task-group">
+    <div class="task-row">
+      <div>
+        <div class="task-name">A-1 &nbsp; 擷取段讀生產清單、材料名稱與關卡掉落</div>
+        <div class="task-desc">生產清單 → 配方（材料、前置武器、產物）→ 背包圖紙的實際產物；關卡獎勵包 → 材料掉在哪一關、哪個難度。只多輸出新欄位、草稿內容不變，不動 PARSER_VERSION。</div>
+        <div class="task-file">scripts/extract-raid-dungeons.py</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">A-2 &nbsp; 匯入段產生對照檔並加進報告清單</div>
+        <div class="task-desc"><code>--write</code> 或 <code>--static</code> 時更新；台版為正本。報告列出站上還沒有文件的產物，以及「材料只在高難度掉」這類不合現行規律的情況。</div>
+        <div class="task-file">scripts/import-raid-dungeons.mjs、scripts/lib/raidProduction.mjs、src/data/raidProduction.json</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">A-3 &nbsp; 查詢函式與測試</div>
+        <div class="task-desc">武器／背包 → 期與關卡；期 → 產物；關卡 → 材料與用途。測試直接驗資料檔。</div>
+        <div class="task-file">src/utils/raidProduction.ts</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+</section>
+
+<!-- Phase B -->
+<section class="section">
+  <div class="section-label cyan">Phase B</div>
+  <div class="section-title">武器側：取得方式</div>
+  <div class="section-desc">從任何一把武器或背包看得到出自哪一期、要什麼材料、打哪一關。</div>
+
+  <div class="task-group">
+    <div class="task-row">
+      <div>
+        <div class="task-name">B-1 &nbsp; 武器詳情頁的製作卡</div>
+        <div class="task-desc">補上取得的期數、材料與數量、掉落關卡；關卡名直接連到那一關。</div>
+        <div class="task-file">src/pages/weapons/WeaponDetailPage.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">B-2 &nbsp; 全站武器與背包浮窗</div>
+        <div class="task-desc">底部多一行「武裝討伐 第 N 期」，連到主要掉落的關卡。只有真的出自討伐的才會載入期數資料。</div>
+        <div class="task-file">src/components/refs/EntityRefView.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">B-3 &nbsp; 背包圖鑑的浮窗</div>
+        <div class="task-desc">背包沒有自己的詳情頁，取得方式寫在圖鑑的浮窗與手機底部面板；複合武器同樣處理。</div>
+        <div class="task-file">src/pages/backpacks/BackpacksPage.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">B-4 &nbsp; 討伐頁網址指定關卡</div>
+        <div class="task-desc"><code>?stage=4</code> 直接展開並捲到第 4 個關卡組；換關時也寫回網址。</div>
+        <div class="task-file">src/lib/raidGuides.ts、src/pages/raids/RaidSeasonPage.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+</section>
+
+<!-- Phase C -->
+<section class="section">
+  <div class="section-label cyan">Phase C</div>
+  <div class="section-title">討伐側：本期武裝生產</div>
+  <div class="section-desc">從一期討伐看得到能做的全部武器與背包，以及每一關掉的材料用在哪裡。</div>
+
+  <div class="task-group">
+    <div class="task-row">
+      <div>
+        <div class="task-name">C-1 &nbsp; 本期武裝生產區塊</div>
+        <div class="task-desc">取代取自時間線的獎勵區塊；S+ → SS 成對，附專屬機師，特種背包製作另列。第 2 期起都有。</div>
+        <div class="task-file">src/components/raids/RaidProductionPanel.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">C-2 &nbsp; 關卡選單與每關掉落材料</div>
+        <div class="task-desc">選單標出這一關的材料能做什麼；關卡情報列出每種材料用在哪幾件、各要幾個。</div>
+        <div class="task-file">src/components/raids/RaidSeasonView.tsx、RaidStageSection.tsx</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+</section>
+
+<!-- Phase D -->
+<section class="section">
+  <div class="section-label cyan">Phase D</div>
+  <div class="section-title">文件與上線</div>
+  <div class="section-desc"></div>
+
+  <div class="task-group">
+    <div class="task-row">
+      <div>
+        <div class="task-name">D-1 &nbsp; 同步頁面規劃與例行流程說明</div>
+        <div class="task-desc">武裝討伐、武器、背包的頁面規劃；匯入流程的照抄清單。</div>
+        <div class="task-file">docs/03_頁面規劃/、public/images/game/README.md</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">D-2 &nbsp; 瀏覽器驗收</div>
+        <div class="task-desc">桌面與手機各看武器頁、浮窗、背包圖鑑、有通關紀錄與沒有的討伐期。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">D-3 &nbsp; 提交、推送與線上複驗</div>
+        <div class="task-desc">站長同意後推送。</div>
+      </div>
+      <div class="task-assignee">站長同意</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 階段性開發計畫 · PLAN-070 — <a href="../index.html" style="color:var(--accent-cyan);text-decoration:none;">← 執行中</a>
+</footer>
+
+</body>
+</html>

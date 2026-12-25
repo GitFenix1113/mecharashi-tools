@@ -156,7 +156,8 @@
     <div class="card orange">
       <div class="card-icon">⚗️</div>
       <h3>製作 · 進階關係（PLAN-031）</h3>
-      <p>「前置／可進階為」進階鏈（2026-10-11 起直式兩行，本武器即本頁、不再畫成鏈中間的 chip）：由 <code>upgrade.fromWeaponId</code> 前端建正/反向索引（<code>buildUpgradeIndex</code>），覆蓋全站 42 條製作邊、皆可點擊互連。技能列表並標示「進階新增 / 融合技能」（母子武器技能名差集，即時計算）。<br>複合武器（<code>upgrade.station==='specialBackpack'</code>）額外顯示「特種背包製作」badge 與「融合自 ○○背包」（<code>fusedBackpackId</code> 查表；只在複合武器頁才載入 backpacks）。無 <code>upgrade</code> 值時整區不渲染。<br>
+      <p>「前置／可進階為」進階鏈（2026-10-11 起直式兩行，本武器即本頁、不再畫成鏈中間的 chip）：由 <code>upgrade.fromWeaponId</code> 前端建正/反向索引（<code>buildUpgradeIndex</code>），覆蓋全站 42 條製作邊、皆可點擊互連。技能列表並標示「進階新增 / 融合技能」（母子武器技能名差集，即時計算）。<br>複合武器（<code>upgrade.station==='specialBackpack'</code>）額外顯示「特種背包製作」badge 與「融合自 ○○背包」（<code>fusedBackpackId</code> 查表；只在複合武器頁才載入 backpacks）。無 <code>upgrade</code> 值、也沒有取得方式時整區不渲染。<br>
+      取得方式（PLAN-070，2026-12-25）：出自武裝討伐的武器多列期數（連到該期）、材料與數量、掉落關卡（連到那一關，<code>/raids/raid-19?stage=4</code>）；複合武器的材料標「圖紙材料」。只顯示已發布的期，不在生產清單的武器什麼都不寫，不下「無法取得」的結論。<br>
       鏈上的武器 chip 與「同類專武」共用 <code>WeaponHoverLink</code>：滑過預覽技能（2026-10-11）。</p>
     </div>
     <div class="card yellow">
