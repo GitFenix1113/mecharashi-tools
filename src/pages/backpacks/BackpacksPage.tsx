@@ -6,6 +6,9 @@ import { useGameData } from '../../contexts/GameDataContext'
 import { BottomSheet } from '../../components/common/BottomSheet'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useDragOffset } from '../../hooks/useDragOffset'
+import { useRaidSource } from '../../hooks/useRaidSource'
+import { raidGearKey } from '../../utils/raidProduction'
+import { RaidSourceRows } from '../../components/raids/RaidSource'
 import {
   BACKPACK_TYPE_CONFIG,
   ASSEMBLABLE_ARMOR_CONFIG,
@@ -85,6 +88,7 @@ function BackpackTooltipContent({ bp, skills, prereqName, pinned = false }: {
   prereqName?: string
   pinned?: boolean
 }) {
+  const raidSource = useRaidSource(raidGearKey('backpack', bp.gameRef?.backpackInfoId))
   return (
     <>
       <div
@@ -138,6 +142,8 @@ function BackpackTooltipContent({ bp, skills, prereqName, pinned = false }: {
               : <div className="text-text-dim">前置主背包未設定</div>}
           </div>
         )}
+        {/* PLAN-070：圖紙的材料出自哪一期武裝討伐、打哪一關 */}
+        {raidSource && <dl className="bg-bg-dark rounded-lg p-2.5 space-y-2"><RaidSourceRows source={raidSource} /></dl>}
 
         {/* PLAN-043：掛載技能（可多個；階梯技能顯示該級的階名與正文） */}
         {skills.map((sk) => (
@@ -191,6 +197,7 @@ function WeaponProjectionContent({ w, skills, parentName, fusedBackpackName, onN
     { label: '暴擊', value: w.critValue.toLocaleString() },
     { label: '重量', value: w.weight.toString() },
   ]
+  const raidSource = useRaidSource(raidGearKey('weapon', w.gameRef?.weaponInfoId))
   return (
     <>
       <div data-drag-handle className="flex items-start gap-3 mb-3 flex-shrink-0">
@@ -221,6 +228,7 @@ function WeaponProjectionContent({ w, skills, parentName, fusedBackpackName, onN
             ? <div>融合自 <span className="text-text-primary">{fusedBackpackName}</span></div>
             : <div className="text-text-dim">融合背包待確認</div>}
         </div>
+        {raidSource && <dl className="bg-bg-dark rounded-lg p-2.5 space-y-2"><RaidSourceRows source={raidSource} onNavigate={onNavigate} /></dl>}
 
         {/* gate 接解析後的陣列：w.skills.length 對 union 恆真，技能庫未載入時會渲染空框 */}
         {skills.length > 0 && (

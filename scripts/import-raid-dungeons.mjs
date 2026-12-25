@@ -15,8 +15,10 @@
  *
  * ── 參數 ──────────────────────────────────────────────────────────────
  *   --write             寫入 raidDrafts（以及「台版官方譯名」「站上既有譯名」進 raidTerms，只補缺、不覆蓋人工校過的）
- *                       同時更新首領半身像對照檔 src/data/raidBossFaces.json（靜態檔，有變動要 commit 推送前台才會換圖）
- *   --faces             只更新上面那份首領圖對照檔，不寫資料庫（補圖之後用）
+ *                       同時更新兩份靜態檔（有變動要 commit 推送，前台才會換）：
+ *                         src/data/raidBossFaces.json   首領半身像對照
+ *                         src/data/raidProduction.json  生產清單：每期能做的武器與背包、材料、掉落關卡（PLAN-070）
+ *   --static            只更新上面兩份靜態檔，不寫資料庫（補圖、站上新武器建檔之後用；舊名 --faces 仍可用）
  *   --season 9,21       只處理這幾期
  *   --refresh           強制重新擷取
  *   --extract <檔案>     指定擷取結果（不檢查是否過期）
@@ -40,6 +42,7 @@ import { fileURLToPath } from 'url'
 import * as R from './lib/raidRender.mjs'
 import { Translator, TERM_KINDS, machine, termHash } from './lib/raidI18n.mjs'
 import { pairOfficial, twWeeks } from './lib/raidTwText.mjs'
+import { buildRaidProduction, serializeRaidProduction } from './lib/raidProduction.mjs'
 import { localDate } from './lib/gameDump.mjs'
 import anomaliesCfg from './lib/raidAnomalies.json' with { type: 'json' }
 import regression from './lib/raidRegression.json' with { type: 'json' }
@@ -68,7 +71,7 @@ const argv = process.argv.slice(2)
 const flag = (n) => argv.includes(n)
 const opt = (n) => { const i = argv.indexOf(n); return i >= 0 ? argv[i + 1] : undefined }
 const WRITE = flag('--write')
-const WRITE_FACES = WRITE || flag('--faces')
+const WRITE_STATIC = WRITE || flag('--static') || flag('--faces')
 const REFRESH = flag('--refresh')
 const ONLY = opt('--season') ? new Set(opt('--season').split(',').map(Number)) : null
 const FROM_BACKUP = opt('--from-backup')
@@ -123,6 +126,7 @@ function loadExtract() {
   else if (pkg && data.meta.build.package !== pkg) reason = `資料包換新：${data.meta.build.package} → ${pkg}`
   else if (data.meta.parserVersion !== parserVersion()) reason = `擷取規則改版：v${data.meta.parserVersion} → v${parserVersion()}`
   else if (!data.meta.unitArt) reason = '補上首領立繪鍵'
+  else if (!data.meta.production) reason = '補上生產清單'
   else if (fs.existsSync(ESTIMATE_SCRIPT) && fs.statSync(ESTIMATE_SCRIPT).mtimeMs > fs.statSync(file).mtimeMs) reason = '面板推算段有更新'
   else if (!data.meta.estimate && fs.existsSync(ESTIMATE_SCRIPT)) reason = '面板推算段已就位'
   if (reason) {
@@ -138,7 +142,8 @@ function loadTwExtract() {
   const db = path.join(TW_PACKAGE, '遊戲資料.sqlite')
   const read = () => JSON.parse(fs.readFileSync(TW_EXTRACT, 'utf8'))
   if (!fs.existsSync(db)) return fs.existsSync(TW_EXTRACT) ? read() : null
-  const fresh = fs.existsSync(TW_EXTRACT) && !REFRESH && fs.statSync(TW_EXTRACT).mtimeMs > fs.statSync(db).mtimeMs && read().meta.parserVersion === parserVersion()
+  const current = (meta) => meta.parserVersion === parserVersion() && meta.production
+  const fresh = fs.existsSync(TW_EXTRACT) && !REFRESH && fs.statSync(TW_EXTRACT).mtimeMs > fs.statSync(db).mtimeMs && current(read().meta)
   if (!fresh) {
     console.log('… 擷取台版資料包（官方譯名）')
     fs.mkdirSync(path.dirname(TW_EXTRACT), { recursive: true })
@@ -151,6 +156,11 @@ function loadTwExtract() {
 // ─── ② 站上資料（時間線、對照表、已發布版本）──────────────────────────────────
 async function loadSite() {
   const names = (docs) => new Set(docs.map((d) => d.name).filter(Boolean))
+  // 生產清單用官方編號對站上文件（名稱會漏：官方「戕神者」站上是「弒神者(戕神者)」）
+  const linked = (weapons, backpacks) => ({
+    weapon: new Set(weapons.map((d) => d.gameRef?.weaponInfoId).filter(Boolean)),
+    backpack: new Set(backpacks.map((d) => d.gameRef?.backpackInfoId).filter(Boolean)),
+  })
   if (FROM_BACKUP) {
     const read = (c) => {
       const f = path.join(FROM_BACKUP, `${c}.json`)
@@ -164,6 +174,7 @@ async function loadSite() {
       published: { seasons: toMap(read('raidSeasons')), stages: toMap(read('stages')), bosses: toMap(read('bosses')) },
       drafts: toMap(read('raidDrafts')),
       known: { mech: names(read('mechs')), unit: names(read('pilots')), weapon: names(read('weapons')), backpack: names(read('backpacks')) },
+      linked: linked(read('weapons'), read('backpacks')),
     }
   }
   const key = path.join(ROOT, 'serviceAccountKey.json')
@@ -187,6 +198,7 @@ async function loadSite() {
     published: { seasons: toMap(seasons), stages: toMap(stages), bosses: toMap(bosses) },
     drafts: toMap(drafts),
     known: { mech: names(mechs), unit: names(pilots), weapon: names(weapons), backpack: names(backpacks) },
+    linked: linked(weapons, backpacks),
   }
 }
 
@@ -641,6 +653,15 @@ function bossFaces(results, ex) {
   return { text, changed, missing, count: Object.keys(faces).length }
 }
 
+// ─── 生產清單（src/data/raidProduction.json，PLAN-070）──────────────────────────
+const PRODUCTION_FILE = path.join(ROOT, 'src/data/raidProduction.json')
+function raidProduction(ex, twEx, linked) {
+  const r = buildRaidProduction(ex, twEx, linked)
+  const text = serializeRaidProduction(r.data)
+  const changed = !fs.existsSync(PRODUCTION_FILE) || fs.readFileSync(PRODUCTION_FILE, 'utf8').replace(/\r\n/g, '\n') !== text
+  return { ...r, text, changed, seasons: Object.keys(r.data.seasons).length }
+}
+
 // ─── ④ 回歸基準 ────────────────────────────────────────────────────────────
 function checkRegression(ex) {
   const out = []
@@ -711,7 +732,10 @@ ${step(rep.termShard.bytes < TERM_SHARD_LIMIT * 0.9, `譯名表容量：最大�
 ${step(rep.pendingTotal === 0, `譯名待校 ${rep.pendingTotal} 筆（名詞 ${rep.pendingNames}）——到後台 /admin/raids 的譯名校對逐條確認；不校也能發布，前台會標「待校」`)}
 ${step(rep.meta.written || rep.seasons.every((s) => s.draftSame), rep.meta.written ? '草稿已寫入 raidDrafts' : '寫入草稿（只寫 raidDrafts，不碰前台）', rep.meta.written ? null : 'node scripts/import-raid-dungeons.mjs --write')}
 ${step(!rep.faces.missing.length, rep.faces.missing.length ? `首領半身像：${rep.faces.missing.length} 位圖庫裡沒有（見明細），前台先顯示名字首字。補圖後再跑一次更新對照檔` : `首領半身像都有圖（${rep.faces.count} 位）`, rep.faces.missing.length ? 'node scripts/import-game-assets.mjs --npc' : null)}
-${step(!rep.faces.changed, rep.faces.changed ? '更新首領圖對照檔（上面的 --write 也會一起更新）；更新後要 commit 推送，前台才會換圖' : '首領圖對照檔 src/data/raidBossFaces.json 是最新的（剛更新過的話記得 commit 推送）', rep.faces.changed ? 'node scripts/import-raid-dungeons.mjs --faces' : null)}
+${step(!rep.faces.changed, rep.faces.changed ? '更新首領圖對照檔（上面的 --write 也會一起更新）；更新後要 commit 推送，前台才會換圖' : '首領圖對照檔 src/data/raidBossFaces.json 是最新的（剛更新過的話記得 commit 推送）', rep.faces.changed ? 'node scripts/import-raid-dungeons.mjs --static' : null)}
+${step(!rep.production.oddDrops.length, `生產清單的材料都在初試就會掉${rep.production.oddDrops.length ? `：${rep.production.oddDrops.length} 筆例外（見明細），前台只寫關卡、沒寫難度，要請開發者改 src/utils/raidProduction.ts` : ''}`)}
+${step(!rep.production.unlinked.length, rep.production.unlinked.length ? `生產清單有 ${rep.production.unlinked.length} 件站上還沒有（見明細），前台先只寫名稱。後台建檔、補上官方編號後再更新一次` : `生產清單的武器與背包站上都有（${rep.production.seasons} 期 ${rep.production.count} 件）`, rep.production.unlinked.length ? 'node scripts/backfill-game-join-keys.mjs\nnode scripts/import-raid-dungeons.mjs --static' : null)}
+${step(!rep.production.changed, rep.production.changed ? '更新生產清單（上面的 --write 也會一起更新）；更新後要 commit 推送，武器頁與討伐頁才會換' : '生產清單 src/data/raidProduction.json 是最新的（剛更新過的話記得 commit 推送）', rep.production.changed ? 'node scripts/import-raid-dungeons.mjs --static' : null)}
 ${step(rep.seasons.every((s) => s.diff === 'same'), `後台審核發布：${rep.seasons.filter((s) => s.diff !== 'same').length} 期有差異或是新期——到 /admin/raids 看差異、按「發布」`)}
 </ol>
 <h2>各期</h2><table><tr><th>期</th><th>期名</th><th>台版</th><th>版本</th><th>關卡組／首領</th><th>待校</th><th>異常</th><th>與已發布比較</th><th>草稿大小</th></tr>${rows}</table>
@@ -725,6 +749,8 @@ ${list('強敵圖鑑不一致', rep.atlasMismatch.map((a) => `第 ${a.season} �
 ${list('沒轉換的文字標籤', rep.unknownTags)}
 ${list('解不出的引用', rep.missingRefs)}
 ${list('圖庫裡沒有的首領圖（首領：立繪鍵）', rep.faces.missing)}
+${list('生產清單：站上還沒有的產物', rep.production.unlinked)}
+${list('生產清單：不合規律的掉落', rep.production.oddDrops)}
 ${list('其他問題', rep.issues)}
 ${list('台版官方譯名：與機轉不同的（原文／機轉 → 官方）', (rep.twText?.changed || []).map((x) => `[${x.kind}] ${x.cn}／${x.was} → ${x.tw}`))}
 ${list('台版有兩種以上寫法，沒有自動採用', rep.twConflicts.map((c) => `${c.cn} → ${c.tws.join('｜')}`))}
@@ -831,9 +857,14 @@ async function main() {
 
   const faces = bossFaces(results, ex)
   let written = false
-  if (WRITE_FACES && faces.changed) {
+  const production = raidProduction(ex, twEx, site.linked)
+  if (WRITE_STATIC && faces.changed) {
     fs.writeFileSync(FACES_FILE, faces.text)
     console.log(`✓ 首領圖對照檔已更新：src/data/raidBossFaces.json（${faces.count} 位，記得 commit 推送）`)
+  }
+  if (WRITE_STATIC && production.changed) {
+    fs.writeFileSync(PRODUCTION_FILE, production.text)
+    console.log(`✓ 生產清單已更新：src/data/raidProduction.json（${production.seasons} 期 ${production.count} 件，記得 commit 推送）`)
   }
   if (WRITE) {
     const db = site.db
@@ -873,7 +904,11 @@ async function main() {
     twText: twEx ? { buildNum: twEx.meta.build.buildNum, lastSeason: Math.max(...twEx.seasons.map((s) => s.id)), added: officialSeeds.length, changed: officialChanged } : null,
     twConflicts: official.conflicts.filter((c) => usedCn.has(c.cn)),
     cnWeeks: report.cnWeeks,
-    faces: { count: faces.count, missing: faces.missing, changed: faces.changed && !WRITE_FACES },
+    faces: { count: faces.count, missing: faces.missing, changed: faces.changed && !WRITE_STATIC },
+    production: {
+      seasons: production.seasons, count: production.count, unlinked: production.unlinked, oddDrops: production.oddDrops,
+      changed: production.changed && !WRITE_STATIC,
+    },
     termShard: { kind: bigKind, bytes: bigBytes },
   }
   const out = writeReport(rep)

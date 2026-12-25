@@ -215,22 +215,32 @@ export interface RaidGuideEntryStage {
 
 /** 有通關紀錄的關卡分成三頁：關卡情報、出戰配置、戰鬥重播 */
 export type RaidStageTab = 'info' | 'squad' | 'replay'
-export interface RaidStageView { group: number; tab: Exclude<RaidStageTab, 'info'> }
+export type RaidGuideTab = Exclude<RaidStageTab, 'info'>
+export interface RaidStageView { group: number; tab: RaidStageTab }
+
+/** 分頁對應的網址參數：?stage=4 關卡情報、?squad=4 出戰配置、?replay=4 戰鬥重播 */
+const VIEW_PARAM = { info: 'stage', squad: 'squad', replay: 'replay' } as const
 
 /** 單期頁上那一關的出戰配置或重播。沒收錄的關卡退回第一個有收錄的，連結才不會落空。 */
-export const raidGuidePath = (entry: RaidGuideEntry, group?: number, tab: RaidStageView['tab'] = 'replay') => {
+export const raidGuidePath = (entry: RaidGuideEntry, group?: number, tab: RaidGuideTab = 'replay') => {
   const stage = entry.stages.find((s) => s.group === group) ?? entry.stages[0]
   return `/raids/${entry.season}?d=${entry.difficulty}&${tab}=${stage.group}`
 }
 
-/** 網址上的 ?squad=2 或 ?replay=2 */
+/** 某一期的某一關（關卡情報）。武器與背包的掉落連結用（PLAN-070） */
+export const raidStagePath = (seasonId: string, group: number) => `/raids/${seasonId}?${VIEW_PARAM.info}=${group}`
+
+/** 網址指名的關卡與分頁 */
 export function raidStageView(params: URLSearchParams): RaidStageView | undefined {
-  for (const tab of ['squad', 'replay'] as const) {
-    const group = Number(params.get(tab))
+  for (const tab of ['squad', 'replay', 'info'] as const) {
+    const group = Number(params.get(VIEW_PARAM[tab]))
     if (Number.isInteger(group) && group > 0) return { group, tab }
   }
   return undefined
 }
+
+/** raidStageView 的反向：寫回網址的參數 */
+export const raidStageParams = ({ group, tab }: RaidStageView): Record<string, string> => ({ [VIEW_PARAM[tab]]: String(group) })
 
 /** 逐步的完整盤面。[0] 是開場站位，[n] 是第 n 步做完之後；還沒登場的單位不在裡面。 */
 export function buildFrames(stage: ReplayStage): Frame[] {

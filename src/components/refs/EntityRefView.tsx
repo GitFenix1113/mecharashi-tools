@@ -24,6 +24,10 @@ import { mechWeightClassOf, mechWeightShort } from '../../data/mechWeightClasses
 import { pilotClassMeta } from '../../data/pilotClasses'
 import { ClassIcon } from '../icons/ClassIcon'
 import { MechTypeIcon } from '../icons/MechTypeIcon'
+import { BACKPACK_TYPE_CONFIG } from '../badges/BackpackBadges'
+import { RaidSourceLine } from '../raids/RaidSource'
+import { useRaidSource } from '../../hooks/useRaidSource'
+import { raidGearKey } from '../../utils/raidProduction'
 
 /**
  * PLAN-019 Layer 1 — 引用詳情卡片內容（被浮窗 / BottomSheet / hover 預覽共用）。
@@ -81,6 +85,8 @@ interface Resolved {
   pilotTalents?: PilotTalent[]
   /** 武器專用：浮窗本文改列武器技能，取代武器故事 */
   weaponSkills?: { skills: ResolvedWeaponSkill[]; rarity: string }
+  /** 武器與背包：出自哪一期武裝討伐的查詢鍵（PLAN-070） */
+  raidKey?: string
   route?: string
   pending?: boolean
 }
@@ -126,6 +132,7 @@ function resolve(ref: EntityRef, gd: ReturnType<typeof useGameData>): Resolved |
         subtitle: [w.type, w.kind, w.rarity].filter(Boolean).join(' · '),
         images: weaponIconCandidates(w),
         weaponSkills: { skills: resolveWeaponSkills(w.skills, skillMap), rarity: w.rarity },
+        raidKey: raidGearKey('weapon', w.gameRef?.weaponInfoId),
         route: `/weapons/${w.id}`,
       }
     }
@@ -145,8 +152,9 @@ function resolve(ref: EntityRef, gd: ReturnType<typeof useGameData>): Resolved |
       if (!b) return null
       return {
         title: b.name,
-        subtitle: [b.type, b.rarity].filter(Boolean).join(' · '),
+        subtitle: [BACKPACK_TYPE_CONFIG[b.type]?.label ?? b.type, b.rarity].filter(Boolean).join(' · '),
         images: backpackIconCandidates(b),
+        raidKey: raidGearKey('backpack', b.gameRef?.backpackInfoId),
       }
     }
     case 'component': {
@@ -287,6 +295,7 @@ export function EntityRefView({ entityRef, interactive, showClose = false }: { e
   const loading = collectionKey ? !gd.loadedKeys.has(collectionKey) : false
   const resolved = resolve(entityRef, gd)
   const routeBase = REF_TO_ROUTE[entityRef.refType]
+  const raidSource = useRaidSource(resolved?.raidKey)
 
   return (
     <div className="flex flex-col max-h-[inherit]">
@@ -392,6 +401,8 @@ export function EntityRefView({ entityRef, interactive, showClose = false }: { e
                 />
               </RefScopeContext.Provider>
             )}
+
+            {raidSource && <RaidSourceLine source={raidSource} interactive={interactive} onNavigate={close} />}
 
             {resolved.pending && (
               <div className="rounded-lg bg-accent-purple/5 border border-accent-purple/25 px-3 py-2.5 text-[12px] text-text-secondary leading-relaxed">

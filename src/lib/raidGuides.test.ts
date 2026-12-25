@@ -14,7 +14,7 @@ import { buildShareIndex, type ShareIdKind } from '../utils/loadoutCode/shareId.
 import { gridFormCells } from '../utils/gridForms.ts'
 import {
   EXTRA_DAMAGE, REPLAY_STATS, aimRange, buffTotals, buildAims, buildBuffs, buildFrames, buildMaxHp, buildTurns, cellKind, cellsOfUnit, damageByUnit, isDown, pathLength,
-  raidGuidePath, raidStageView, shortNumber, stepAction, stepDamage, stepImpacts, stepMs, stepRange, turnsText, unitLabels, usedBounds, walkMs,
+  raidGuidePath, raidStageParams, raidStagePath, raidStageView, shortNumber, stepAction, stepDamage, stepImpacts, stepMs, stepRange, turnsText, unitLabels, usedBounds, walkMs,
   type RaidGuide, type RaidGuideEntry, type RaidGuideNotes, type ReplayStage, type UnitState,
 } from './raidGuides.ts'
 
@@ -380,4 +380,9 @@ test('連結帶難度、關卡與分頁，沒收錄的關卡退回第一個有�
   assert.deepEqual(raidStageView(new URLSearchParams('d=d4&replay=2')), { group: 2, tab: 'replay' })
   assert.deepEqual(raidStageView(new URLSearchParams('squad=3')), { group: 3, tab: 'squad' })
   assert.equal(raidStageView(new URLSearchParams('d=d4&replay=x')), undefined)
+  // 關卡情報用 ?stage=：武器頁的掉落連結靠它展開那一關（PLAN-070）
+  assert.equal(raidStagePath('raid-19', 4), '/raids/raid-19?stage=4')
+  for (const view of [{ group: 4, tab: 'info' }, { group: 2, tab: 'squad' }, { group: 1, tab: 'replay' }] as const) {
+    assert.deepEqual(raidStageView(new URLSearchParams(raidStageParams(view))), view)
+  }
 })

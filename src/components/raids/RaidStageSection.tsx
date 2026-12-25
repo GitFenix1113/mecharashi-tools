@@ -8,6 +8,10 @@ import { Tx } from './RaidTx'
 import { RaidManualNote } from './RaidManualNote'
 import { unitMechs, type RaidSeasonLink } from '../../utils/raidView'
 import type { RaidGuideEntry, RaidStageTab } from '../../lib/raidGuides'
+import { raidMaterialName } from '../../lib/raidProductionData'
+import { raidProductKey, stageMaterials, type RaidProduct, type RaidProduction } from '../../utils/raidProduction'
+import type { ResolvedRaidProduct } from '../../hooks/useRaidProducts'
+import { RefTile } from '../refs/RefTile'
 import { RaidStageGuide } from './replay/RaidStageGuide'
 
 // ─── 一個關卡組在某個難度（PLAN-064 E-3／E-5／E-6）───────────────────────────
@@ -35,7 +39,40 @@ function SectionLabel({ zh, en }: { zh: string; en: string }) {
   )
 }
 
-export function RaidStageSection({ stage, difficulty, bosses, related, defaultOpen, open: openProp, onToggle, idPrefix = 'stage', guide, tab = 'info', onTab, widen = true }: {
+/** 這一關掉的生產材料，以及各用在哪幾件武器與背包上（PLAN-070 C-2） */
+function StageMaterials({ production, group, resolve }: { production: RaidProduction; group: number; resolve: (p: RaidProduct) => ResolvedRaidProduct }) {
+  const rows = stageMaterials(production, group)
+  if (!rows.length) return null
+  return (
+    <div>
+      <SectionLabel zh="掉落材料" en="Drops" />
+      <ul className="rounded border border-border divide-y divide-border/60 bg-bg-dark/30">
+        {rows.map(({ id, uses }) => (
+          <li key={id} className="px-2.5 py-1.5 text-[12.5px]">
+            <div className="text-text-primary">{raidMaterialName(id)}</div>
+            <div className="flex flex-wrap items-center gap-x-3 text-text-secondary">
+              {uses.map(({ product, count }) => {
+                const item = resolve(product)
+                return (
+                  <span key={raidProductKey(product)} className="whitespace-nowrap">
+                    {item.entity
+                      ? <RefTile entity={item.entity} label={item.name} className="py-1 text-accent-cyan underline decoration-dotted underline-offset-2">{item.name}</RefTile>
+                      : item.name}
+                    {product.kind === 'special' && '圖紙'}
+                    <span className="ml-1 font-[JetBrains_Mono,monospace] text-text-dim">×{count}</span>
+                  </span>
+                )
+              })}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[11.5px] text-text-dim">×N 是做一件要幾個。打哪個難度都拿得到，每次掉幾個遊戲沒有寫。</p>
+    </div>
+  )
+}
+
+export function RaidStageSection({ stage, difficulty, bosses, related, defaultOpen, open: openProp, onToggle, idPrefix = 'stage', guide, tab = 'info', onTab, widen = true, production, resolveProduct }: {
   stage: Stage
   difficulty: RaidDifficulty
   bosses: Record<string, Boss>
@@ -52,6 +89,9 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
   onTab?: (tab: RaidStageTab) => void
   /** 看重播時可以比上層還寬。後台預覽旁邊有側欄，不行 */
   widen?: boolean
+  /** 這一期的生產清單；第 1 期沒有 */
+  production?: RaidProduction
+  resolveProduct?: (p: RaidProduct) => ResolvedRaidProduct
 }) {
   const [openState, setOpenState] = useState(!!defaultOpen)
   const open = openProp ?? openState
@@ -193,6 +233,7 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
                   ))}
                 </div>
               </div>
+              {production && resolveProduct && <StageMaterials production={production} group={raid.group} resolve={resolveProduct} />}
             </div>
           </div>
 

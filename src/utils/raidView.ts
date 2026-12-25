@@ -120,10 +120,13 @@ export const unitCount = (units: RaidUnit[]) => units.reduce((a, u) => a + u.cou
 
 interface HalfLike { armamentRaids?: { name: string; weapons?: string[]; weaponPilots?: string[]; backpacks?: string[] }[] }
 
+/** 期列表卡片上的名單。單期頁改用生產清單（PLAN-070），列表只要名字，不為此下載整包武器與背包 */
+export interface RaidRewards { weapons: { name: string; pilot?: string }[]; backpacks: string[] }
+
 export function raidRewardsFromTimeline(
   versions: { upper?: HalfLike; middle?: HalfLike; lower?: HalfLike }[],
   seasonName: string,
-): { weapons: { name: string; pilot?: string }[]; backpacks: string[] } | null {
+): RaidRewards | null {
   const norm = (s: string) => s.replace(/\s+/g, '')
   for (const v of versions) {
     for (const half of halfListOf(v)) {

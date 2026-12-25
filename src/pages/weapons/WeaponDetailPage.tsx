@@ -22,6 +22,9 @@ import { naOr, isNaStat, isVariableStat, variableStatNote } from '../../utils/we
 import { useReference } from '../../contexts/ReferenceContext'
 import { usePageTitle } from '../../contexts/PageTitleContext'
 import { useIsMobile } from '../../hooks/useIsMobile'
+import { useRaidSource } from '../../hooks/useRaidSource'
+import { raidGearKey } from '../../utils/raidProduction'
+import { RaidSourceRows } from '../../components/raids/RaidSource'
 import type { EntityRef, Weapon } from '../../types'
 
 // ── 固定武裝的宿主（2026-10-10）──────────────────────────────────────────────
@@ -237,6 +240,9 @@ export default function WeaponDetailPage() {
     [weapon, index, byId],
   )
 
+  // 出自哪一期武裝討伐（PLAN-070）
+  const raidSource = useRaidSource(raidGearKey('weapon', weapon?.gameRef?.weaponInfoId))
+
   // ── 同類專武（2026-10-11）：專武常被混搭，看這把的人會想比較同種類的其他專武 ──────────
   // 只在專武頁顯示（站長決定）；不列自己。從已載入的 weapons 篩，不多讀任何集合。
   // 依文件 id 排序＝依建檔流水號（weapon_101_ < weapon_158_），也就是大致的登場順序
@@ -337,13 +343,17 @@ export default function WeaponDetailPage() {
         左欄 wrapper 在手機是 display:contents——子項目直接成為外層 flex 的項目，才能用 order 把技能
         插到身分卡與屬性之間，不必把左欄拆成兩份。lg 起恢復成一般 flex 欄，子項目 order 歸零回 DOM 順序。
         sticky top-16：讓開 Layout 的 h-12 sticky header 再留 1rem。只在視窗高 ≥ 900px 才固定——
-        左欄最高約 730px（複合武器＋進階鏈），矮螢幕上左欄比視窗高時，sticky 會把底部的進階鏈
-        卡在畫面外、要捲到頁尾才放出來，不如不固定。
+        左欄一般最高約 810px（專武＋取得方式），矮螢幕上左欄比視窗高時，sticky 會把底部的進階鏈
+        卡在畫面外、要捲到頁尾才放出來，不如不固定。複合武器的圖紙材料多一組，約 915px，門檻另外拉到 1000px。
         左欄寬用 rem 不用 px：本站 root font-size 是 19px，寫死 px 的欄寬裝 rem 尺寸的內文會擠到換行。
       */}
       <div className={split ? 'flex flex-col gap-6 lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:items-start' : 'flex flex-col gap-6'}>
 
-        <div className={split ? 'contents lg:flex lg:flex-col lg:gap-4 lg:[@media(min-height:900px)]:sticky lg:[@media(min-height:900px)]:top-16' : 'contents'}>
+        <div className={!split ? 'contents' : `contents lg:flex lg:flex-col lg:gap-4 ${
+          raidSource && isCompositeWeapon(weapon)
+            ? 'lg:[@media(min-height:1000px)]:sticky lg:[@media(min-height:1000px)]:top-16'
+            : 'lg:[@media(min-height:900px)]:sticky lg:[@media(min-height:900px)]:top-16'
+        }`}>
 
           {/* ── B-1 Hero ─────────────────────────────────────────────────────── */}
           <div className="order-1 lg:order-none bg-bg-card border border-border rounded-xl p-5">
@@ -415,9 +425,9 @@ export default function WeaponDetailPage() {
             )}
           </div>
 
-          {/* ── B-1 進階鏈（PLAN-031）：前置／可進階為 ──────────────────────────── */}
+          {/* ── B-1 進階鏈（PLAN-031）：前置／可進階為；取得方式（PLAN-070） ──────────────────────────── */}
           {/* 直式兩行配合窄欄；「本武器」就是這一頁、身分卡已經寫了，不再畫成鏈中間那顆 chip */}
-          {(parent || children.length > 0) && (
+          {(parent || children.length > 0 || raidSource) && (
             <div className="order-4 lg:order-none bg-bg-card border border-border rounded-xl p-5">
               <SectionHeading>製作 · 進階關係</SectionHeading>
               <dl className="space-y-2">
@@ -439,6 +449,7 @@ export default function WeaponDetailPage() {
                     </dd>
                   </div>
                 )}
+                {raidSource && <RaidSourceRows source={raidSource} />}
               </dl>
               {isCompositeWeapon(weapon) && weapon.upgrade?.fusedBackpackId && (
                 <FusedBackpackNote backpackId={weapon.upgrade.fusedBackpackId} />

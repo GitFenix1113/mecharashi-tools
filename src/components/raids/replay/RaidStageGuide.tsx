@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { loadRaidGuide } from '../../../lib/raidGuideData'
-import type { RaidGuide, RaidGuideEntry, RaidGuideNotes, RaidStageView } from '../../../lib/raidGuides'
+import type { RaidGuide, RaidGuideEntry, RaidGuideNotes, RaidGuideTab } from '../../../lib/raidGuides'
 import { RaidReplay } from './RaidReplay'
 import { ReplaySquad } from './ReplaySquad'
 
@@ -11,7 +11,7 @@ import { ReplaySquad } from './ReplaySquad'
 /** 看重播時卡片會加寬，說明文字留在頁面內文的寬度、和標題對齊 */
 const TEXT = 'mx-auto w-full max-w-[68rem]'
 
-export function RaidStageGuide({ entry, group, tab }: { entry: RaidGuideEntry; group: number; tab: RaidStageView['tab'] }) {
+export function RaidStageGuide({ entry, group, tab }: { entry: RaidGuideEntry; group: number; tab: RaidGuideTab }) {
   const [loaded, setLoaded] = useState<{ guide: RaidGuide; notes: RaidGuideNotes } | null>(null)
   const [error, setError] = useState<string | null>(null)
 

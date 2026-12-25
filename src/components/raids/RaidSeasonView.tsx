@@ -3,23 +3,22 @@ import { Link } from 'react-router-dom'
 import type { Boss, RaidSeason, Stage } from '../../types/boss'
 import { RAID_DIFFICULTY_ORDER, type RaidDifficulty } from '../../types/enums'
 import { DIFFICULTY_TONE, type RaidSeasonLink } from '../../utils/raidView'
+import { stageMaterials } from '../../utils/raidProduction'
+import { raidProductionOf } from '../../lib/raidProductionData'
+import { useRaidProducts } from '../../hooks/useRaidProducts'
 import { raidGuidePath, type RaidGuideEntry, type RaidStageTab, type RaidStageView } from '../../lib/raidGuides'
 import { FactionLogo } from '../icons/FactionLogo'
 import { PendingName, RaidRichText } from './RaidRichText'
 import { RaidStageSection } from './RaidStageSection'
 import { Tx } from './RaidTx'
 import { RaidManualNote } from './RaidManualNote'
+import { RaidProductionPanel } from './RaidProductionPanel'
 import { RaidStageRoster } from './RaidStageRoster'
 
 // ─── 一期武裝討伐（PLAN-064 E-3）：/raids/:seasonId 與後台預覽共用 ─────────────────
 //
 // 難度分頁只畫該期實際有的難度（第 1 期只有初試、第 2–5 期沒有煉獄）。
 // 頁首來源說明：依陸版資料、面板是推算值；這一期還有待校譯名時才寫「尚在校對」與虛線底線的意思（E-8，措辭依開放問題 ① 選 A：不寫推算方式）。
-
-export interface RaidRewards {
-  weapons: { name: string; pilot?: string }[]
-  backpacks: string[]
-}
 
 function twStatusChip(s: RaidSeason) {
   if (s.twStatus === 'planned') {
@@ -28,21 +27,20 @@ function twStatusChip(s: RaidSeason) {
   return <span className="px-1.5 py-px text-[11px] rounded border border-accent-green/40 text-accent-green">{s.twDate ? `台版 ${s.twDate}` : '台版已開放'}</span>
 }
 
-export function RaidSeasonView({ season, stages, bosses, related, rewards, difficulty, onDifficultyChange, guide, view, onViewChange, preview = false }: {
+export function RaidSeasonView({ season, stages, bosses, related, difficulty, onDifficultyChange, guide, view, onViewChange, preview = false }: {
   season: RaidSeason
   stages: Stage[]
   bosses: Record<string, Boss>
   /** 首領 id → 同名首領出現的其他期（後台預覽不傳） */
   related?: Record<string, RaidSeasonLink[]>
-  rewards?: RaidRewards
   difficulty: RaidDifficulty
   onDifficultyChange: (d: RaidDifficulty) => void
   /** 這一期的通關紀錄；只出現在有收錄的關卡與難度 */
   guide?: RaidGuideEntry
-  /** 網址指名要看哪一關的出戰配置或重播 */
+  /** 網址指名要看哪一關、哪個分頁 */
   view?: RaidStageView
-  /** 換關或換分頁時同步回網址；關卡情報傳 undefined */
-  onViewChange?: (view: RaidStageView | undefined) => void
+  /** 換關或換分頁時同步回網址 */
+  onViewChange?: (view: RaidStageView) => void
   /** 後台預覽：不顯示來源說明以外的頁尾，關卡全部展開 */
   preview?: boolean
 }) {
@@ -63,6 +61,8 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
     }
   }
   const roster = guide?.difficulty === difficulty ? guide : undefined
+  const production = raidProductionOf(season.seq)
+  const resolveProduct = useRaidProducts()
   const translating = !!season.i18nPending?.length
   const weekApplies = season.weekBuffs.some((w) => w.difficulties.includes(difficulty))
   const totalLevels = stages.reduce((a, st) => a + Object.keys(st.raid?.variants ?? {}).length, 0)
@@ -79,7 +79,7 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
   const choose = (group: number, next: RaidStageTab) => {
     setOpenGroup(group)
     setTab(next)
-    onViewChange?.(next === 'info' ? undefined : { group, tab: next })
+    onViewChange?.({ group, tab: next })
   }
   const jumpTo = (group: number, next: RaidStageTab = tab) => {
     choose(group, next)
@@ -109,21 +109,14 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
             )}
           </div>
         </div>
-        {rewards && (rewards.weapons.length > 0 || rewards.backpacks.length > 0) && (
-          <div className="rounded-lg border border-border bg-bg-card px-3 py-2 min-w-[220px] grow sm:grow-0 text-[12.5px]">
-            <div className="text-[9.5px] tracking-[2px] text-text-dim font-[Orbitron,sans-serif] uppercase mb-1">Rewards・取自版本時間線</div>
-            {rewards.weapons.map((w, i) => (
-              <div key={`w${i}`} className="flex justify-between gap-3"><span>專武「{w.name}」</span>{w.pilot && <span className="text-text-dim">{w.pilot}</span>}</div>
-            ))}
-            {rewards.backpacks.length > 0 && <div>{rewards.backpacks.join('、')}</div>}
-          </div>
-        )}
       </div>
 
       <p className="px-3 py-2 rounded border border-accent-cyan/25 bg-accent-cyan/5 text-[12px] text-text-secondary">
         ℹ 本頁依陸版遊戲資料整理，台版若有平衡調整可能不同。首領面板標「推算值」者是依資料推算的數字，未經台版實測、不含戰鬥中才成立的條件效果。
         {translating && <><span className="border-b border-dashed border-text-dim/70">虛線底線</span>的名稱是簡轉繁暫譯，尚在校對。</>}
       </p>
+
+      {production && <RaidProductionPanel production={production} resolve={resolveProduct} />}
 
       {/* 其他難度只留一行捷徑；後台預覽不放，連結會離開審核頁 */}
       {guide && !roster && !preview && (
@@ -176,6 +169,9 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
           const v = raid.variants[difficulty]
           const g = season.groups.find((x) => x.stageId === st.id)
           const active = openGroup === raid.group
+          // 這一關的材料用在哪些東西上：武器寫名字，圖紙合成一項
+          const uses = production ? [...new Set(stageMaterials(production, raid.group).flatMap((m) => m.uses.map((u) => u.product)))] : []
+          const usedFor = [...uses.filter((p) => p.kind !== 'special').map((p) => resolveProduct(p).name), ...(uses.some((p) => p.kind === 'special') ? ['背包圖紙'] : [])]
           return (
             <button
               key={st.id}
@@ -191,6 +187,9 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
               </div>
               <div className="text-[13.5px] font-bold text-text-primary truncate"><Tx text={v?.name ?? st.name} /></div>
               <div className="text-[11.5px] text-text-secondary truncate">{(g?.bosses ?? []).map((b) => b.name).join('、')}</div>
+              {usedFor.length > 0 && (
+                <div className="mt-1.5 border-t border-border/60 pt-1.5 text-[11.5px] leading-snug text-text-dim">材料可做 <span className="text-text-secondary">{usedFor.join('、')}</span></div>
+              )}
             </button>
           )
         })}
@@ -213,6 +212,8 @@ export function RaidSeasonView({ season, stages, bosses, related, rewards, diffi
             tab={tab}
             onTab={(next) => choose(st.raid!.group, next)}
             widen={!preview}
+            production={production}
+            resolveProduct={resolveProduct}
           />
         ))}
       </div>

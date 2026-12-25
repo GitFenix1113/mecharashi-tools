@@ -17,6 +17,8 @@ PLAN-064 A-1：武裝討伐（RaidDungeon）擷取段——遊戲參數資料包
   → 開場單位（m_actorInfos）與觸發器（m_triggerInfos／m_actionGroups，Group 呼叫已內聯）
   → TacticalUnitTemplate → PilotTemplate／PilotInfo（名字、技能、天賦）、WapTemplate（部件）、武器
   → 技能／Buff 說明（含 <buf ID=n> 等遊戲標籤，原樣保留）。
+  生產清單（PLAN-070）：期 → ItemExchangeTemplateInfo → ItemExchangeBlueprintInfo（材料、前置武器、產物），
+  關卡獎勵 RaidDungeonLevelInfo.Reward → ItemDropInfo 的展示清單 → 材料掉在哪一關。
   強敵圖鑑（SkynetStrongEnemyAtlasInfo，type 2）：勢力、台詞、逸聞全文（附原文雜湊，決策十四）。type 1（首領剿滅）略過，解析保持通用。
 
 ── 首領面板推算（決策六、開放問題 ① 選 A）──────────────────────────────────
@@ -499,6 +501,63 @@ class Extractor:
                 'cnOpen': self.open_date(s), 'difficulties': diffs, 'weekBuffs': week,
                 'groups': sorted(groups.values(), key=lambda g: g['group'])}
 
+    # ── 生產清單（PLAN-070：武器圖鑑 ↔ 武裝討伐）──
+    # 遊戲的兌換類型：5＝直接給武器；背包類的配方給的是「製作圖紙」，要再查圖紙做出來的是什麼（背包或複合武器）。
+    ITEM_WEAPON = 5
+    PRODUCTION_LISTS = [('BluePrintList', 'splus'), ('SSBluePrintList', 'ss'), ('BlackpackBluePrintList', 'special')]
+
+    def blueprint_products(self):
+        """圖紙道具 → {(產物類型, 產物 ID)}。同一張圖紙有多條配方（前置不同），產物相同。"""
+        out = defaultdict(set)
+        for f in self.gd.recs('ConfigDataBackpackMakingFormulaInfo'):
+            if f.get('BluePrintItemID'):
+                out[f['BluePrintItemID']].add((f['BackpackProductBackpackType'], f['BackpackProductID']))
+        return out
+
+    def production(self):
+        """→ (期 ID → {items, drops}, 材料 ID → 名稱)。數量是配方要幾個；掉落數量遊戲資料裡沒有。"""
+        gd, products, seasons, materials = self.gd, self.blueprint_products(), {}, {}
+        for s in gd.recs('ConfigDataRaidDungeonInfo'):
+            tpl = gd.rec('ConfigDataItemExchangeTemplateInfo', s.get('ItemExchangeTemplateID'))
+            if not tpl:
+                continue
+            items = []
+            for field, kind in self.PRODUCTION_LISTS:
+                for bid in tpl.get(field, []):
+                    r = gd.rec('ConfigDataItemExchangeBlueprintInfo', bid)
+                    if not r:
+                        self.miss('exchangeBlueprint', bid)
+                        continue
+                    if r['ItemType'] == self.ITEM_WEAPON:
+                        gear, gid = self.ITEM_WEAPON, r['ResultItemId']
+                    elif len(products.get(r['ResultItemId'], ())) == 1:
+                        gear, gid = next(iter(products[r['ResultItemId']]))
+                    else:
+                        self.miss('blueprintProduct', r['ResultItemId'])
+                        continue
+                    is_weapon = gear == self.ITEM_WEAPON
+                    info = gd.rec('ConfigDataWeaponInfo' if is_weapon else 'ConfigDataBackpackInfo', gid)
+                    for m in r['ExchangeMaterials']:
+                        if m['ItemId'] not in materials:
+                            item = gd.rec('ConfigDataNormalItemInfo', m['ItemId'])
+                            materials[m['ItemId']] = self.text((item or {}).get('NameStrKey'), 'material.name')
+                    items.append(nz({'kind': kind, 'weapon' if is_weapon else 'backpack': gid, 'from': r.get('SrcItemId'),
+                                     'name': self.text((info or {}).get('NameStrKey'), 'product.name'),
+                                     'materials': [[m['ItemId'], m['Count']] for m in r['ExchangeMaterials']]}))
+            if not items:
+                continue
+            used = {m for i in items for m, _ in i['materials']}
+            drops = defaultdict(lambda: defaultdict(list))   # 材料 → 關卡組 → 難度
+            for field, code, _, _ in DIFFS:
+                for lid in s.get(field, []):
+                    lv = gd.rec('ConfigDataRaidDungeonLevelInfo', lid)
+                    drop = lv and gd.rec('ConfigDataItemDropInfo', lv.get('Reward'))
+                    for u in (drop or {}).get('UIShowItemList', []):
+                        if u['configId'] in used:
+                            drops[str(u['configId'])][str(lv['GroupId'])].append(code)
+            seasons[str(s['ID'])] = {'items': items, 'drops': drops}
+        return seasons, {str(k): v for k, v in materials.items()}
+
     # ── 強敵圖鑑（決策十三：人物層）──
     def atlas(self):
         gd = self.gd
@@ -570,6 +629,7 @@ def main():
                     battles[v['battleId']] = ex.battle(v['battleId'])
     atlas = ex.atlas()
     panels = ex.panels(seasons, battles)
+    production, materials = ex.production()
 
     difficulty_names = {code: gd.string_table(st_id) for _, code, st_id, _ in DIFFS}
     # 每週規則：可設為目標的關卡組數（ConfigableConst 581）、支援協議生效難度（StringTable 1750「生效难度：初试 磨练」）
@@ -580,8 +640,9 @@ def main():
              'finalNeedsWeek': gd.string_table(1116), 'freeFirstPass': gd.string_table(1333)}
     n_levels = sum(len(g['variants']) for s in seasons for g in s['groups'])
     data = {
-        # unitArt：單位帶立繪鍵。只多給首領圖對照用、草稿內容不變，所以不動 PARSER_VERSION（動了會讓每一期都變成「有差異」）
-        'meta': {'parserVersion': PARSER_VERSION, 'unitArt': True, 'estimateVersion': getattr(raid_estimate, 'VERSION', None),
+        # unitArt＝單位帶立繪鍵、production＝有生產清單。都只給靜態對照檔用、草稿內容不變，
+        # 所以不動 PARSER_VERSION（動了會讓每一期都變成「有差異」）
+        'meta': {'parserVersion': PARSER_VERSION, 'unitArt': True, 'production': True, 'estimateVersion': getattr(raid_estimate, 'VERSION', None),
                  'estimate': raid_estimate is not None, 'build': gd.build, 'source': str(src),
                  'generatedAt': datetime.datetime.now().astimezone().isoformat(timespec='seconds'),
                  'difficultyNames': difficulty_names, 'rules': rules,
@@ -604,6 +665,8 @@ def main():
         'terrains': {str(k): v for k, v in ex.terrains.items() if v},
         'atlas': atlas,
         'panels': panels,
+        'production': production,
+        'materials': materials,
     }
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
@@ -612,6 +675,7 @@ def main():
     print(f"資料包 {gd.build['package']}（BuildNum {gd.build['buildNum']}）→ {out}  {out.stat().st_size / 1e6:.2f} MB")
     print(f"  {c['seasons']} 期／{c['levels']} 關／{c['battles']} 戰場；單位 {c['units']}、載具 {c['vehicles']}、Buff {c['buffs']}、"
           f"技能 {c['skills']}、地形 {c['terrains']}；強敵圖鑑 {c['atlas']} 筆")
+    print(f"  生產清單 {len(production)} 期／{sum(len(p['items']) for p in production.values())} 件；材料 {len(materials)} 種")
     miss_total = sum(len(v) for v in ex.missing.values())
     print(f"  斷鏈 {miss_total}" + (f"：{ {k: len(v) for k, v in ex.missing.items()} }" if miss_total else ''))
     if ex.text_unresolved:

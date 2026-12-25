@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom'
 import type { RaidSeason } from '../../types/boss'
 import { RAID_DIFFICULTY_ORDER } from '../../types/enums'
-import { DIFFICULTY_TONE } from '../../utils/raidView'
+import { DIFFICULTY_TONE, type RaidRewards } from '../../utils/raidView'
 import { FactionLogo } from '../icons/FactionLogo'
 import { BossPortrait } from './RaidBossCard'
 import { PendingName } from './RaidRichText'
-import type { RaidRewards } from './RaidSeasonView'
 
 // ─── /raids 期列表的一張卡（PLAN-064 E-2）──────────────────────────────────────
 //
