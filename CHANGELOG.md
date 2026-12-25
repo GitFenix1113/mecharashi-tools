@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2026-12-24
+## [Unreleased] - 2026-12-25
 
 ### ⚠ 重大變更
 
@@ -12,6 +12,7 @@
 
 ### ✨ 新功能
 
+- **raids**: 武器圖鑑與武裝討伐互相連接，討伐頁列出本期武裝生產（PLAN-070） (`af6f617`)
 - **raids**: 通關重播標出效果的層數與剩餘回合，電腦版改成多欄並排（PLAN-069 H） (`cbb5b8d`)
 - **raids**: 通關重播加上攻擊範圍、單位 BUFF 與加成合計、出手武器（PLAN-069 G） (`872e3e7`)
 - **raids**: 通關陣容清單、完整出戰配置、移動路線與傷害呈現（PLAN-069 F） (`2ab21eb`)
