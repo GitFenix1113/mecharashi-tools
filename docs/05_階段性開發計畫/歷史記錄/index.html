@@ -33,6 +33,17 @@
   <div class="card-grid">
     <div class="card cyan">
       <div class="card-icon">◆</div>
+      <h3>PLAN-070 · 武器圖鑑與武裝討伐連接</h3>
+      <p>用遊戲的生產清單把兩邊接起來：武器與背包看得到<b>出自哪一期、要什麼材料、打哪一關</b>；討伐頁看得到這一期能做的全部武器，以及每一關的材料用在哪裡。
+        資料是匯入腳本一起產生的靜態檔 <code>raidProduction.json</code>，已發布的期不必重新發布。期數篩選與搜尋裁決不做。</p>
+      <p style="font-size:12px;color:var(--text-dim);margin-top:8px;">完成日期：2026-12-25 · 12 / 12 任務</p>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <a class="card-link" href="PLAN-070_武器圖鑑與武裝討伐連接/計畫書.html">→ 計畫書</a>
+        <a class="card-link" href="PLAN-070_武器圖鑑與武裝討伐連接/進度表.html">→ 進度表</a>
+      </div>
+    </div>
+    <div class="card cyan">
+      <div class="card-icon">◆</div>
       <h3>PLAN-052-N · 天賦裝備修正</h3>
       <p>機師天賦會改寫「什麼裝得上」與「這把多重」，模擬器原本完全沒讀：<b>維娜點不到任何一把電磁炮、瑪汀妮點不到修理背包</b>，另有多位機師的負重減免沒算。
         改以通用結構 <code>{target, stat, mode, amount, since}</code> 記錄，解除機種限制與減重接進規則層，並把潛能等級 0–5 收進配裝與分享碼；總重列與匯出圖會標出減免理由。
