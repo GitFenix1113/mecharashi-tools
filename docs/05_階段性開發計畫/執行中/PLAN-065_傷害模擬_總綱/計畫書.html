@@ -178,7 +178,7 @@
     </div>
     <div class="meta-item">
       <div class="meta-label">狀態</div>
-      <div class="meta-value purple">開發中（065-A、065-C；065-B 已完成）</div>
+      <div class="meta-value purple">開發中（065-A、065-C、065-E；065-B 已完成）</div>
     </div>
     <div class="meta-item">
       <div class="meta-label">前置依賴</div>
@@ -272,7 +272,7 @@
     <tr><td><span class="badge-med">065-B</span><br>引擎 A（面板＋單擊）</td><td>資料編譯管線 v0、面板彙總、單擊計算、Worker run 端點（結果＋分組小計）、golden 測試</td><td>065-A</td><td>golden 全綠；Free 方案冷啟動批次在 CPU 上限內</td></tr>
     <tr><td><span class="badge-med">065-C</span><br>管理者驗證台＋案例庫</td><td>貼分享碼、選首領、輸入實測、看完整拆解與誤差、匯出私有回歸案例</td><td>065-B</td><td>首批實測入庫，單擊誤差達標或已歸因</td></tr>
     <tr><td><span class="badge-med">065-D</span><br>傷害模式 UI</td><td>[配裝｜傷害] 分段、目標挑選器、結果列、分組瀑布、情境面板、改裝輸入、面板覆寫；先拆出配裝頁控制器</td><td>065-B（可先接 mock）</td><td>延遲預算達標；舊分享碼照常解碼</td></tr>
-    <tr><td><span class="badge-low">065-E</span><br>引擎 B（常駐效果）</td><td>Buff 展開、第一批條件處理器、元件配對、天賦／神驅／模組／背包／武器被動</td><td>065-C</td><td>常駐效果 0 遺漏；帶常駐效果的實測每擊 ±1</td></tr>
+    <tr><td><span class="badge-low">065-E</span><br>引擎 B（常駐效果）</td><td>Buff 展開、第一批條件處理器、元件配對、天賦／神驅／模組／背包／武器被動；指令技能的單段攻擊（2026-12-24 立案時自 065-F 提前，站長已同意）</td><td>065-C（工具可用即可）</td><td>常駐效果 0 遺漏；帶常駐效果的實測每擊 ±1</td></tr>
     <tr><td><span class="badge-low">065-F</span><br>引擎 C（條件＋攻擊方式）</td><td>玩家狀態類條件、已觸發宣告、首擊／連續／追擊／額外打擊、機率列舉</td><td>065-E；C4 拍板</td><td>多數條件可判定；攻擊段發生率落在統計區間；期望值 ±5%</td></tr>
     <tr><td><span class="badge-low">065-G</span><br>拖曳＋手機快查</td><td>元件／武器拖曳（與點擊共用判定）、手機傷害快查模式、裝置遙測</td><td>065-D</td><td>拖曳 e2e；鍵盤可操作</td></tr>
     <tr><td><span class="badge-low">065-H</span><br>引擎 D（支線）</td><td>固定傷害、濺射、連帶、盾、保留耐久、擊破所需行動數、協力、再攻擊</td><td>065-F</td><td>支線單擊 ±1；擊破行動數 P50 ±1</td></tr>
@@ -317,6 +317,11 @@
       <div class="doc-tag">Sub-plan</div>
       <h4>◆ PLAN-065-B</h4>
       <p>引擎 A：面板與單擊</p>
+    </a>
+    <a class="doc-item" href="../PLAN-065-E_常駐效果/計畫書.html">
+      <div class="doc-tag">Sub-plan</div>
+      <h4>◆ PLAN-065-E</h4>
+      <p>常駐效果（引擎 B）</p>
     </a>
     <a class="doc-item" href="../PLAN-052_配裝模擬器改版_總綱/計畫書.html">
       <div class="doc-tag">Related</div>
