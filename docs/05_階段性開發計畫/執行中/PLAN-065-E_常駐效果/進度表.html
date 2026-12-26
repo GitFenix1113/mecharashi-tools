@@ -165,14 +165,14 @@
   <div class="section-label purple">Progress</div>
   <div class="section-title">總進度</div>
   <div class="summary-row">
-    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">11</div><div class="summary-lbl">已完成</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">1</div><div class="summary-lbl">進行中</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">9</div><div class="summary-lbl">待開始</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">12</div><div class="summary-lbl">已完成</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">2</div><div class="summary-lbl">進行中</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">7</div><div class="summary-lbl">待開始</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">21</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
-    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">11 / 21</span></div>
-    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 52%"></div></div>
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">12 / 21</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 57%"></div></div>
   </div>
   <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
 </section>
@@ -309,30 +309,30 @@
     <div class="task-group-header">
       <div class="task-group-title">B-4 &nbsp; 條件判斷第一批</div>
       <div class="task-group-meta">mecharashi-sim（私有）</div>
-      <span class="status doing">進行中</span>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
         <div class="task-name">由配裝與所選攻擊決定的條件</div>
-        <div class="task-desc">每個條件回答成立、不成立或無法判定；無法判定的列為未計入並附原因。依使用量由高到低實作。<b>2026-12-26</b>：判斷架構與前兩種條件（自己機甲尺寸、目標耐久）完成，和實測樣本逐擊核對，攻擊值約三分之二完全吻合，其餘都找得到缺什麼。同日再補三種：所用技能的類型、輪到哪一方、目標是不是首領；連同 C-1、C-2、C-5，攻擊值吻合約九成四。還要補其他條件。</div>
+        <div class="task-desc">每個條件回答成立、不成立或無法判定；無法判定的列為未計入並附原因。依使用量由高到低實作。<b>2026-12-26</b>：判斷架構與前兩種條件（自己機甲尺寸、目標耐久）完成，和實測樣本逐擊核對，攻擊值約三分之二完全吻合，其餘都找得到缺什麼。同日再補三種：所用技能的類型、輪到哪一方、目標是不是首領；連同 C-1、C-2、C-5，攻擊值吻合約九成四。<b>2026-12-27 完成</b>：再補 25 種條件（武器種類、距離、站位、附近機體、耐久、層數等），影響傷害的帶條件效果約 86% 判斷得出來，其餘列為未計入並附原因。攻擊值吻合 11,462／11,779 擊，原本吻合的沒有退步，也沒有多算的效果。</div>
       </div>
       <div class="task-assignee">開發者</div>
-      <span class="status doing">進行中</span>
+      <span class="status done">已完成</span>
     </div>
   </div>
   <div class="task-group">
     <div class="task-group-header">
       <div class="task-group-title">B-5 &nbsp; 情境數值與狀態宣告</div>
       <div class="task-group-meta">mecharashi-sim（私有）</div>
-      <span class="status pending">待開始</span>
+      <span class="status doing">進行中</span>
     </div>
     <div class="task-row">
       <div>
         <div class="task-name">耐久、層數、移動格數、距離</div>
-        <div class="task-desc">接上契約既有的情境欄位，回傳這套配裝用得到的開關清單；含「先移動再攻擊」與「目標在最佳射程」。目標耐久、自身耐久與部分層數已隨 B-4、C 段先做。</div>
+        <div class="task-desc">接上契約既有的情境欄位，回傳這套配裝用得到的開關清單；含「先移動再攻擊」與「目標在最佳射程」。目標耐久、自身耐久與部分層數已隨 B-4、C 段先做。<b>2026-12-27</b>：距離、移動格數、附近機體數、AP、目標數與計數用的層數都能由請求指定，回應會列出這套配裝要問哪些；沒送的不猜，列為未計入。還要做：戰鬥中疊加的增傷效果、隊友與關卡給的效果。</div>
       </div>
       <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <span class="status doing">進行中</span>
     </div>
   </div>
 </section>
@@ -439,15 +439,15 @@
     <div class="task-group-header">
       <div class="task-group-title">D-2 &nbsp; 單擊對帳</div>
       <div class="task-group-meta">mecharashi-sim（私有）</div>
-      <span class="status pending">待開始</span>
+      <span class="status doing">進行中</span>
     </div>
     <div class="task-row">
       <div>
         <div class="task-name">第一次驗增減傷總倍率</div>
-        <div class="task-desc">至少 8 套帶常駐效果的配裝，條件都能判定的單擊誤差 ±1。樣本與規則不符時先查原因，不調參數湊數字。</div>
+        <div class="task-desc">至少 8 套帶常駐效果的配裝，條件都能判定的單擊誤差 ±1。樣本與規則不符時先查原因，不調參數湊數字。<b>2026-12-27</b>：提前做第一輪核對，核對工具與測試完成。引擎的計算方式和獨立核對一致；單擊傷害目前仍偏低，原因是出手時才生效、戰鬥中疊加與部分帶條件的效果還沒計入，已列出清單與優先順序。條件補完後重驗，仍是出手時生效與戰鬥中疊加的效果佔大多數。補上後再驗 ±1。</div>
       </div>
       <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <span class="status doing">進行中</span>
     </div>
   </div>
   <div class="task-group">

@@ -1,0 +1,1 @@
+import{t as e}from"./jsx-runtime-B6doAwFl.js";import{i as t,m as n,p as r}from"./chunk-5KNZJZUH-DBP1K0vt.js";import{h as i}from"./raidGuides-TQRsUT-Z.js";import{M as a}from"./index-kWADA3Bj.js";var o=e();function s(){let{seasonId:e=``}=r(),[s]=n(),c=a(e);return(0,o.jsx)(t,{replace:!0,to:c?i(c,Number(s.get(`g`))||void 0):`/raids/${e}`})}export{s as default};
