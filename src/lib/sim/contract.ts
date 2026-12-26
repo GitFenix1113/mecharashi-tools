@@ -327,6 +327,7 @@ export interface ScenarioSwitch {
   id: string
   kind: 'bool' | 'enum' | 'int' | 'stacks' | 'percent'
   side: Side
+  /** 沒送時用的值。kind＝'int' 而且是 -1：沒有預設值，不送（或送 -1）就不計入用到它的效果。 */
   default: boolean | number | string
   min?: number
   max?: number
