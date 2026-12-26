@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2026-12-25
+## [Unreleased] - 2026-12-26
 
 ### ⚠ 重大變更
 
@@ -12,6 +12,7 @@
 
 ### ✨ 新功能
 
+- **admin**: 傷害模擬驗證台送出神經驅動與 EX 技能（PLAN-065-E A-3） (`2d5ed37`)
 - **raids**: 武器圖鑑與武裝討伐互相連接，討伐頁列出本期武裝生產（PLAN-070） (`af6f617`)
 - **raids**: 通關重播標出效果的層數與剩餘回合，電腦版改成多欄並排（PLAN-069 H） (`cbb5b8d`)
 - **raids**: 通關重播加上攻擊範圍、單位 BUFF 與加成合計、出手武器（PLAN-069 G） (`872e3e7`)
@@ -372,6 +373,8 @@
 
 ### 📚 文件
 
+- **plan**: 立案 PLAN-065-E 常駐效果，進度 10／21 (`86202eb`)
+- **plan**: PLAN-070 武器圖鑑與武裝討伐連接完成並歸檔 (`551184f`)
 - **plan**: PLAN-052-N 歸檔，選配的彈量／射程／耐久顯示裁決不做 (`31ce7b3`)
 - **plan**: PLAN-066 開發收束，移到觀察維護中 (`12a730b`)
 - **plan**: PLAN-066 D-1 完成，資料庫的舊科研文件已備份後刪除（16／17） (`cf27fae`)
