@@ -33,7 +33,7 @@
     <tr><th>路由</th><td><code>/raids</code>（期列表）｜<code>/raids/:seasonId</code>（期詳情，難度放查詢字串 <code>?d=hard|hell|d4</code>，初試省略；<code>?stage=2</code> 展開該關的關卡情報，<code>?squad=2</code>／<code>?replay=2</code> 展開該關的出戰配置／戰鬥重播）｜<code>/raids/:seasonId/guide</code>（舊的重播網址，只做轉址）｜<code>/admin/raids</code>（審核，<code>AdminRoute</code>：只開 ADMIN／OWNER，不放行 LORE_EDITOR）。
       <strong>新頂層路徑</strong>：上線前要到 Cloudflare 把 <code>/raids</code> 加進 SPA fallback 白名單（CLAUDE.md §3、PLAN-064 F-3）</td></tr>
     <tr><th>導覽</th><td>「資料圖鑑」群組的第七個成員（<code>Layout.tsx</code> 的 <code>catalogNavItems</code>，圖示 <code>target</code>），所以進到 /raids 時 header 下方常駐圖鑑分頁列</td></tr>
-    <tr><th>開發階段</th><td><a href="../../05_階段性開發計畫/執行中/PLAN-064_武裝討伐敵人資訊頁/計畫書.html">PLAN-064</a> Phase D／E（2026-10-24）；通關重播是 <a href="../../05_階段性開發計畫/執行中/PLAN-069_武裝討伐通關重播/計畫書.html">PLAN-069</a>（2026-12-24）；本期武裝生產與掉落材料是 <a href="../../05_階段性開發計畫/執行中/PLAN-070_武器圖鑑與武裝討伐連接/計畫書.html">PLAN-070</a>（2026-12-25）</td></tr>
+    <tr><th>開發階段</th><td><a href="../../05_階段性開發計畫/執行中/PLAN-064_武裝討伐敵人資訊頁/計畫書.html">PLAN-064</a> Phase D／E（2026-10-24）；通關重播是 <a href="../../05_階段性開發計畫/執行中/PLAN-069_武裝討伐通關重播/計畫書.html">PLAN-069</a>（2026-12-24）；本期武裝生產與掉落材料是 <a href="../../05_階段性開發計畫/歷史記錄/PLAN-070_武器圖鑑與武裝討伐連接/計畫書.html">PLAN-070</a>（2026-12-25）</td></tr>
     <tr><th>登入需求</th><td>前台不需要登入；審核頁 ADMIN／OWNER</td></tr>
     <tr><th>資料來源</th><td>列表頁只載 <code>raidSeasons</code>（約 30 K 字元，照常快取）＋版本時間線（取每期的專武與背包）；期詳情才載 <code>stages</code>＋<code>bosses</code>（各約 1.3 MB，不落 localStorage），以及對產物用的武器、背包與機師名單。
       每期能做的武器與材料掉落是靜態檔 <code>src/data/raidProduction.json</code>（匯入腳本產生，用官方編號對站上文件）。

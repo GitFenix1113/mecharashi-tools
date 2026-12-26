@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN-065-E 常駐效果 — 計畫書 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../../_shared/style.css">
+<style>
+.plan-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.meta-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.meta-label {
+  font-size: 10px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.meta-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.meta-value.orange { color: var(--accent-orange); }
+.meta-value.green  { color: var(--accent-green); }
+.meta-value.yellow { color: var(--accent-yellow); }
+.meta-value.purple { color: var(--accent-purple); }
+.meta-value.cyan   { color: var(--accent-cyan); }
+.meta-value.red    { color: var(--accent-red); }
+
+.problem-block {
+  background: rgba(239,68,68,0.06);
+  border: 1px solid rgba(239,68,68,0.25);
+  border-left: 3px solid var(--accent-red);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.decision-block {
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-left: 3px solid var(--accent-green);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.warning-block {
+  background: rgba(234,179,8,0.06);
+  border: 1px solid rgba(234,179,8,0.2);
+  border-left: 3px solid var(--accent-yellow);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.info-block {
+  background: rgba(34,211,238,0.06);
+  border: 1px solid rgba(34,211,238,0.2);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.code-block {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin: 14px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.9;
+  overflow-x: auto;
+  color: #e6edf3;
+}
+.code-block .kw  { color: #ff7b72; }
+.code-block .ty  { color: #79c0ff; }
+.code-block .st  { color: #a5d6ff; }
+.code-block .cm  { color: #8b949e; }
+.code-block .nm  { color: #e3b341; }
+.code-block .fn  { color: #d2a8ff; }
+
+.impact-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 16px 0;
+}
+.impact-table th {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+.impact-table td {
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+.impact-table tr:hover td { background: rgba(255,255,255,0.02); }
+.badge-high   { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-med    { background: rgba(234,179,8,0.15);  color: #fbbf24; border: 1px solid rgba(234,179,8,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-low    { background: rgba(107,114,128,0.15);color: #9ca3af; border: 1px solid rgba(107,114,128,0.3);border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-good   { background: rgba(34,197,94,0.15);  color: #4ade80; border: 1px solid rgba(34,197,94,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../../index.html">📋 文件首頁</a>
+    <span>›</span>
+    <a href="../../index.html">階段性開發計畫</a>
+    <span>›</span>
+    <a href="../index.html">執行中</a>
+    <span>›</span>
+    <span class="current">PLAN-065-E 計畫書</span>
+  </div>
+</nav>
+
+<header class="hero" style="background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(168,85,247,0.12) 0%, transparent 60%), var(--bg-dark);">
+  <div class="hero-badge purple">◆ PLAN-065-E</div>
+  <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-purple) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+    常駐效果<span style="-webkit-text-fill-color:var(--text-secondary);"> 引擎 B · 效果展開 · 條件判斷 · 逐擊對帳</span>
+  </h1>
+  <p class="hero-sub">讓引擎把模組、天賦、神經驅動、元件這些一直掛在身上的效果真的算進去。每個效果不是已計入，就是列出沒算的原因，並用實測樣本逐擊對帳。</p>
+</header>
+
+<main class="container">
+
+<!-- 計畫概要 -->
+<section class="section">
+  <div class="section-label purple">Overview</div>
+  <div class="section-title">計畫概要</div>
+
+  <div class="plan-meta">
+    <div class="meta-item">
+      <div class="meta-label">計畫編號</div>
+      <div class="meta-value purple">PLAN-065-E</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">建立日期</div>
+      <div class="meta-value">2026-12-24</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">影響範圍</div>
+      <div class="meta-value purple">私有 repo（引擎資料、引擎、對帳工具、Worker）＋公開 repo（配裝轉請求、驗證台顯示）</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">優先級</div>
+      <div class="meta-value yellow">HIGH</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">狀態</div>
+      <div class="meta-value purple">開發中</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">前置依賴</div>
+      <div class="meta-value cyan">PLAN-065-C（工具已可用；剩首批實測收尾，不擋開工）</div>
+    </div>
+  </div>
+</section>
+
+<!-- 問題背景 -->
+<section class="section">
+  <div class="section-label red">Problem</div>
+  <div class="section-title">問題背景</div>
+  <div class="problem-block">
+    <strong>引擎算的還是「什麼效果都沒裝」的傷害</strong><br>
+    065-B 只算面板與單擊。機師天賦、仿生電腦、神經驅動、模組、元件、背包與武器被動全部列為未計入，所以結果離玩家實際打出的數字還很遠。
+  </div>
+  <div class="info-block">
+    <strong>2026-12-24 用實測樣本核對攻擊值，查清五類引擎還不支援的機制</strong><br>
+    核對用的是一份獨立寫成的程式，所以能證明規則成立，但不代表引擎已經會算。以下各自列成工項；規則內容放私有 repo。
+  </div>
+  <table class="impact-table">
+    <tr><th style="width:34%">機制</th><th style="width:26%">代表</th><th>引擎現況</th><th style="width:12%">工項</th></tr>
+    <tr><td>依自身當前數值換算的加成</td><td>淬鋒·凱登、戰部渡</td><td>列為未計入</td><td>C-1</td></tr>
+    <tr><td>隨傷害累積、可消耗的效果</td><td>吉賽爾</td><td>列為未計入</td><td>C-2</td></tr>
+    <tr><td>形態武器、多組裝備切換</td><td>海莉絲</td><td>回「不支援」</td><td>C-3</td></tr>
+    <tr><td>同時使用兩把同類武器的技能</td><td>艾達</td><td>只算其中一把，並附說明</td><td>C-4</td></tr>
+    <tr><td>依目標耐久或層數變化的效果</td><td>唐小葵、帶進階改裝被動的武器</td><td>列為未計入</td><td>C-5</td></tr>
+  </table>
+  <div class="problem-block">
+    <strong>科研特訓立案時會無聲消失（2026-12-24 已補上欄位與提示）</strong><br>
+    配裝模擬器已能選科研特訓，但送給引擎的請求沒有這一欄，也沒有提示未送出。目前引擎本來就不計任何效果，所以還不影響結果；開始計入效果之前必須補上。
+  </div>
+  <div class="problem-block">
+    <strong>增減傷的總倍率還沒有驗過</strong><br>
+    攻擊值與攻防比已有實測支持，增減傷要先判斷「這個效果此刻有沒有生效」才驗得了，而這正是本計畫要做的事。
+  </div>
+</section>
+
+<!-- 設計決策 -->
+<section class="section">
+  <div class="section-label purple">Design</div>
+  <div class="section-title">設計決策</div>
+  <div class="warning-block">
+    <strong>文件政策</strong><br>
+    本計畫書與進度表公開在 /documents，只寫工作項目、介面與驗收；計算方式、判斷規則、實測數值都在私有 repo <code>mecharashi-sim</code>。
+  </div>
+  <div class="decision-block">
+    <strong>決策一：一個效果都不能無聲消失</strong><br>
+    配裝帶出的每個效果，都必須落在三者之一：已計入、由情境開關決定、未計入（附原因）。測試會逐套配裝檢查，有漏就失敗。
+  </div>
+  <div class="decision-block">
+    <strong>決策二：與 065-F 的分界是「單段攻擊」</strong><br>
+    本計畫處理一段攻擊當下就能判定的效果：看配裝、看所選的攻擊、看玩家填的情境數值。追擊、連續攻擊、反擊、聯動之間的先後，以及機率期望值，留給 065-F。
+  </div>
+  <div class="decision-block">
+    <strong>決策三：指令技能的單段攻擊提前到本計畫（調整總綱分工）</strong><br>
+    總綱原本把指令技能排在 065-F。但實測樣本絕大多數是指令技能，查清的機制也多半只在指令技能上出現；不提前，常駐效果做完幾乎沒有樣本可以對帳。只接受機師自己擁有的技能，多段行為仍屬 065-F。
+  </div>
+  <div class="decision-block">
+    <strong>決策四：先接對帳，再加效果</strong><br>
+    開工先把實測樣本轉成引擎請求，跑出一個起始吻合數；之後每加一類效果，都看吻合數有沒有上升。沒有上升，或原本吻合的變不吻合，就不能合併。
+  </div>
+  <div class="decision-block">
+    <strong>決策五：引擎與核對程式維持兩份獨立實作</strong><br>
+    核對程式不引用引擎、引擎也不抄核對程式，兩邊各自算出同一個數字才算通過。
+  </div>
+  <div class="decision-block">
+    <strong>決策六：以台版資料為準</strong><br>
+    引擎資料原本由陸版資料包編譯，實測樣本則是台版，兩版有少量效果不同。改以台版為準，陸版只補台版還沒有的項目，並標示出來。
+  </div>
+  <div class="decision-block">
+    <strong>決策七：情境沿用契約 v1 既有欄位</strong><br>
+    情境開關、已觸發狀態、耐久、距離、移動格數在契約 v1 都有位置，引擎目前只是忽略它們。優先接上既有欄位，真的放不下（例如科研特訓、超過兩組裝備）才擴充，且不破壞舊請求。
+  </div>
+  <div class="decision-block">
+    <strong>決策八：沒把握的規則不猜</strong><br>
+    現有樣本分不出來的規則列為待驗證、預設不計入，並在回應裡說明；等有樣本能分辨時再打開。
+  </div>
+</section>
+
+<!-- 實作範圍 -->
+<section class="section">
+  <div class="section-label purple">Scope</div>
+  <div class="section-title">實作範圍與不在範圍內</div>
+  <div class="decision-block">
+    <strong>在範圍內：</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>引擎資料擴充：效果、條件、被動、機師指令技能；以台版為準。</li>
+      <li>效果展開：天賦、仿生電腦、神經驅動、模組、元件、背包、武器被動、改裝被動、形態、科研特訓，以及疊加與互斥。</li>
+      <li>條件判斷第一批：由配裝、所選攻擊與情境數值就能判定的條件。</li>
+      <li>2026-12-24 查清的五類機制（見問題背景的表）。</li>
+      <li>實測樣本逐擊對帳、效能重測與部署；站上補送缺少的欄位。</li>
+    </ul>
+  </div>
+  <div class="warning-block">
+    <strong>不在範圍內：</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>追擊、連續攻擊、反擊、聯動的先後與發生率；機率期望值（065-F）。機率型效果先提供「必定發生／不發生」兩種。</li>
+      <li>固定傷害、濺射、連帶與擊破行動數（065-H）。</li>
+      <li>跨回合自動推導狀態：需要的層數、累積量由請求提供。</li>
+      <li>一般玩家看得到的傷害模式介面（065-D）。</li>
+    </ul>
+  </div>
+  <div class="info-block">
+    <strong>驗收</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>測試配裝帶出的效果 0 遺漏：全部落在已計入、情境開關、未計入三者之一。</li>
+      <li>範圍內的實測樣本，引擎算出的攻擊值與核對程式逐擊一致。</li>
+      <li>至少 8 套帶常駐效果的配裝、所有條件都能判定的單擊，誤差在 ±1 內；其餘列出原因。</li>
+      <li>065-C 首筆木樁案例的暴擊率差異消除，並拿掉「已歸因」標記。</li>
+      <li>065-B 的基準測試、既有案例與 <code>/simulator</code> 行為不變。</li>
+      <li>邊緣 CPU 在 Free 方案上限內（必要時再降每次請求的筆數）。</li>
+    </ul>
+  </div>
+  <div class="info-block">
+    <strong>站長已確認（2026-12-24）</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>決策三：指令技能的單段攻擊由 065-F 提前到本計畫。</li>
+      <li>決策六：引擎資料改以台版為準。</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 關聯文件 -->
+<section class="section">
+  <div class="section-label purple">相關文件</div>
+  <div class="section-title">關聯資料</div>
+  <div class="doc-grid">
+    <a class="doc-item" href="進度表.html">
+      <div class="doc-tag">Progress</div>
+      <h4>◆ PLAN-065-E 進度表</h4>
+      <p>各工作項目狀態追蹤</p>
+    </a>
+    <a class="doc-item" href="../PLAN-065_傷害模擬_總綱/計畫書.html">
+      <div class="doc-tag">Parent</div>
+      <h4>◆ PLAN-065 總綱</h4>
+      <p>架構決策與子計畫拆分</p>
+    </a>
+    <a class="doc-item" href="../PLAN-065-B_引擎A_面板與單擊/計畫書.html">
+      <div class="doc-tag">Prev</div>
+      <h4>◆ PLAN-065-B</h4>
+      <p>引擎 A：面板與單擊</p>
+    </a>
+    <a class="doc-item" href="../PLAN-065-C_驗證台與案例庫/計畫書.html">
+      <div class="doc-tag">Prev</div>
+      <h4>◆ PLAN-065-C</h4>
+      <p>驗證台與案例庫</p>
+    </a>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 階段性開發計畫 · PLAN-065-E — <a href="../index.html" style="color:var(--accent-purple);text-decoration:none;">← 執行中</a>
+</footer>
+
+</body>
+</html>

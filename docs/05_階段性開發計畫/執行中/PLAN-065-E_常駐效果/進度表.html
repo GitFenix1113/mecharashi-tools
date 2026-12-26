@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN-065-E 常駐效果 — 進度表 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../../_shared/style.css">
+<style>
+/* ── Status Badges ── */
+.status {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+.status.done     { background: rgba(34,197,94,0.15);  color: var(--accent-green);  border: 1px solid rgba(34,197,94,0.3); }
+.status.doing    { background: rgba(34,211,238,0.15);  color: var(--accent-cyan);   border: 1px solid rgba(34,211,238,0.3); }
+.status.pending  { background: rgba(107,114,128,0.15);color: var(--text-dim);      border: 1px solid rgba(107,114,128,0.3); }
+.status.blocked  { background: rgba(239,68,68,0.15);  color: var(--accent-red);    border: 1px solid rgba(239,68,68,0.3); }
+
+/* ── Task List ── */
+.task-group {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.task-group-header {
+  display: flex; align-items: center; gap: 12px;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,0.02);
+}
+.task-group-title {
+  font-weight: 700;
+  font-size: 15px;
+  flex: 1;
+}
+.task-group-meta {
+  font-size: 12px;
+  color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.task-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: start;
+  gap: 16px;
+  padding: 14px 22px;
+  border-bottom: 1px solid var(--border);
+  transition: background 0.15s;
+}
+.task-row:last-child { border-bottom: none; }
+.task-row:hover { background: rgba(255,255,255,0.02); }
+
+.task-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.task-desc {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.task-file {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent-green);
+  margin-top: 5px;
+}
+.task-assignee {
+  font-size: 11px;
+  color: var(--text-dim);
+  white-space: nowrap;
+  text-align: right;
+  padding-top: 2px;
+}
+
+/* ── Progress Bar ── */
+.progress-wrap { margin: 20px 0 32px; }
+.progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+.progress-bar-bg {
+  height: 8px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  border-radius: 10px;
+  background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan));
+  transition: width 0.4s ease;
+}
+
+/* ── Summary Cards ── */
+.summary-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.summary-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+.summary-num  { font-size: 28px; font-weight: 900; font-family: 'Orbitron', sans-serif; }
+.summary-lbl  { font-size: 11px; color: var(--text-dim); margin-top: 4px; letter-spacing: 1px; }
+
+/* ── Impact Badge ── */
+.impact-note {
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: 10px;
+  padding: 14px 18px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 16px 0 28px;
+}
+.impact-note strong { color: var(--accent-green); }
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../../index.html">📋 文件首頁</a>
+    <span>›</span>
+    <a href="../../index.html">階段性開發計畫</a>
+    <span>›</span>
+    <a href="../index.html">執行中</a>
+    <span>›</span>
+    <span class="current">PLAN-065-E 進度表</span>
+  </div>
+</nav>
+
+<header class="hero" style="background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(168,85,247,0.12) 0%, transparent 60%), var(--bg-dark);">
+  <div class="hero-badge purple">◆ PLAN-065-E</div>
+  <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-purple) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+    進度表<span style="-webkit-text-fill-color:var(--text-secondary);">常駐效果</span>
+  </h1>
+  <p class="hero-sub">各工作項目狀態追蹤 · 建立於 2026-12-24</p>
+</header>
+
+<main class="container">
+
+<!-- 總進度 -->
+<section class="section">
+  <div class="section-label purple">Progress</div>
+  <div class="section-title">總進度</div>
+  <div class="summary-row">
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">10</div><div class="summary-lbl">已完成</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">1</div><div class="summary-lbl">進行中</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">10</div><div class="summary-lbl">待開始</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">21</div><div class="summary-lbl">工作項</div></div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">10 / 21</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 48%"></div></div>
+  </div>
+  <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
+</section>
+<section class="section">
+  <div class="section-label purple">Phase A</div>
+  <div class="section-title">資料與對帳基礎</div>
+  <div class="section-desc">先有台版資料與對帳基準，再開始加效果。</div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-1 &nbsp; 引擎資料擴充</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">效果、條件、被動、指令技能</div>
+        <div class="task-desc">編譯引擎需要的子集；引用斷鏈就停止輸出，並記錄打包大小。指令技能的部分已隨 A-4 完成。<b>2026-12-24 完成</b>：站上能選的配裝都查得到對應的效果，沒有斷掉的引用；漏收時會停止輸出。打包後約為上限的一成，引擎還沒有拿來計算。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-2 &nbsp; 改以台版資料為準</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">台版與陸版的差異處理</div>
+        <div class="task-desc">以台版重新編譯，陸版只補台版還沒有的項目並標示出來；兩版差異報告列出會影響站上配裝的效果。<b>2026-12-24 完成</b>：既有配裝的數值沒有變動。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-3 &nbsp; 輸入語意與缺漏定案</div>
+      <div class="task-group-meta">mecharashi-sim＋mecharashi-tools</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">模組等級、神經驅動分區、科研特訓、EX 技能、晶片</div>
+        <div class="task-desc">065-C 留下的兩個待決項：模組等級送的是同族合計還是單格；神經驅動的分區怎麼對到遊戲的分區。另外 PLAN-066 新增的科研特訓在契約裡沒有欄位，EX 技能則會被列成未連結，兩者都要補上。定案後引擎、契約與站上一起改。<b>2026-12-24 完成</b>：四項都有明確的送法，另外加了晶片欄位。站上已送出神經驅動與 EX 技能；特訓與晶片要等新版後端部署後才能送（E-1），在那之前會列出提示。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-4 &nbsp; 接受指令技能的單段攻擊</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">機師自己擁有的指令技能</div>
+        <div class="task-desc">倍率、擊數與適用武器；不是自己的技能照舊拒絕。追擊等多段行為列為未計入。<b>2026-12-24 完成</b>：每位機師的指令技能都跑過一遍，不是給出數字，就是講明不算的原因。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">A-5 &nbsp; 實測樣本轉成引擎請求</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">逐擊對帳工具</div>
+        <div class="task-desc">把實測樣本轉成請求、跑引擎、逐擊比較，輸出各機師與各技能的吻合數，並和基準比較。<b>2026-12-24 完成</b>：已記下加入效果之前的起始值。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="section-label purple">Phase B</div>
+  <div class="section-title">效果展開與條件判斷</div>
+  <div class="section-desc">讓每個效果都有明確的去處。</div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-1 &nbsp; 來源展開與作用範圍</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">從配裝找出所有效果</div>
+        <div class="task-desc">天賦、仿生電腦、神經驅動、模組、背包、武器被動、改裝被動、形態、科研特訓；分清楚作用在整台機甲、使用中的武器還是單一部位。<b>2026-12-24 完成</b>：引擎能列出一套配裝身上的效果與來源，和實測樣本逐項核對沒有不符；要看條件的另外標示，等 B-4 判斷。還不計算傷害。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-2 &nbsp; 疊加與互斥</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">同一效果重複出現時</div>
+        <div class="task-desc">各種疊加方式、層數上限與同群組取代；語意未確認的列為待驗證。<b>2026-12-24 完成</b>：裝著就有、不帶條件的效果已經算進傷害，每個效果不是已計入，就是列出沒算的原因。和實測樣本逐擊核對，已計入的部分沒有算錯；攻擊值還沒有整擊吻合的，因為每一擊都還缺帶條件的效果，等 B-4。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-3 &nbsp; 元件配對</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">觸元件與應元件</div>
+        <div class="task-desc">左右手武器的元件各自獨立；單手攻擊只看使用中的那把，雙手同時攻擊時兩把都看。先支援「必定發生／不發生」。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-4 &nbsp; 條件判斷第一批</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status doing">進行中</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">由配裝與所選攻擊決定的條件</div>
+        <div class="task-desc">每個條件回答成立、不成立或無法判定；無法判定的列為未計入並附原因。依使用量由高到低實作。<b>2026-12-26</b>：判斷架構與前兩種條件（自己機甲尺寸、目標耐久）完成，和實測樣本逐擊核對，攻擊值約三分之二完全吻合，其餘都找得到缺什麼。同日再補三種：所用技能的類型、輪到哪一方、目標是不是首領；連同 C-1、C-2、C-5，攻擊值吻合約九成四。還要補其他條件。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status doing">進行中</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">B-5 &nbsp; 情境數值與狀態宣告</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">耐久、層數、移動格數、距離</div>
+        <div class="task-desc">接上契約既有的情境欄位，回傳這套配裝用得到的開關清單；含「先移動再攻擊」與「目標在最佳射程」。目標耐久、自身耐久與部分層數已隨 B-4、C 段先做。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="section-label purple">Phase C</div>
+  <div class="section-title">2026-12-24 查清的機制</div>
+  <div class="section-desc">每一類在私有 repo 都有真實案例當測試。</div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-1 &nbsp; 依當前數值換算的加成</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">淬鋒·凱登、戰部渡</div>
+        <div class="task-desc">依自身閃避或當前耐久換算的加成；一併補上攻方面板目前沒有的閃避值。<b>2026-12-26 完成</b>：兩位的樣本除了 122 擊要看別的時間點的目標耐久，其餘都和實測吻合；攻方面板補上閃避與各部位耐久上限。沒送自身耐久時以滿耐久計並附註。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-2 &nbsp; 累積型效果</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">吉賽爾</div>
+        <div class="task-desc">累積量由請求提供，引擎處理換算、上限與消耗；浮游炮的攻擊一併支援。<b>2026-12-26 完成</b>：樣本約四分之三吻合，其餘多半還缺戰鬥中才疊上的層數（C-5）。回應會列出累積量的開關與範圍，沒送時以開場的量計。消耗後換成的固定傷害屬 065-H，目前列為未計入。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-3 &nbsp; 形態武器與裝備組</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">海莉絲</div>
+        <div class="task-desc">形態武器由帶出的其他武器換算；支援兩組以上的裝備。兩把來源武器取哪一把尚未確認，先列待驗證。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-4 &nbsp; 同類雙持技能</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">艾達、海莉絲、鄭樂萱</div>
+        <div class="task-desc">同時使用兩把同類武器的技能；兩種處理方式要分清楚，逐技能以樣本確認。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">C-5 &nbsp; 耐久與層數條件</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">進階改裝被動、吉賽爾、唐小葵</div>
+        <div class="task-desc">依目標耐久生效的改裝被動，以及依層數變化的效果。<b>2026-12-26</b>：耐久的部分已隨 B-4 完成，先前與紀錄相反的那批樣本也查清原因；<b>同日完成層數</b>：回應會列出這套配裝有哪些會疊層的效果、預設與上限，層數由請求指定，沒送時以開場計並附註。吉賽爾 1,330 擊、唐小葵 41 擊全部和實測吻合。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="section-label purple">Phase D</div>
+  <div class="section-title">對帳與部署</div>
+  <div class="section-desc">通過才算完成。</div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-1 &nbsp; 攻擊值對帳</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">引擎與核對程式逐擊一致</div>
+        <div class="task-desc">範圍內的樣本全部一致；範圍外的列出原因。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-2 &nbsp; 單擊對帳</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">第一次驗增減傷總倍率</div>
+        <div class="task-desc">至少 8 套帶常駐效果的配裝，條件都能判定的單擊誤差 ±1。樣本與規則不符時先查原因，不調參數湊數字。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-3 &nbsp; 遺漏檢查與回歸</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">0 遺漏、舊測試不變</div>
+        <div class="task-desc">逐套配裝檢查效果去處；065-B 基準與既有案例全綠；065-C 首筆木樁案例的暴擊率差異消除。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-4 &nbsp; 效能重測與部署</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">邊緣 CPU、Worker 部署</div>
+        <div class="task-desc">用 065-B 同一套量法重測；超標就先優化，再降每次請求的筆數。部署後驗收。</div>
+      </div>
+      <div class="task-assignee">站長＋開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="section-label purple">Phase E</div>
+  <div class="section-title">站上銜接</div>
+  <div class="section-desc">公開 repo：讓驗證台用得到新功能。</div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">E-1 &nbsp; 配裝轉請求補欄位</div>
+      <div class="task-group-meta">mecharashi-tools/src/lib/sim</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">科研特訓、晶片、指令技能、情境數值</div>
+        <div class="task-desc">依 A-3 定案補送缺少的欄位；還送不出去的一律列成提示。神經驅動與 EX 技能已隨 A-3 完成。特訓與晶片要先部署新版後端（D-4），否則整個請求會被退回。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">E-2 &nbsp; 驗證台顯示效果去處</div>
+      <div class="task-group-meta">mecharashi-tools/src/pages</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">已計入、開關、未計入</div>
+        <div class="task-desc">分組列出每個效果並可切換開關；維持通用呈現，不在公開程式碼寫計算方式。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 階段性開發計畫 · PLAN-065-E — <a href="../index.html" style="color:var(--accent-purple);text-decoration:none;">← 執行中</a>
+</footer>
+
+</body>
+</html>
