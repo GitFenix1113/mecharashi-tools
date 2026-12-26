@@ -99,6 +99,8 @@ export interface SimLoadoutV1 {
   weapons: SimWeaponV1[]
   /** gameRef.backpackInfoId；沒有背包時省略。 */
   backpack?: { backpackInfoId: GameId }
+  /** 其他套裝備的背包（gameRef.backpackInfoId，不重複）；只有能切換整套裝備的機師要送。 */
+  otherBackpacks?: GameId[]
   growth: SimGrowthV1
   /** 玩家手動覆寫的面板值。超出接受範圍時會被夾回並附 warning。 */
   panelOverrides?: PanelSnapshotV1
@@ -157,6 +159,11 @@ export interface SimWeaponV1 {
   slot: WeaponSlot
   /** 武器組：0＝第一組、1＝第二組。 */
   bank: 0 | 1
+  /**
+   * 第幾套裝備，從 0 起算；只有能切換整套裝備的機師（海莉絲、曜）要送，順序同遊戲。省略＝和 pilot.form 同一套。
+   * 這次攻擊算在哪一套，看 action.weaponKey 那把武器。形態自己的武裝由其他套的武器換算，所以要把每一套都送來。
+   */
+  group?: 0 | 1 | 2 | 3
   /** gameRef.weaponInfoId */
   weaponInfoId: GameId
   /** 改裝；省略時採引擎預設。 */
