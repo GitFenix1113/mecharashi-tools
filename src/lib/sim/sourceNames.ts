@@ -6,11 +6,11 @@
 //
 // 純函式，可單測（npm test）。
 
-import type { Backpack, Boss, Component, Mech, MechForm, Module, Pilot, PilotSkillDoc, Weapon } from '../../types/index.ts'
+import type { Backpack, Boss, Component, ExSkill, Mech, MechForm, Module, Pilot, PilotSkillDoc, Training, Weapon } from '../../types/index.ts'
 import type { GameId, ReasonCode, SourceRef } from './contract.ts'
 
 export type SourceCollection =
-  | 'pilots' | 'mechs' | 'weapons' | 'modules' | 'components' | 'backpacks' | 'pilotSkills' | 'forms' | 'bosses'
+  | 'pilots' | 'mechs' | 'weapons' | 'modules' | 'components' | 'backpacks' | 'pilotSkills' | 'exSkills' | 'trainings' | 'forms' | 'bosses'
 
 export interface SourceNameIndex {
   byId: ReadonlyMap<GameId, ReadonlyArray<{ collection: SourceCollection; name: string }>>
@@ -24,6 +24,8 @@ export interface SourceNameInput {
   components?: Iterable<Component>
   backpacks?: Iterable<Backpack>
   pilotSkills?: Iterable<PilotSkillDoc>
+  exSkills?: Iterable<ExSkill>
+  trainings?: Iterable<Training>
   forms?: Iterable<MechForm>
   bosses?: Iterable<Boss>
 }
@@ -49,6 +51,8 @@ export function buildSourceNameIndex(input: SourceNameInput): SourceNameIndex {
     const r = x.gameRef
     for (const id of [...(r?.mainSkillIds ?? []), ...(r?.passiveSkillIds ?? []), ...(r?.activeSkillIds ?? [])]) add(id, 'pilotSkills', x.name)
   }
+  for (const x of input.exSkills ?? []) add(x.gameId, 'exSkills', x.name)
+  for (const x of input.trainings ?? []) add(x.id, 'trainings', x.name)
   for (const x of input.forms ?? []) add(x.gameRef?.passiveSkillId, 'forms', x.name)
   for (const x of input.bosses ?? []) {
     for (const v of Object.values(x.variants ?? {})) add(v?.templateId, 'bosses', x.name)
@@ -71,6 +75,8 @@ export const SOURCE_KIND_LABEL: Readonly<Record<SourceRef['kind'], string>> = {
   weaponRandomPassive: '武器隨機詞條',
   refit: '改裝',
   research: '科研',
+  training: '科研特訓',
+  chip: '晶片',
   backpack: '背包',
   componentPair: '元件',
   form: '形態',
@@ -93,7 +99,8 @@ const PREFERRED: Partial<Record<SourceRef['kind'], SourceCollection[]>> = {
   form: ['forms'],
   bossTpl: ['bosses'],
   bossTrigger: ['bosses'],
-  mainSkill: ['pilotSkills'],
+  mainSkill: ['pilotSkills', 'exSkills'],
+  training: ['trainings'],
   activeSkill: ['pilotSkills'],
   talent: ['pilotSkills'],
   weaponPassive: ['pilotSkills', 'weapons'],

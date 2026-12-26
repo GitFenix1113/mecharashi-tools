@@ -10,7 +10,7 @@
 //
 // 純函式、無 React／Firestore 依賴，可單測（npm test）。
 
-import type { Boss, MechForm, RaidSeason, Stage } from '../../types/index.ts'
+import type { Boss, MechForm, NeuralDriveAbility, RaidSeason, Stage } from '../../types/index.ts'
 import type { LoadoutDraft, LoadoutMount } from '../../types/loadout.ts'
 import type { SlotBank, SlotSide } from '../../types/slots.ts'
 import type { MechPartPosition, RaidDifficulty } from '../../types/enums.ts'
@@ -18,6 +18,8 @@ import { RAID_DIFFICULTY_ORDER, WeaponEquipSlot } from '../../types/enums.ts'
 import { buildContext, type LoadoutWorld } from '../../utils/loadoutRules.ts'
 import { MECH_PART_ORDER } from '../../utils/chassisStats.ts'
 import { stackLevelOf } from '../../utils/moduleRules.ts'
+import { defaultNdLevels } from '../../utils/ndOverrides.ts'
+import { effectiveNdLevels, ndPowerBonus } from '../../utils/ndPowerBonus.ts'
 import { MAX_POTENTIAL } from '../../utils/talentLoadoutMods.ts'
 import { DEFAULT_EQUIP_SET_KEY } from '../../utils/forms.ts'
 import type {
@@ -54,6 +56,8 @@ export interface BuildSimLoadoutInput {
    */
   world: LoadoutWorld
   growth: GrowthAssumptions
+  /** 神經驅動能力的查表（`buildNdAbilityMap()`）。沒調整過的分區要靠它決定預設等級，和模擬器畫面一致 */
+  ndAbilityOf?: (id: string) => NeuralDriveAbility | undefined
 }
 
 /** 請求裡的一把武器 ↔ 站上的哪一格（回應的 weaponKey 用它對回畫面）。 */
@@ -69,7 +73,7 @@ export interface WeaponKeyEntry {
 }
 
 export type SimCollection =
-  | 'pilots' | 'mechs' | 'weapons' | 'modules' | 'components' | 'backpacks' | 'pilotSkills' | 'forms'
+  | 'pilots' | 'mechs' | 'weapons' | 'modules' | 'components' | 'backpacks' | 'pilotSkills' | 'exSkills' | 'forms'
 
 /**
  * 沒送進請求的實體。
@@ -218,6 +222,11 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     if (cands) carried.push(cands)
     else noRef('pilotSkills', skill)
   }
+  // EX 技能（第 4 格）：站上就存官方編號，不必經過 gameRef
+  if (draft.skills?.mod) {
+    const ex = lookup('exSkills', world.exSkills, draft.skills.mod)
+    if (ex) carried.push({ mainSkillIds: [ex.gameId] })
+  }
 
   // 形態：目前分頁就是形態時才送
   let form: SimPilotV1['form']
@@ -229,9 +238,18 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     notes.push('這位機師有形態，但目前的配裝分頁不對應任何形態，未送出形態')
   }
 
-  if ((ctx.pilot?.neuralDrive?.length ?? 0) > 0) {
-    notes.push('神經驅動的生效等級尚未送出（站上以分區名記錄，尚無對應遊戲分區序號的對照）')
+  // 神經驅動：送模擬器畫面上的「生效」等級（預設 → 玩家調整 → 模組給的算力）。
+  // neuralDrive 的陣列順序就是遊戲的分區順序（2026-12-24 全部 94 位機師逐一核對，等級數與門檻都相同）。
+  const drives = ctx.pilot?.neuralDrive ?? []
+  const ndInvested = { ...defaultNdLevels(drives, input.ndAbilityOf), ...draft.ndLevels }
+  const ndLevels = effectiveNdLevels(ndInvested, ndPowerBonus(drives, ndInvested, ctx.stacks, ctx.moduleBlocks))
+  const ndEffective: SimPilotV1['ndEffective'] = drives.map((d, zoneIndex) => ({ zoneIndex, level: ndLevels[d.name] ?? 0 }))
+  if (drives.some((d) => draft.ndLevels?.[d.name] === undefined)) {
+    notes.push(`神經驅動有沒調整過的分區，照模擬器的預設等級送出：${drives.map((d) => `${d.name} ${ndLevels[d.name] ?? 0} 級`).join('、')}`)
   }
+
+  const trainingCount = Object.values(draft.trainings ?? {}).reduce((n, ports) => n + Object.keys(ports ?? {}).length, 0)
+  if (trainingCount > 0) notes.push(`科研特訓（${trainingCount} 個）尚未送出，結果不含它們的效果`)
 
   // ── 機甲：四部位各自的來源套裝 ────────────────────────────────────────────
   // 部件來源一律問 ResolvedChassis（與模擬器畫面同一個答案，混搭規則不在這裡重寫）
@@ -354,7 +372,7 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
   const pilot: SimPilotV1 = {
     pilotInfoId,
     potential: clampPotential(draft.potential),
-    ndEffective: [],
+    ndEffective,
     carried,
   }
   if (form) pilot.form = form

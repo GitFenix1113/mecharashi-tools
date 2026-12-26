@@ -9,7 +9,12 @@
           "pilot": {
             "pilotInfoId": 10103160,
             "potential": 4,
-            "ndEffective": [],
+            "ndEffective": [
+              {
+                "zoneIndex": 0,
+                "level": 1
+              }
+            ],
             "carried": [
               {
                 "mainSkillIds": [
@@ -19,6 +24,11 @@
               {
                 "passiveSkillIds": [
                   202103
+                ]
+              },
+              {
+                "mainSkillIds": [
+                  500001
                 ]
               }
             ],
@@ -190,7 +200,12 @@
           "pilot": {
             "pilotInfoId": 10103174,
             "potential": 5,
-            "ndEffective": [],
+            "ndEffective": [
+              {
+                "zoneIndex": 0,
+                "level": 1
+              }
+            ],
             "carried": []
           },
           "mech": {
@@ -275,7 +290,12 @@
           "pilot": {
             "pilotInfoId": 10103174,
             "potential": 5,
-            "ndEffective": [],
+            "ndEffective": [
+              {
+                "zoneIndex": 0,
+                "level": 1
+              }
+            ],
             "carried": []
           },
           "mech": {
@@ -378,7 +398,12 @@
           "pilot": {
             "pilotInfoId": 10103160,
             "potential": 4,
-            "ndEffective": [],
+            "ndEffective": [
+              {
+                "zoneIndex": 0,
+                "level": 1
+              }
+            ],
             "carried": [
               {
                 "mainSkillIds": [
@@ -388,6 +413,11 @@
               {
                 "passiveSkillIds": [
                   202103
+                ]
+              },
+              {
+                "mainSkillIds": [
+                  500001
                 ]
               }
             ],

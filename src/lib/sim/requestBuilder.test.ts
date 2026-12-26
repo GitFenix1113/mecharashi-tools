@@ -11,7 +11,7 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { Backpack, Boss, Component, Mech, MechForm, Module, Pilot, PilotSkillDoc, RaidSeason, Stage, Weapon } from '../../types/index.ts'
+import type { Backpack, Boss, Component, ExSkill, Mech, MechForm, Module, Pilot, PilotSkillDoc, RaidSeason, Stage, Weapon } from '../../types/index.ts'
 import type { EquipSet, LoadoutDraft } from '../../types/loadout.ts'
 import { buildWorld } from '../../utils/loadoutRules.ts'
 import {
@@ -76,8 +76,13 @@ const form = (id: string, pilotId: string, passiveSkillId: number | null, order 
   ...(passiveSkillId === null ? {} : { gameRef: { passiveSkillId } }),
 } as unknown as MechForm)
 
-const WORLD = buildWorld({
+/** 分區：α／β 各 3 級、γ1／γ2 各 6 級，門檻同遊戲。 */
+const zone = (name: string, costs: number[]) => ({ name, icon: '', slots: [], levels: costs.map((minSum, i) => ({ level: i + 1, minSum })) })
+const FOUR_ZONES = [zone('α', [1, 4, 7]), zone('β', [1, 4, 7]), zone('γ1', [1, 4, 7, 10, 13, 16]), zone('γ2', [1, 4, 7, 10, 13, 16])]
+
+const DOCS: Parameters<typeof buildWorld>[0] = {
   pilots: [
+    pilot('pilot_nd', 10103165, { neuralDrive: FOUR_ZONES } as unknown as Partial<Pilot>),
     pilot('pilot_a', 10103174),
     pilot('pilot_noref', null),
     pilot('pilot_form', 10103160),
@@ -115,6 +120,7 @@ const WORLD = buildWorld({
     module('mod_2a', '刀劍模組Ⅱ', { entryId: 3001, itemId: 300102 }, 2, 4),
     module('mod_1b', '校準模組Ⅰ', { entryId: 3002 }, 1, 4),
     module('mod_noref', '未連結模組', null),
+    module('mod_3041', '強擊模組', { entryId: 3041, itemId: 30411 }, 2, 8),
   ],
   pilotSkills: [
     skill('skill_main', { mainSkillIds: [202102, 202102], passiveSkillIds: [] }),
@@ -122,7 +128,9 @@ const WORLD = buildWorld({
     skill('skill_empty', { mainSkillIds: [] }),
     skill('skill_noref', null),
   ],
-})
+  exSkills: [{ id: 'ex_500001', gameId: 500001, name: '熱血一擊·改' } as unknown as ExSkill],
+}
+const WORLD = buildWorld(DOCS)
 
 const RESEARCH_ONLY: GrowthAssumptions = { research: 'full' }
 
@@ -321,12 +329,40 @@ test('機師：pilotInfoId、潛能預設滿潛、等級不送；攜帶技能取
     ['pilotSkills', 'skill_empty', 'noGameRef'],
     ['pilotSkills', 'skill_gone', 'notFound'],
   ])
-  // 神經驅動：送空陣列並附註
-  assert.deepEqual(p.ndEffective, [])
-  assert.ok(r.notes.some((n) => n.includes('神經驅動')))
-
   const lowered = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf({ potential: 2 }) })
   assert.equal(lowered.loadout?.pilot.potential, 2)
+})
+
+test('EX 技能送官方編號；查不到的列 unmapped', () => {
+  const r = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf({ skills: { carried: ['skill_main'], mod: 'ex_500001' } }) })
+  assert.deepEqual(r.loadout?.pilot.carried, [{ mainSkillIds: [202102] }, { mainSkillIds: [500001] }])
+  const gone = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf({ skills: { carried: [], mod: 'ex_9' } }) })
+  assert.deepEqual(gone.unmapped.map((u) => [u.collection, u.docId, u.reason]), [['exSkills', 'ex_9', 'notFound']])
+})
+
+test('神經驅動：依分區順序送生效等級；沒調整過的用模擬器預設並附註；模組給的算力算進去', () => {
+  const nd = (over: Partial<LoadoutDraft>, ndAbilityOf?: Parameters<typeof buildSimLoadout>[0]['ndAbilityOf']) => {
+    const r = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf({ pilotId: 'pilot_nd', ...over }), ndAbilityOf })
+    return { levels: r.loadout?.pilot.ndEffective.map((x) => [x.zoneIndex, x.level]), noted: r.notes.some((n) => n.includes('預設等級')) }
+  }
+  // 沒動過：α／β 滿、γ 用模擬器的預設
+  assert.deepEqual(nd({}), { levels: [[0, 3], [1, 3], [2, 3], [3, 1]], noted: true })
+  const all = { α: 3, β: 3, γ1: 3, γ2: 6 }
+  assert.deepEqual(nd({ ndLevels: all }), { levels: [[0, 3], [1, 3], [2, 3], [3, 6]], noted: false })
+  // 滿級〈強擊模組〉：最低的 γ 區算力 +3（γ1 7 → 10，3 級 → 4 級）；沒滿級就沒有
+  const four = { torso: 'mod_3041', leftArm: 'mod_3041', rightArm: 'mod_3041', legs: 'mod_3041' }
+  assert.deepEqual(nd({ ndLevels: all, modules: four }).levels, [[0, 3], [1, 3], [2, 4], [3, 6]])
+  assert.deepEqual(nd({ ndLevels: all, modules: { ...four, legs: undefined } }).levels, [[0, 3], [1, 3], [2, 3], [3, 6]])
+  // 沒有任何分區的機師：送空陣列
+  const none = buildSimLoadout({ world: buildWorld({ ...DOCS, pilots: [pilot('pilot_a', 10103174, { neuralDrive: [] } as Partial<Pilot>)] }), growth: RESEARCH_ONLY, draft: draftOf() })
+  assert.deepEqual(none.loadout?.pilot.ndEffective, [])
+})
+
+test('科研特訓還沒送出：要附註，不能默默漏掉', () => {
+  const r = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf({ trainings: { pilot: { 1: 11001101, 2: 11001102 }, weapon: { 1: 31001071 } } }) })
+  assert.ok(r.notes.some((n) => n.includes('科研特訓（3 個）')))
+  assert.equal('trainings' in (r.loadout?.growth ?? {}), false)
+  assert.equal(buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf() }).notes.some((n) => n.includes('科研特訓')), false)
 })
 
 test('形態：目前分頁是形態時送 passiveSkillId；形態沒有 gameRef 列 unmapped；default 分頁不送', () => {
@@ -527,7 +563,8 @@ function contractSamples() {
       pilotId: 'pilot_form', mechId: 'mech_a', activeSetKey: 'form_x_先鋒', potential: 4,
       parts: { leftArm: 'mech_b' },
       modules: { torso: 'mod_2a', leftArm: 'mod_2a', rightArm: 'mod_1b' },
-      skills: { carried: ['skill_main', 'skill_passive'] },
+      skills: { carried: ['skill_main', 'skill_passive'], mod: 'ex_500001' },
+      ndLevels: { γ1: 1 },
       sets: {
         'form_x_先鋒': {
           backpackId: 'bp_a',

@@ -11,6 +11,8 @@ import { decodeLoadout, type ShareIndexes } from '../../utils/loadoutCode/codec'
 import { readShareCode } from '../../utils/loadoutCode/shareLink'
 import { readShelf } from '../../lib/localBuilds'
 import { EX_SKILLS } from '../../lib/exSkills'
+import { TRAININGS } from '../../lib/trainings'
+import { buildNdAbilityMap } from '../../utils/neuralDriveAbilities'
 import { getRaidDrafts, getRaidOverrides, getRaidTerms } from '../../lib/api/raids'
 import { buildRaidDocs, indexTerms } from '../../utils/raidDraft'
 import type { ActionSpecV1, PanelSnapshotV1, SimRequestV1, SimResponseV1, SimScenarioV1, WeaponSlot } from '../../lib/sim/contract'
@@ -97,7 +99,7 @@ export default function AdminSimVerifyPage() {
   const { data, loading } = useLoadoutGameData('equip')
   const gd = useGameData()
   useEffect(() => { void gd.ensureLoaded(['pilotSkills', 'raidSeasons', 'stages', 'bosses']) }, [gd])
-  const world = useMemo(() => buildWorld({ ...data, pilotSkills: gd.pilotSkills, exSkills: EX_SKILLS }), [data, gd.pilotSkills])
+  const world = useMemo(() => buildWorld({ ...data, pilotSkills: gd.pilotSkills, exSkills: EX_SKILLS, trainings: TRAININGS }), [data, gd.pilotSkills])
   // 分享碼索引：與 LoadoutPage／CloudBuildList 同一組（理由見 LoadoutPage 的 shareIndexes 註解）
   const shareIndexes = useMemo<ShareIndexes>(() => ({
     pilot: buildShareIndex('pilot', data.pilots.map((x) => x.id)),
@@ -149,7 +151,11 @@ export default function AdminSimVerifyPage() {
     return p === undefined || !Number.isFinite(p) ? decoded.draft : { ...decoded.draft, potential: p }
   }, [decoded.draft, s.potential])
 
-  const built = useMemo(() => (draft ? buildSimLoadout({ draft, world, growth }) : null), [draft, world, growth])
+  const ndAbilities = useMemo(() => buildNdAbilityMap(data.neuralDriveAbilities), [data.neuralDriveAbilities])
+  const built = useMemo(
+    () => (draft ? buildSimLoadout({ draft, world, growth, ndAbilityOf: (id) => ndAbilities.get(id) }) : null),
+    [draft, world, growth, ndAbilities],
+  )
   const weaponName = useCallback((key: string) => {
     const e = built?.weaponKeys.find((w) => w.key === key)
     if (!e) return key
@@ -260,7 +266,7 @@ export default function AdminSimVerifyPage() {
 
   const names = useMemo(() => buildSourceNameIndex({
     pilots: data.pilots, mechs: data.mechs, weapons: data.weapons, modules: data.modules, components: data.components,
-    backpacks: data.backpacks, pilotSkills: gd.pilotSkills, forms: data.forms, bosses: catalog.flatMap((c) => c.bosses),
+    backpacks: data.backpacks, pilotSkills: gd.pilotSkills, exSkills: EX_SKILLS, trainings: TRAININGS, forms: data.forms, bosses: catalog.flatMap((c) => c.bosses),
   }), [data, gd.pilotSkills, catalog])
 
   /** 回應裡各結果的引擎面板合併（填入面板覆寫的起點） */

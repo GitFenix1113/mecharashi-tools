@@ -111,7 +111,10 @@ export interface SimPilotV1 {
   level?: number
   /** 潛能 0–5。 */
   potential: 0 | 1 | 2 | 3 | 4 | 5
-  /** 神經驅動各分區實際生效的等級。 */
+  /**
+   * 神經驅動各分區實際生效的等級。zoneIndex＝分區順序，從 0 起算（α、β、γ1、γ2；早期機師是 α、β、γ），
+   * 與 pilot.neuralDrive 的陣列順序相同；每一區都要送，沒啟用送 0。
+   */
   ndEffective: Array<{ zoneIndex: number; level: number }>
   /** 攜帶技能，每支一筆；取該技能文件的 gameRef 原樣送出。 */
   carried: SkillCandidatesV1[]
@@ -135,14 +138,14 @@ export interface SimMechV1 {
 }
 
 export interface SimModuleV1 {
-  /** 裝在哪個部位；'innate'＝天生模組。 */
+  /** 裝在哪個部位的接口（天生模組不必送）。 */
   position: PartKey | 'innate'
   /** gameRef.entryId */
   entryId: GameId
   /** gameRef.itemId */
   itemId?: GameId
-  /** 模組等級（從 1 起算）。 */
-  level: number
+  /** 站上顯示的同族等級（從 1 起算），供核對用；可省略。 */
+  level?: number
 }
 
 /** 武器槽：左手、右手、雙手、左肩、右肩、背部。 */
@@ -179,7 +182,27 @@ export interface SimGrowthV1 {
   /** 科研假設：'none' 不計、'full' 全滿、'raidUnlockAll' 武裝討伐科研全開、'custom' 逐項指定。 */
   research: 'none' | 'full' | 'raidUnlockAll' | 'custom'
   researchCustom?: Record<string, number>
+  /** 科研特訓：官方節點編號（Training.id），最多 9 個。省略＝沒裝。 */
+  trainings?: GameId[]
+  /** 晶片：遊戲內晶片畫面的屬性合計。省略＝不計晶片。 */
+  chips?: ChipTotalsV1
 }
+
+/**
+ * 晶片屬性鍵（遊戲內晶片畫面的 24 種屬性）：機師五維、三種機甲尺寸的防禦、四類武器的命中與暴擊、
+ * 機甲閃避、抗暴、暴傷抵抗。Light／Medium／Heavy＝輕型／中型／重型機甲。
+ */
+export type ChipStatKey =
+  | 'melee' | 'assault' | 'shooting' | 'tactics' | 'engineering'
+  | 'defenseLight' | 'defenseMedium' | 'defenseHeavy'
+  | 'hitMelee' | 'hitAssault' | 'hitShooting' | 'hitTactics'
+  | 'critMelee' | 'critAssault' | 'critShooting' | 'critTactics'
+  | 'dodgeLight' | 'dodgeMedium'
+  | 'critResistLight' | 'critResistMedium' | 'critResistHeavy'
+  | 'critDamageResistLight' | 'critDamageResistMedium' | 'critDamageResistHeavy'
+
+/** 晶片屬性合計（已含培養）；沒有的項目省略。 */
+export type ChipTotalsV1 = Partial<Record<ChipStatKey, number>>
 
 /**
  * 面板鍵：機師六維（鍵名與站上 PilotStats 相同）、每把武器的攻擊／命中／暴擊
@@ -411,6 +434,7 @@ export interface SourceRef {
     | 'part' | 'wapEntryLevel' | 'weapon' | 'weaponPassive' | 'weaponRandomPassive'
     | 'refit' | 'research' | 'backpack' | 'componentPair' | 'form'
     | 'raidEnhance' | 'raidWeek' | 'mapGlobal' | 'bossTpl' | 'bossTrigger' | 'override'
+    | 'training' | 'chip'
   id: GameId
   level?: number
   owner: Side
@@ -449,6 +473,10 @@ export interface NotCounted {
  * - 'panelOverrideClamped'：面板覆寫超出範圍、已夾回
  * - 'levelDowngraded'：要求 L2 但不是管理者，已降為 L1
  * - 'flagsIgnored'：一般請求帶了 flags，已忽略
+ * - 'targetHpAssumed'：有效果要看目標剩多少耐久，但沒送 numeric.targetHpPct，以開場的耐久計
+ * - 'selfHpAssumed'：有效果要看自己剩多少耐久，但沒送 numeric.selfHpPct／partHpPct，以滿耐久計
+ * - 'stackAssumed'：有效果要看累積了多少、疊了幾層，但沒送對應的 switches（鍵與範圍見回應的 switches），以開場的量計
+ * - 'multiTargetFirstPick'：這個技能可以重複選同一個目標，只算第一次選到的那一段
  * - `flagPending:${開關 ID}`：結果受某個待驗證開關影響
  */
 export interface SimWarningV1 {
