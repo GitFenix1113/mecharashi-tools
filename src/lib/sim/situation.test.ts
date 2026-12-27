@@ -85,6 +85,7 @@ test('switchLabel：常見的鍵有說法；BUFF 查名稱；認不得就用來�
   assert.equal(label('near:enemy:4'), '周圍 2 格內的敵機數')
   assert.equal(label('near:enemy:-1'), '武器射程內的敵機數')
   assert.equal(label('near:ally:30'), '周圍 1 圈內的友軍數')
+  assert.equal(label('near:target:ally:6'), '目標周圍 4 格內的其他友軍數')
   assert.equal(label('near:f10:99'), '範圍 99 內的符合條件的機體數')
   assert.equal(label('count:1'), '自己身上的增益效果數')
   assert.equal(label('count:target:2'), '目標身上的減益效果數')

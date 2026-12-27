@@ -156,6 +156,8 @@ export function switchLabel(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, st
   if (fixed) return fixed
   const near = /^near:(\w+):(-?\d+)$/.exec(s.id)
   if (near) return `${areaText(Number(near[2]))}的${WHO[near[1]] ?? '符合條件的機體'}數`
+  const besideTarget = /^near:target:ally:(\d+)$/.exec(s.id)
+  if (besideTarget) return `目標${areaText(Number(besideTarget[1]))}的其他友軍數`
   const count = /^count:(target:)?(\d+)$/.exec(s.id)
   if (count) return `${count[1] ? '目標' : '自己'}身上的${COUNTED[count[2]] ?? '特定效果'}數`
   const buff = /^(stack|layers|layers:target):(\d+)$/.exec(s.id)
