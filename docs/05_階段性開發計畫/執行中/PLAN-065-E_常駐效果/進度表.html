@@ -165,14 +165,14 @@
   <div class="section-label purple">Progress</div>
   <div class="section-title">總進度</div>
   <div class="summary-row">
-    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">16</div><div class="summary-lbl">已完成</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">18</div><div class="summary-lbl">已完成</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">3</div><div class="summary-lbl">進行中</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">2</div><div class="summary-lbl">待開始</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">0</div><div class="summary-lbl">待開始</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">21</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
-    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">16 / 21</span></div>
-    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 76%"></div></div>
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">18 / 21</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 86%"></div></div>
   </div>
   <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
 </section>
@@ -424,15 +424,15 @@
     <div class="task-group-header">
       <div class="task-group-title">D-1 &nbsp; 攻擊值對帳</div>
       <div class="task-group-meta">mecharashi-sim（私有）</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
         <div class="task-name">引擎與核對程式逐擊一致</div>
-        <div class="task-desc">範圍內的樣本全部一致；範圍外的列出原因。</div>
+        <div class="task-desc">範圍內的樣本全部一致；範圍外的列出原因。<b>2026-12-27 完成</b>：範圍內的攻擊值逐擊全部一致。範圍外 282 擊屬於同一指令的後續段與貫穿的後續目標，留給 PLAN-065-F；對帳工具每次都會重新確認這些擊的原因，不是只列名單。</div>
       </div>
       <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
   </div>
   <div class="task-group">
@@ -454,15 +454,15 @@
     <div class="task-group-header">
       <div class="task-group-title">D-3 &nbsp; 遺漏檢查與回歸</div>
       <div class="task-group-meta">mecharashi-sim（私有）</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
         <div class="task-name">0 遺漏、舊測試不變</div>
-        <div class="task-desc">逐套配裝檢查效果去處；065-B 基準與既有案例全綠；065-C 首筆木樁案例的暴擊率差異消除。</div>
+        <div class="task-desc">逐套配裝檢查效果去處；065-B 基準與既有案例全綠；065-C 首筆木樁案例的暴擊率差異消除。<b>2026-12-27 完成</b>：175 套公開配裝逐一檢查，沒有效果被漏掉，算不了的都有原因。戰鬥日誌轉成 150 筆回歸案例，每次提交都會自動檢查；故意改壞引擎，測試會擋下來。木樁案例已達標。</div>
       </div>
       <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
   </div>
   <div class="task-group">
@@ -494,7 +494,7 @@
     <div class="task-row">
       <div>
         <div class="task-name">科研特訓、晶片、指令技能、情境數值</div>
-        <div class="task-desc">依 A-3 定案補送缺少的欄位；還送不出去的一律列成提示。神經驅動與 EX 技能已隨 A-3 完成。<b>2026-12-27</b>：特訓、晶片與多套裝備（含形態自帶的武裝與其他套的背包）已送出。站上的配裝沒有晶片，由驗證台填合計，也可整段貼上。和實戰配裝比對：背包、特訓、晶片全部一致，武器除了機體固定武裝（由引擎帶入）也都一致，海莉絲形態武器的數字相同。同日補上戰況輸入：算一次就會列出這套配裝要看的層數、狀態、距離、耐久與機率，填好再算；動作也能選配裝帶著的指令技能與 EX 技能。用 175 套公開配裝檢查問到的 212 種欄位，填了都會影響結果，只有一種例外（引擎端待修）。只剩隊友效果的輸入，開放範圍待決定。</div>
+        <div class="task-desc">依 A-3 定案補送缺少的欄位；還送不出去的一律列成提示。神經驅動與 EX 技能已隨 A-3 完成。<b>2026-12-27</b>：特訓、晶片與多套裝備（含形態自帶的武裝與其他套的背包）已送出。站上的配裝沒有晶片，由驗證台填合計，也可整段貼上。和實戰配裝比對：背包、特訓、晶片全部一致，武器除了機體固定武裝（由引擎帶入）也都一致，海莉絲形態武器的數字相同。同日補上戰況輸入：算一次就會列出這套配裝要看的層數、狀態、距離、耐久與機率，填好再算；動作也能選配裝帶著的指令技能與 EX 技能。用 175 套公開配裝檢查問到的 212 種欄位，填了都會影響結果，只有一種例外；引擎同日修好，部署後端後生效。只剩隊友效果的輸入，開放範圍待決定。</div>
       </div>
       <div class="task-assignee">開發者</div>
       <span class="status doing">進行中</span>
