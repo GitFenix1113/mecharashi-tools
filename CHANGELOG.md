@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2026-12-26
+## [Unreleased] - 2026-12-27
 
 ### ⚠ 重大變更
 
@@ -373,6 +373,7 @@
 
 ### 📚 文件
 
+- **plan**: PLAN-065-E 出手時效果完成，元件改為進行中 (`ba75199`)
 - **plan**: PLAN-065-E B-4 條件判斷完成，進度 12／21 (`8fa9598`)
 - **plan**: PLAN-065-E C-3 形態武器完成，進度 11／21 (`61631c5`)
 - **plan**: 立案 PLAN-065-E 常駐效果，進度 10／21 (`86202eb`)
