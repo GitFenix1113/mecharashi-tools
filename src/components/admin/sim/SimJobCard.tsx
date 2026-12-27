@@ -3,7 +3,7 @@ import { compareJob, hasMismatch, type CompareRow, type JobMeasure } from '../..
 import { SimMeasureEditor } from './SimMeasureEditor'
 import { SimJsonTree } from './SimJsonTree'
 import { SimEffectLedger } from './SimEffectLedger'
-import { splitWarnings } from '../../../lib/sim/situation'
+import { openSwitches, splitWarnings } from '../../../lib/sim/situation'
 
 // ─── 一個動作的預測、實測與誤差（PLAN-065-C C-3／C-4）───────────────────────────
 //
@@ -44,6 +44,7 @@ export function SimJobCard({ index, title, result, measure, onMeasure, situation
   const l0 = result?.L0
   const l1 = result?.L1
   const notes = result && splitWarnings(result, situationValues)
+  const asked = result ? openSwitches(result).length : 0
 
   return (
     <div className="rounded border border-border bg-bg-card">
@@ -123,7 +124,7 @@ export function SimJobCard({ index, title, result, measure, onMeasure, situation
               <div className="text-accent-red">有項目超出容許範圍，可能的來源：</div>
               {!panelOverridden && <div>・面板沒有覆寫：先在上方填入遊戲內面板再算一次，可以排除面板差異</div>}
               {(l1?.notCounted.length ?? 0) > 0 && <div>・未計入 {l1!.notCounted.length} 項（見下方效果去處）</div>}
-              {(result?.switches.length ?? 0) > 0 && <div>・有 {result!.switches.length} 項看戰況：確認上面的「戰況」和實測當下相同</div>}
+              {asked > 0 && <div>・有 {asked} 項看戰況：確認上面的「戰況」和實測當下相同</div>}
               {(result?.warnings.length ?? 0) > 0 && <div>・回應附註 {result!.warnings.length} 則（見上方）</div>}
               {!l1 && <div>・沒有拿到未計入清單（結果層級低於 L1）</div>}
             </div>
@@ -135,7 +136,7 @@ export function SimJobCard({ index, title, result, measure, onMeasure, situation
       {l1 && (
         <details className="px-3 pb-2 text-[11.5px]" open={mismatch}>
           <summary className="cursor-pointer text-text-secondary">
-            效果去處：未計入 {l1.notCounted.length} 項・看戰況 {result!.switches.length} 項・已計入 {l1.counted.length} 個來源
+            效果去處：未計入 {l1.notCounted.length} 項・看戰況 {asked} 項・已計入 {l1.counted.length} 個來源
           </summary>
           <div className="mt-1.5 space-y-3">
             <SimEffectLedger result={result!} values={situationValues} buffNames={buffNames} sourceText={sourceText} />

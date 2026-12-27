@@ -5,6 +5,7 @@
 //
 // 純函式，可單測（npm test）。
 
+import { openSwitches } from './situation.ts'
 import type { GameId, NotCounted, ReasonCode, ScenarioSwitch, SimResultV1, SourceRef } from './contract.ts'
 
 export interface LedgerRow {
@@ -25,6 +26,7 @@ const GROUPS: ReadonlyArray<{ title: string; kinds: ReadonlyArray<SourceRef['kin
   { title: '機甲、模組與背包', kinds: ['part', 'wapEntryLevel', 'backpack'] },
   { title: '武器與元件', kinds: ['weapon', 'refit', 'weaponPassive', 'weaponRandomPassive', 'componentPair'] },
   { title: '科研、特訓與晶片', kinds: ['research', 'training', 'chip'] },
+  { title: '隊友效果', kinds: ['override'] },
   { title: '目標與關卡', kinds: ['bossTpl', 'bossTrigger', 'raidEnhance', 'raidWeek', 'mapGlobal'] },
 ]
 
@@ -44,7 +46,7 @@ export function buildLedger(result: SimResultV1): LedgerGroup[] {
     row.counted = true
     row.bufIds.push(...c.bufIds)
   }
-  for (const s of result.switches) for (const src of s.sources) at(src).switches.push(s)
+  for (const s of openSwitches(result)) for (const src of s.sources) at(src).switches.push(s)
   for (const n of result.L1?.notCounted ?? []) at(n.src).notCounted.push(n)
 
   const all = [...rows.values()]

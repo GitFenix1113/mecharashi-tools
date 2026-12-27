@@ -22,6 +22,7 @@ import { pingSim, runSim, SimApiError } from '../../lib/sim/simClient'
 import { buildCaseFile, caseFileName, emptyMeasure, type JobMeasure } from '../../lib/sim/verifyCase'
 import { buildSourceNameIndex, sourceLabel } from '../../lib/sim/sourceNames'
 import { buildBuffNames, EMPTY_SITUATION, mergeAsked, situationFor, situationScenario, type SituationInput } from '../../lib/sim/situation'
+import { buildBuffTexts } from '../../lib/sim/allyEffects'
 import { SimSituationEditor } from '../../components/admin/sim/SimSituationEditor'
 import { SimTargetPicker } from '../../components/admin/sim/SimTargetPicker'
 import { resolveTarget, type RaidCatalogSeason, type TargetSelection } from '../../components/admin/sim/simTarget'
@@ -242,6 +243,7 @@ export default function AdminSimVerifyPage() {
   // ── 戰況 ──
   const situation = useMemo(() => situationFor(s.situation, draft?.pilotId), [s.situation, draft?.pilotId])
   const buffNames = useMemo(() => buildBuffNames(gd.buffs), [gd.buffs])
+  const buffTexts = useMemo(() => buildBuffTexts(gd.buffs), [gd.buffs])
 
   // ── 計算 ──
   const [run, setRun] = useState<{ request: SimRequestV1; response: SimResponseV1; at: Date; values: SituationInput['values'] } | null>(null)
@@ -503,6 +505,7 @@ export default function AdminSimVerifyPage() {
               value={situation}
               onChange={(next) => setS((prev) => ({ ...prev, situation: { ...situationFor(prev.situation, draft?.pilotId), pilotId: draft?.pilotId, ...next } }))}
               buffNames={buffNames}
+              buffTexts={buffTexts}
               sourceText={sourceText}
             />
           </div>

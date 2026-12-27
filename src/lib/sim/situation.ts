@@ -5,10 +5,12 @@
 //
 // 鍵一律原樣送回。只有顯示名稱會看鍵的寫法（switchLabel）：認不得就改用效果來源當名稱，不影響計算。
 // 沒填＝不送，由引擎採預設（見 ScenarioSwitch.default）。
+// 隊友給的效果引擎列不出來，由使用者從常用清單選（allyEffects.ts），走 scenario.declared。
 //
 // 純函式，可單測（npm test）。
 
 import type { GameBuff } from '../../types/index.ts'
+import { declaredOf, type AllyPick } from './allyEffects.ts'
 import type { GameId, ScenarioSwitch, SimNumericInputsV1, SimResultV1, SimScenarioV1, SourceRef, SimWarningV1 } from './contract.ts'
 
 /** 引擎問過的一個開關；jobs＝最近一次計算裡哪幾個動作用得到（空的＝這次沒問到，但還留著填過的值）。 */
@@ -23,13 +25,21 @@ export interface SituationInput {
   /** 開關鍵 → 填的內容；是非題存 'yes'／'no' */
   values: Record<string, string>
   asked: AskedSwitch[]
+  /** 選了哪些隊友效果；和配裝無關，換機師也保留 */
+  allies: AllyPick[]
   /** 填的時候是哪位機師；換機師後只留數字類（層數與狀態是那位機師的配裝才有的） */
   pilotId?: string
 }
 
-export const EMPTY_SITUATION: SituationInput = { targetHp: '', selfHp: '', values: {}, asked: [] }
+export const EMPTY_SITUATION: SituationInput = { targetHp: '', selfHp: '', values: {}, asked: [], allies: [] }
 
 const isFilled = (v: string | undefined): v is string => v !== undefined && v.trim() !== ''
+
+/**
+ * 要人填的開關。選了隊友效果之後，引擎會把它也列成一格；來源只有「請求自己指定的」就是這種，填了也以隊友效果為準，不列。
+ */
+export const openSwitches = (r: SimResultV1): ScenarioSwitch[] =>
+  r.switches.filter((s) => s.sources.length === 0 || s.sources.some((x) => x.kind !== 'override'))
 
 /**
  * 一次計算之後更新要問的清單：這次問到的全部列出，之前問過、已經填值的也留著（否則會變成看不見卻仍送出）。
@@ -38,7 +48,7 @@ const isFilled = (v: string | undefined): v is string => v !== undefined && v.tr
 export function mergeAsked(prev: SituationInput, results: readonly SimResultV1[]): AskedSwitch[] {
   const out = new Map<string, AskedSwitch>()
   for (const r of results) {
-    for (const s of r.switches) {
+    for (const s of openSwitches(r)) {
       const had = out.get(s.id)
       if (!had) { out.set(s.id, { ...s, jobs: [r.job] }); continue }
       if (!had.jobs.includes(r.job)) had.jobs.push(r.job)
@@ -82,8 +92,8 @@ export function parseSwitch(spec: ScenarioSwitch, text: string | undefined): boo
   return n >= (spec.min ?? 0) && n <= (spec.max ?? Infinity) ? n : undefined
 }
 
-/** 畫面輸入 → 情境裡的 switches 與 numeric。填錯的不送（畫面會標紅）。 */
-export function situationScenario(input: SituationInput): Pick<SimScenarioV1, 'switches' | 'numeric'> {
+/** 畫面輸入 → 情境裡的 switches、declared 與 numeric。填錯的不送（畫面會標紅）。 */
+export function situationScenario(input: SituationInput): Pick<SimScenarioV1, 'switches' | 'declared' | 'numeric'> {
   const switches: SimScenarioV1['switches'] = {}
   for (const s of input.asked) {
     const v = parseSwitch(s, input.values[s.id])
@@ -93,7 +103,7 @@ export function situationScenario(input: SituationInput): Pick<SimScenarioV1, 's
   const [target, self] = [parsePct(input.targetHp), parsePct(input.selfHp)]
   if (typeof target === 'number') numeric.targetHpPct = target
   if (typeof self === 'number') numeric.selfHpPct = self
-  return { switches, numeric }
+  return { switches, declared: declaredOf(input.allies), numeric }
 }
 
 /** 會疊的層數、狀態有沒有在身上，全部填成上限（看「疊滿」時是多少）。距離、耐久、靠運氣的不動。 */
@@ -162,7 +172,8 @@ export function switchLabel(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, st
   if (count) return `${count[1] ? '目標' : '自己'}身上的${COUNTED[count[2]] ?? '特定效果'}數`
   const buff = /^(stack|layers|layers:target):(\d+)$/.exec(s.id)
   const name = buff && buffNames.get(Number(buff[2]))
-  if (name) return name
+  // stack 後面是「組別」編號，常常剛好等於第 1 級的效果編號：等級不是它的，拿掉
+  if (name) return buff[1] === 'stack' ? name.replace(/ Lv\.\d+$/, '') : name
   return s.tier === 'T1b' ? `${sourceText}（靠運氣）` : `${sourceText} 的效果`
 }
 
@@ -189,7 +200,7 @@ const COVERED: ReadonlySet<string> = new Set(['stackAssumed', 'targetHpAssumed',
 /** 附註分成「要逐條看的」與「戰況沒填」；unfilled＝沒填（或填錯）而以預設計的項目。 */
 export function splitWarnings(result: SimResultV1, values: Readonly<Record<string, string>>): { warnings: SimWarningV1[]; unfilled: string[] } {
   const has = (code: string) => result.warnings.some((w) => w.code === code)
-  const open = result.switches.filter((s) => parseSwitch(s, values[s.id]) == null).length
+  const open = openSwitches(result).filter((s) => parseSwitch(s, values[s.id]) == null).length
   return {
     warnings: result.warnings.filter((w) => !COVERED.has(w.code)),
     unfilled: [

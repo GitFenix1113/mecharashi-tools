@@ -18,6 +18,7 @@ const result = (job: number, switches: ScenarioSwitch[], L1?: SimResultV1['L1'])
 const DISTANCE = sw('distance', { kind: 'int', tier: 'num', default: -1, max: 30 })
 const HAS = sw('layers:7100109', { kind: 'bool', tier: 'T2b', default: false, min: undefined, max: undefined })
 const PROC = sw('proc:100341', { kind: 'bool', tier: 'T1b', default: false, min: undefined, max: undefined })
+const ALLY = { key: 'dmgUp', id: 7100304, layers: '1' }
 const PART = sw('hp:target:body', { kind: 'percent', side: 'def', tier: 'num', default: 100, max: 100 })
 
 test('mergeAsked：同一個鍵只列一次，記下哪幾個動作用得到，範圍取最寬、來源合併', () => {
@@ -35,12 +36,22 @@ test('mergeAsked：這次沒問到的，填過值的留著、沒填的拿掉（�
   assert.deepEqual(out.map((s) => [s.id, s.jobs]), [['distance', [0]], ['stack:1', []]])
 })
 
-test('situationFor：換機師只留數字類；同一位機師、還沒載入配裝都不動', () => {
-  const input: SituationInput = { targetHp: '50', selfHp: '', pilotId: 'a', asked: [asked(DISTANCE), asked(HAS)], values: { distance: '3', 'layers:7100109': 'yes' } }
+test('選了隊友效果後引擎重複列出的那一格不問、不算沒填；自己也掛得上的照問', () => {
+  const ally = src({ kind: 'override', id: 205342, owner: 'def', level: undefined })
+  const r = result(0, [sw('layers:target:205342', { side: 'def', sources: [ally] }), sw('layers:target:530572', { side: 'def', sources: [src(), ally] })],
+    { zones: [], counted: [{ src: ally, bufIds: [205342] }], notCounted: [] })
+  assert.deepEqual(mergeAsked(EMPTY_SITUATION, [r]).map((s) => s.id), ['layers:target:530572'])
+  assert.deepEqual(splitWarnings(r, {}).unfilled, ['1 項層數或狀態'])
+  const row = buildLedger(r).find((g) => g.title === '隊友效果')!.rows[0]
+  assert.deepEqual([row.counted, row.switches.map((s) => s.id)], [true, ['layers:target:530572']])
+})
+
+test('situationFor：換機師只留數字類與隊友效果；同一位機師、還沒載入配裝都不動', () => {
+  const input: SituationInput = { targetHp: '50', selfHp: '', pilotId: 'a', asked: [asked(DISTANCE), asked(HAS)], values: { distance: '3', 'layers:7100109': 'yes' }, allies: [ALLY] }
   assert.equal(situationFor(input, 'a'), input)
   assert.equal(situationFor(input, undefined), input)
   const b = situationFor(input, 'b')
-  assert.deepEqual([b.values, b.asked.map((s) => s.id), b.targetHp, b.pilotId], [{ distance: '3' }, ['distance'], '50', 'b'])
+  assert.deepEqual([b.values, b.asked.map((s) => s.id), b.targetHp, b.pilotId, b.allies], [{ distance: '3' }, ['distance'], '50', 'b', [ALLY]])
 })
 
 test('parseSwitch：空的不送、範圍外與格式不對算填錯', () => {
@@ -54,13 +65,13 @@ test('parseSwitch：空的不送、範圍外與格式不對算填錯', () => {
   assert.deepEqual([parseSwitch(e, 'a'), parseSwitch(e, 'c')], ['a', undefined])
 })
 
-test('situationScenario：鍵原樣送回；沒填與填錯的不送；耐久走 numeric', () => {
+test('situationScenario：鍵原樣送回；沒填與填錯的不送；隊友效果走 declared、耐久走 numeric', () => {
   const input: SituationInput = {
     targetHp: '62.5', selfHp: '101', asked: [asked(DISTANCE), asked(HAS), asked(sw('stack:1')), asked(PROC)],
-    values: { distance: '3', 'layers:7100109': 'no', 'stack:1': '6', '沒問過的鍵': '1' },
+    values: { distance: '3', 'layers:7100109': 'no', 'stack:1': '6', '沒問過的鍵': '1' }, allies: [ALLY],
   }
-  assert.deepEqual(situationScenario(input), { switches: { distance: 3, 'layers:7100109': false }, numeric: { targetHpPct: 62.5 } })
-  assert.deepEqual(situationScenario(EMPTY_SITUATION), { switches: {}, numeric: {} })
+  assert.deepEqual(situationScenario(input), { switches: { distance: 3, 'layers:7100109': false }, declared: { 'layers:7100304': { present: true } }, numeric: { targetHpPct: 62.5 } })
+  assert.deepEqual(situationScenario(EMPTY_SITUATION), { switches: {}, declared: {}, numeric: {} })
 })
 
 test('fillStacks：層數填上限、狀態填有；距離與靠運氣的不動', () => {
@@ -93,6 +104,9 @@ test('switchLabel：常見的鍵有說法；BUFF 查名稱；認不得就用來�
   assert.equal(label('layers:7100109'), '蓄勢')
   assert.equal(label('layers:target:7100109'), '蓄勢')
   assert.equal(label('stack:5'), '模組〈甲〉 的效果')
+  // stack 是組別編號，剛好等於第 1 級的效果編號時不能標成第 1 級
+  assert.equal(switchLabel(sw('stack:205314'), new Map([[205314, '裂解核心·解 Lv.1']]), ''), '裂解核心·解')
+  assert.equal(switchLabel(sw('layers:205314'), new Map([[205314, '裂解核心·解 Lv.1']]), ''), '裂解核心·解 Lv.1')
   assert.equal(label('proc:7100109', { tier: 'T1b' }), '模組〈甲〉（靠運氣）')
   assert.equal(label('以後才有的鍵'), '模組〈甲〉 的效果')
 })
@@ -133,7 +147,7 @@ test('buildLedger：同一個來源併成一列，每一筆都有去處', () => 
     ],
   }
   const groups = buildLedger(result(0, [sw('stack:1')], L1))
-  assert.deepEqual(groups.map((g) => [g.title, g.rows.length]), [['機甲、模組與背包', 2], ['武器與元件', 1], ['其他', 1]])
+  assert.deepEqual(groups.map((g) => [g.title, g.rows.length]), [['機甲、模組與背包', 2], ['武器與元件', 1], ['隊友效果', 1]])
   const row = groups[0].rows[1] // 依等級排，Lv.4 在後
   assert.deepEqual([row.counted, row.bufIds, row.switches.map((s) => s.id), row.notCounted.length], [true, [11, 12], ['stack:1'], 3])
   assert.deepEqual(byReason(row.notCounted), [{ reason: 'condUnsupported', bufIds: [13, 14], count: 2 }, { reason: 'dynamicUnsupported', bufIds: [], count: 1 }])

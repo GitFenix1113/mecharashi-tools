@@ -668,7 +668,15 @@
             "stack:2": 4,
             "proc:3": false
           },
-          "declared": {},
+          "declared": {
+            "layers:7100304": {
+              "present": true
+            },
+            "layers:target:530572": {
+              "present": true,
+              "level": 4
+            }
+          },
           "numeric": {
             "targetHpPct": 62.5,
             "selfHpPct": 80
@@ -1095,5 +1103,60 @@
         "hits": []
       }
     ]
+  },
+  "allyEffects": {
+    "layers:7100302": 1,
+    "layers:7100304": 1,
+    "layers:7100306": 1,
+    "layers:7100307": 1,
+    "layers:7100309": 1,
+    "layers:7100102": 1,
+    "layers:7100104": 1,
+    "layers:7100106": 1,
+    "layers:7100401": 1,
+    "layers:7100404": 1,
+    "layers:4010041": 1,
+    "layers:4010042": 1,
+    "layers:4010501": 25,
+    "layers:4010503": 25,
+    "layers:2006502": 3,
+    "layers:2006462": 5,
+    "layers:2007502": 1,
+    "layers:2007503": 1,
+    "layers:8001515": 1,
+    "layers:8001518": 1,
+    "layers:8001520": 1,
+    "layers:304812": 1,
+    "layers:304823": 1,
+    "layers:204572": 1,
+    "layers:301784": 1,
+    "layers:target:7101802": 1,
+    "layers:target:7101804": 1,
+    "layers:target:7101701": 1,
+    "layers:target:7101702": 1,
+    "layers:target:7101706": 1,
+    "layers:target:7101104": 1,
+    "layers:target:7101106": 1,
+    "layers:target:7101107": 1,
+    "layers:target:7101109": 1,
+    "layers:target:1004502": 3,
+    "layers:target:1004412": 5,
+    "layers:target:530572": 5,
+    "layers:target:1021503": 5,
+    "layers:target:1009502": 1,
+    "layers:target:1009412": 1,
+    "layers:target:1009462": 1,
+    "layers:target:205312": 3,
+    "layers:target:205322": 3,
+    "layers:target:205332": 5,
+    "layers:target:205342": 5,
+    "layers:target:2021050": 1,
+    "layers:target:202112": 1,
+    "layers:target:202122": 1,
+    "layers:target:202132": 1,
+    "layers:target:202142": 1,
+    "layers:target:500966": 1,
+    "layers:target:500976": 1,
+    "layers:target:500986": 1
   }
 }

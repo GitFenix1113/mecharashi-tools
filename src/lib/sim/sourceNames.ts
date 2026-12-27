@@ -7,6 +7,7 @@
 // 純函式，可單測（npm test）。
 
 import type { Backpack, Boss, Component, ExSkill, Mech, MechForm, Module, Pilot, PilotSkillDoc, Training, Weapon } from '../../types/index.ts'
+import { allyLabel } from './allyEffects.ts'
 import type { GameId, ReasonCode, SourceRef } from './contract.ts'
 
 export type SourceCollection =
@@ -85,7 +86,7 @@ export const SOURCE_KIND_LABEL: Readonly<Record<SourceRef['kind'], string>> = {
   mapGlobal: '地圖效果',
   bossTpl: '首領',
   bossTrigger: '首領觸發',
-  override: '覆寫',
+  override: '指定的效果',
 }
 
 /** 同一個 ID 對到多個集合時，依種類優先顯示的集合（純顯示用）。 */
@@ -114,6 +115,8 @@ const PREFERRED: Partial<Record<SourceRef['kind'], SourceCollection[]>> = {
 export function sourceLabel(ref: SourceRef, idx: SourceNameIndex, slotName?: (slot: string) => string | undefined): string {
   const kind = SOURCE_KIND_LABEL[ref.kind] ?? ref.kind
   if (ref.kind === 'chip') return kind // 整套晶片一筆，編號沒有對應的站上資料
+  const ally = ref.kind === 'override' && allyLabel(ref.id) // 請求指定「已經在身上」的：編號就是效果
+  if (ally) return `隊友效果〈${ally}〉`
   const hits = idx.byId.get(ref.id) ?? []
   const pref = PREFERRED[ref.kind] ?? []
   const pick = pref.map((c) => hits.find((h) => h.collection === c)).find(Boolean) ?? (hits.length === 1 ? hits[0] : undefined)

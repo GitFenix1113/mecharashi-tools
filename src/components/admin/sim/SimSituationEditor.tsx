@@ -1,4 +1,5 @@
 import type { SourceRef } from '../../../lib/sim/contract'
+import { SimAllyEffects } from './SimAllyEffects'
 import {
   defaultText, fillStacks, parsePct, parseSwitch, switchGroup, SWITCH_GROUPS, switchLabels,
   type AskedSwitch, type SituationInput,
@@ -7,12 +8,13 @@ import {
 // ─── 戰況輸入（PLAN-065-E E-1）──────────────────────────────────────────────────
 //
 // 要填哪些由引擎決定：算過一次之後，回應會列出這套配裝要看的層數、距離、狀態，這裡照單顯示。
-// 所有動作共用同一份戰況。欄位後面的 #1、#2 是用得到它的動作。
+// 隊友給的效果引擎不知道，另外從常用清單選（SimAllyEffects）。所有動作共用同一份戰況。欄位後面的 #1、#2 是用得到它的動作。
 
 interface Props {
   value: SituationInput
   onChange: (next: Partial<SituationInput>) => void
   buffNames: ReadonlyMap<number, string>
+  buffTexts: ReadonlyMap<number, string>
   sourceText: (src: SourceRef) => string
 }
 
@@ -20,8 +22,8 @@ const INPUT = 'px-1.5 py-0.5 rounded border bg-bg-dark text-text-primary text-[1
 const BTN = 'px-2.5 py-1 text-[12px] rounded border border-border text-text-secondary hover:text-text-primary disabled:opacity-40'
 const border = (bad: boolean) => (bad ? 'border-accent-red' : 'border-border')
 
-export function SimSituationEditor({ value, onChange, buffNames, sourceText }: Props) {
-  const filled = Object.values(value.values).filter((v) => v.trim() !== '').length + [value.targetHp, value.selfHp].filter((v) => v.trim() !== '').length
+export function SimSituationEditor({ value, onChange, buffNames, buffTexts, sourceText }: Props) {
+  const filled = value.allies.length + Object.values(value.values).filter((v) => v.trim() !== '').length + [value.targetHp, value.selfHp].filter((v) => v.trim() !== '').length
   const labels = switchLabels(value.asked, buffNames, sourceText)
   const set = (id: string, v: string) => {
     const values = { ...value.values }
@@ -84,7 +86,7 @@ export function SimSituationEditor({ value, onChange, buffNames, sourceText }: P
         {hp('自己剩餘耐久', 'selfHp')}
         <span className="ml-auto flex gap-2">
           <button type="button" className={BTN} disabled={!value.asked.some((s) => s.tier === 'T2b' || s.tier === 'T2c')} onClick={() => onChange({ values: fillStacks(value) })}>層數全部填滿</button>
-          <button type="button" className={BTN} disabled={filled === 0} onClick={() => onChange({ values: {}, targetHp: '', selfHp: '', asked: value.asked.filter((s) => s.jobs.length > 0) })}>清空</button>
+          <button type="button" className={BTN} disabled={filled === 0} onClick={() => onChange({ values: {}, targetHp: '', selfHp: '', allies: [], asked: value.asked.filter((s) => s.jobs.length > 0) })}>清空</button>
         </span>
       </div>
       {value.asked.length === 0 && <div className="text-text-dim">先按一次「計算」，這裡會列出這套配裝還要知道的戰況（層數、距離、狀態…）；填好再算一次。</div>}
@@ -99,6 +101,7 @@ export function SimSituationEditor({ value, onChange, buffNames, sourceText }: P
           )
         })}
       </div>
+      <SimAllyEffects picks={value.allies} onChange={(allies) => onChange({ allies })} asked={value.asked} buffTexts={buffTexts} />
     </div>
   )
 }

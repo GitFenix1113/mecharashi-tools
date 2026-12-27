@@ -481,6 +481,7 @@ export interface NotCounted {
  * - 'panelOverrideClamped'：面板覆寫超出範圍、已夾回
  * - 'levelDowngraded'：要求 L2 但不是管理者，已降為 L1
  * - 'flagsIgnored'：一般請求帶了 flags，已忽略
+ * - 'declaredIgnored'：一般請求的 declared 只收常用的隊友效果，其他已忽略
  * - 'targetHpAssumed'：有效果要看目標剩多少耐久，但沒送 numeric.targetHpPct，以開場的耐久計
  * - 'selfHpAssumed'：有效果要看自己剩多少耐久，但沒送 numeric.selfHpPct／partHpPct，以滿耐久計
  * - 'stackAssumed'：有效果要看累積了多少、疊了幾層，但沒送對應的 switches（鍵與範圍見回應的 switches），以開場的量計

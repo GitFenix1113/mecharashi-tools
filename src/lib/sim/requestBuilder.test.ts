@@ -18,6 +18,7 @@ import {
   buildRaidTarget, buildSimLoadout, buildSingleRequest, defaultScenario, highestRaidDifficulty, MAX_SIM_WEAPONS, simSlotOf, simWeaponKey,
   type GrowthAssumptions,
 } from './requestBuilder.ts'
+import { ALLY_EFFECTS, declaredKey } from './allyEffects.ts'
 import type { SimRequestV1, SimResponseV1, SimResultV1 } from './contract.ts'
 import { situationScenario } from './situation.ts'
 import { buildCaseFile } from './verifyCase.ts'
@@ -734,7 +735,7 @@ function contractSamples() {
     actions: [{ weaponKey: 'g0-m-rh', skill: 'default' }, { weaponKey: 'g2-m-rh', skill: 'default' }],
   })
 
-  // 指令技能與戰況（PLAN-065-E E-1）：是非、整數、百分比、耐久各一
+  // 指令技能與戰況（PLAN-065-E E-1）：是非、整數、百分比、耐久各一；隊友效果疊層與不疊各一
   const situationReq = buildSingleRequest({
     loadout: full.loadout, target: fullTarget, level: 'L1',
     actions: [{ weaponKey: 'm-rh', skill: full.commandSkills[0].id }],
@@ -744,6 +745,7 @@ function contractSamples() {
         targetHp: '62.5', selfHp: '80', values: { distance: '3', 'hp:target:body': '40', 'layers:1': 'yes', 'stack:2': '4', 'proc:3': 'no' },
         asked: ([['distance', 'int', 'num'], ['hp:target:body', 'percent', 'num'], ['layers:1', 'bool', 'T2b'], ['stack:2', 'stacks', 'T2c'], ['proc:3', 'bool', 'T1b']] as const)
           .map(([id, kind, tier]) => ({ id, kind, tier, side: 'atk' as const, default: kind === 'bool' ? false : 0, sources: [], jobs: [0] })),
+        allies: [{ key: 'dmgUp', id: 7100304, layers: '1' }, { key: 'unstable', id: 530572, layers: '4' }],
       }),
     },
   })
@@ -786,7 +788,10 @@ function contractSamples() {
     ],
   })
 
-  return { requests: { full: fullReq, minimal: minReq, dualHand: dualReq, equipSets: setsReq, situation: situationReq } satisfies Record<string, SimRequestV1>, caseFile }
+  // 隊友效果的常用清單：後端對一般請求只收這些，兩邊的編號與層數上限要一樣
+  const allyEffects = Object.fromEntries(ALLY_EFFECTS.flatMap((e) => e.levels.map((l) => [declaredKey(e.side, l.id), l.max ?? 1])))
+
+  return { requests: { full: fullReq, minimal: minReq, dualHand: dualReq, equipSets: setsReq, situation: situationReq } satisfies Record<string, SimRequestV1>, caseFile, allyEffects }
 }
 
 test('契約樣本：與 __fixtures__/sim-contract-samples.json 一致（私有 repo 拿它驗 schema）', () => {

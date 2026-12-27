@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { allyLabel } from '../../../lib/sim/allyEffects'
 import type { SimResultV1, SourceRef } from '../../../lib/sim/contract'
 import { buildLedger, byReason, type LedgerRow } from '../../../lib/sim/ledger'
 import { currentText, switchLabels } from '../../../lib/sim/situation'
@@ -22,7 +23,7 @@ export function SimEffectLedger({ result, values, buffNames, sourceText }: Props
   const labels = useMemo(() => switchLabels(result.switches, buffNames, sourceText), [result, buffNames, sourceText])
   const [onlyMissing, setOnlyMissing] = useState(false)
   const show = (r: LedgerRow) => !onlyMissing || r.notCounted.length > 0
-  const names = (ids: readonly number[]) => ids.map((id) => buffNames.get(id) ?? `#${id}`).join('、')
+  const names = (ids: readonly number[]) => ids.map((id) => buffNames.get(id) ?? allyLabel(id) ?? `#${id}`).join('、')
 
   return (
     <div className="space-y-2">
