@@ -107,21 +107,30 @@ const PREFERRED: Partial<Record<SourceRef['kind'], SourceCollection[]>> = {
   weaponRandomPassive: ['pilotSkills', 'weapons'],
 }
 
-/** 「武器〈碎狼牙〉」；查不到時「武器 #10203」。有 slot 時附在後面。 */
-export function sourceLabel(ref: SourceRef, idx: SourceNameIndex): string {
+/**
+ * 「武器〈碎狼牙〉」；查不到時「武器 #10203」。有 slot 時附在後面。
+ * @param slotName 槽位代號 → 畫面上的說法（武器 key、部位、神經驅動分區…）；回 undefined 就照寫代號
+ */
+export function sourceLabel(ref: SourceRef, idx: SourceNameIndex, slotName?: (slot: string) => string | undefined): string {
   const kind = SOURCE_KIND_LABEL[ref.kind] ?? ref.kind
   if (ref.kind === 'chip') return kind // 整套晶片一筆，編號沒有對應的站上資料
   const hits = idx.byId.get(ref.id) ?? []
   const pref = PREFERRED[ref.kind] ?? []
   const pick = pref.map((c) => hits.find((h) => h.collection === c)).find(Boolean) ?? (hits.length === 1 ? hits[0] : undefined)
   const lv = ref.level !== undefined ? ` Lv.${ref.level}` : ''
-  const at = ref.slot ? `（${ref.slot}）` : ''
+  const slot = ref.slot && (slotName?.(ref.slot) ?? ref.slot)
+  const at = slot ? `（${slot}）` : ''
+  // 神經驅動的編號是機師的，寫分區比寫機師名有用；槽位有名稱時，下面這幾種的編號也沒有多說什麼
+  if (slotName && ((ref.kind === 'ndEffect' && slot) || (!pick && NAMED_BY_SLOT.has(ref.kind)))) return `${kind}${lv}${at}`
   return pick ? `${kind}〈${pick.name}〉${lv}${at}` : `${kind} #${ref.id}${lv}${at}`
 }
 
+/** 一套配裝只有一份、或靠槽位就認得出來的來源：查不到名稱時不必寫編號。 */
+const NAMED_BY_SLOT: ReadonlySet<SourceRef['kind']> = new Set(['part', 'research', 'pilotTpl', 'talent'])
+
 /** 未計入原因的說明（與契約的原因碼一一對應）。 */
 export const REASON_LABEL: Readonly<Record<ReasonCode, string>> = {
-  condUnsupported: '條件尚未支援',
+  condUnsupported: '條件判斷不出來（戰況沒填，或還沒支援）',
   funcTypeUnsupported: '效果尚未支援',
   dynamicUnsupported: '需要戰鬥中的動態狀態',
   timingOutOfScope: '觸發時機不在這次行動內',

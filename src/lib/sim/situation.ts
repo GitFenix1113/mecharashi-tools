@@ -1,0 +1,225 @@
+// ─── 戰況輸入：回應列出的開關 → 畫面欄位 → 下一次請求（PLAN-065-E E-1）─────────────
+//
+// 引擎算完會在 results[].switches 列出「這套配裝×這個目標」還想知道的戰況（層數、距離、有沒有某個狀態…），
+// 畫面照單顯示欄位，填好後原樣放回 scenario.switches 再算一次。耐久百分比不在開關裡，走契約既有的 numeric。
+//
+// 鍵一律原樣送回。只有顯示名稱會看鍵的寫法（switchLabel）：認不得就改用效果來源當名稱，不影響計算。
+// 沒填＝不送，由引擎採預設（見 ScenarioSwitch.default）。
+//
+// 純函式，可單測（npm test）。
+
+import type { GameBuff } from '../../types/index.ts'
+import type { GameId, ScenarioSwitch, SimNumericInputsV1, SimResultV1, SimScenarioV1, SourceRef, SimWarningV1 } from './contract.ts'
+
+/** 引擎問過的一個開關；jobs＝最近一次計算裡哪幾個動作用得到（空的＝這次沒問到，但還留著填過的值）。 */
+export interface AskedSwitch extends ScenarioSwitch {
+  jobs: number[]
+}
+
+export interface SituationInput {
+  /** 目標與自己剩餘的耐久（0–100），空字串＝沒填 */
+  targetHp: string
+  selfHp: string
+  /** 開關鍵 → 填的內容；是非題存 'yes'／'no' */
+  values: Record<string, string>
+  asked: AskedSwitch[]
+  /** 填的時候是哪位機師；換機師後只留數字類（層數與狀態是那位機師的配裝才有的） */
+  pilotId?: string
+}
+
+export const EMPTY_SITUATION: SituationInput = { targetHp: '', selfHp: '', values: {}, asked: [] }
+
+const isFilled = (v: string | undefined): v is string => v !== undefined && v.trim() !== ''
+
+/**
+ * 一次計算之後更新要問的清單：這次問到的全部列出，之前問過、已經填值的也留著（否則會變成看不見卻仍送出）。
+ * 同一個鍵在不同動作的範圍可能不同，取最寬的。
+ */
+export function mergeAsked(prev: SituationInput, results: readonly SimResultV1[]): AskedSwitch[] {
+  const out = new Map<string, AskedSwitch>()
+  for (const r of results) {
+    for (const s of r.switches) {
+      const had = out.get(s.id)
+      if (!had) { out.set(s.id, { ...s, jobs: [r.job] }); continue }
+      if (!had.jobs.includes(r.job)) had.jobs.push(r.job)
+      if (s.min !== undefined && had.min !== undefined) had.min = Math.min(had.min, s.min)
+      if (s.max !== undefined && had.max !== undefined) had.max = Math.max(had.max, s.max)
+      const more = s.sources.filter((x) => !had.sources.some((y) => sameSource(x, y)))
+      if (more.length > 0) had.sources = [...had.sources, ...more]
+    }
+  }
+  for (const s of prev.asked) {
+    if (!out.has(s.id) && isFilled(prev.values[s.id])) out.set(s.id, { ...s, jobs: [] })
+  }
+  return [...out.values()]
+}
+
+const sameSource = (a: ScenarioSwitch['sources'][number], b: ScenarioSwitch['sources'][number]) =>
+  a.kind === b.kind && a.id === b.id && a.level === b.level && a.slot === b.slot && a.owner === b.owner
+
+/** 換了機師時只留數字類的欄位；同一位機師換裝備不動，方便比較。 */
+export function situationFor(input: SituationInput, pilotId: string | undefined): SituationInput {
+  if (input.pilotId === pilotId || pilotId === undefined) return input
+  const asked = input.asked.filter((s) => s.tier === 'num')
+  const keep = new Set(asked.map((s) => s.id))
+  return { ...input, pilotId, asked, values: Object.fromEntries(Object.entries(input.values).filter(([k]) => keep.has(k))) }
+}
+
+/** 0–100 的百分比；空的回 null，填錯回 undefined。 */
+export function parsePct(text: string): number | null | undefined {
+  if (!isFilled(text)) return null
+  const n = Number(text)
+  return Number.isFinite(n) && n >= 0 && n <= 100 ? n : undefined
+}
+
+/** 一個開關填的內容 → 要送的值；空的回 null，填錯（不是整數、超出範圍）回 undefined。 */
+export function parseSwitch(spec: ScenarioSwitch, text: string | undefined): boolean | number | string | null | undefined {
+  if (!isFilled(text)) return null
+  if (spec.kind === 'bool') return text === 'yes' ? true : text === 'no' ? false : undefined
+  if (spec.kind === 'enum') return spec.options?.includes(text) ? text : undefined
+  const n = Number(text)
+  if (!Number.isFinite(n) || (spec.kind !== 'percent' && !Number.isInteger(n))) return undefined
+  return n >= (spec.min ?? 0) && n <= (spec.max ?? Infinity) ? n : undefined
+}
+
+/** 畫面輸入 → 情境裡的 switches 與 numeric。填錯的不送（畫面會標紅）。 */
+export function situationScenario(input: SituationInput): Pick<SimScenarioV1, 'switches' | 'numeric'> {
+  const switches: SimScenarioV1['switches'] = {}
+  for (const s of input.asked) {
+    const v = parseSwitch(s, input.values[s.id])
+    if (v !== null && v !== undefined) switches[s.id] = v
+  }
+  const numeric: SimNumericInputsV1 = {}
+  const [target, self] = [parsePct(input.targetHp), parsePct(input.selfHp)]
+  if (typeof target === 'number') numeric.targetHpPct = target
+  if (typeof self === 'number') numeric.selfHpPct = self
+  return { switches, numeric }
+}
+
+/** 會疊的層數、狀態有沒有在身上，全部填成上限（看「疊滿」時是多少）。距離、耐久、靠運氣的不動。 */
+export function fillStacks(input: SituationInput): Record<string, string> {
+  const values = { ...input.values }
+  for (const s of input.asked) {
+    if (s.tier === 'T2b') values[s.id] = 'yes'
+    else if (s.tier === 'T2c' && s.max !== undefined) values[s.id] = String(s.max)
+  }
+  return values
+}
+
+// ─── 顯示 ────────────────────────────────────────────────────────────────────
+
+/** 官方 BUFF 編號 → 站上名稱（分級的用那一級的名稱）。 */
+export function buildBuffNames(buffs: Iterable<GameBuff>): ReadonlyMap<GameId, string> {
+  const out = new Map<GameId, string>()
+  const add = (ids: readonly number[] | undefined, name: string) => {
+    for (const id of ids ?? []) if (!out.has(id)) out.set(id, name)
+  }
+  for (const b of buffs) {
+    // 好幾級共用同一個編號時分不出是哪一級，用總名
+    const all = (b.levels ?? []).flatMap((l) => l.gameRef?.bufIds ?? [])
+    add(all.filter((id, i) => all.indexOf(id) !== i), b.name)
+    for (const l of b.levels ?? []) add(l.gameRef?.bufIds, l.name ?? `${b.name} Lv.${l.level}`)
+    add(b.gameRef?.bufIds, b.name)
+  }
+  return out
+}
+
+const FIXED: Readonly<Record<string, string>> = {
+  distance: '與目標的距離（格）',
+  'distance:center': '與目標中心的距離（格）',
+  moved: '這次行動已移動幾格',
+  targets: '這次打到幾個目標',
+  ap: '出手前的 AP',
+  'ap:spent': '這次花掉的 AP',
+  'hp:target:body': '目標軀幹剩餘耐久（%）',
+  'hp:target:larm': '目標左臂剩餘耐久（%）',
+  'hp:target:rarm': '目標右臂剩餘耐久（%）',
+  'hp:target:leg': '目標腿部剩餘耐久（%）',
+}
+const WHO: Readonly<Record<string, string>> = { ally: '友軍', enemy: '敵機', all: '機體' }
+const COUNTED: Readonly<Record<string, string>> = { 1: '增益效果', 2: '減益效果', 3: '增益與減益效果' }
+
+/** 範圍編號 → 說明；沒看過的照寫編號。 */
+function areaText(n: number): string {
+  if (n === -1) return '武器射程內'
+  if (n >= 3 && n <= 7) return `周圍 ${n - 2} 格內`
+  if (n === 30 || n === 31) return `周圍 ${n - 29} 圈內`
+  return `範圍 ${n} 內`
+}
+
+/**
+ * 開關的顯示名稱。認不得的鍵、站上沒建檔的 BUFF 都改用來源當名稱。
+ * @param sourceText 這個開關的來源（已轉成站上名稱）
+ */
+export function switchLabel(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, string>, sourceText: string): string {
+  const fixed = FIXED[s.id]
+  if (fixed) return fixed
+  const near = /^near:(\w+):(-?\d+)$/.exec(s.id)
+  if (near) return `${areaText(Number(near[2]))}的${WHO[near[1]] ?? '符合條件的機體'}數`
+  const count = /^count:(target:)?(\d+)$/.exec(s.id)
+  if (count) return `${count[1] ? '目標' : '自己'}身上的${COUNTED[count[2]] ?? '特定效果'}數`
+  const buff = /^(stack|layers|layers:target):(\d+)$/.exec(s.id)
+  const name = buff && buffNames.get(Number(buff[2]))
+  if (name) return name
+  return s.tier === 'T1b' ? `${sourceText}（靠運氣）` : `${sourceText} 的效果`
+}
+
+/**
+ * 一整份清單的顯示名稱。同名的（同一個 BUFF 的好幾級、同一顆模組的好幾個狀態）在後面附編號，才分得出誰是誰。
+ */
+export function switchLabels(
+  list: readonly ScenarioSwitch[], buffNames: ReadonlyMap<GameId, string>, sourceText: (src: SourceRef) => string,
+): ReadonlyMap<string, string> {
+  const plain = list.map((s) => switchLabel(s, buffNames, s.sources[0] ? sourceText(s.sources[0]) : s.id))
+  return new Map(list.map((s, i) => {
+    const same = plain.filter((x) => x === plain[i]).length > 1
+    return [s.id, same ? `${plain[i]} #${/(\d+)$/.exec(s.id)?.[1] ?? s.id}` : plain[i]]
+  }))
+}
+
+/**
+ * 戰況區與效果去處已經逐項寫出來、不必再列一次的附註：
+ * 「沒送、以預設計」收成一行；「認不得的開關」只會是別的動作才用得到的（鍵都來自引擎自己列的清單，所有動作共用一份戰況），
+ * 整套配裝都用不到時戰況區會標「這次沒用到」。
+ */
+const COVERED: ReadonlySet<string> = new Set(['stackAssumed', 'targetHpAssumed', 'selfHpAssumed', 'unknownSwitch'])
+
+/** 附註分成「要逐條看的」與「戰況沒填」；unfilled＝沒填（或填錯）而以預設計的項目。 */
+export function splitWarnings(result: SimResultV1, values: Readonly<Record<string, string>>): { warnings: SimWarningV1[]; unfilled: string[] } {
+  const has = (code: string) => result.warnings.some((w) => w.code === code)
+  const open = result.switches.filter((s) => parseSwitch(s, values[s.id]) == null).length
+  return {
+    warnings: result.warnings.filter((w) => !COVERED.has(w.code)),
+    unfilled: [
+      ...(has('targetHpAssumed') ? ['目標剩餘耐久'] : []),
+      ...(has('selfHpAssumed') ? ['自己剩餘耐久'] : []),
+      ...(open > 0 ? [`${open} 項層數或狀態`] : []),
+    ],
+  }
+}
+
+/** 沒填時引擎採用什麼。 */
+export function defaultText(s: ScenarioSwitch): string {
+  if (s.kind === 'bool') return s.tier === 'T1b' ? (s.default ? '發生' : '不發生') : s.default ? '有' : '沒有'
+  if (s.default === -1) return '不計入'
+  return s.kind === 'percent' ? `${s.default}%` : s.kind === 'stacks' ? `${s.default} 層` : String(s.default)
+}
+
+/** 目前採用的值（填了就是填的，沒填寫「沒填，以…計」）。 */
+export function currentText(s: ScenarioSwitch, text: string | undefined): string {
+  const v = parseSwitch(s, text)
+  if (v === undefined) return '填錯，沒有送出'
+  if (v === null) return `沒填，以${defaultText(s)}計`
+  if (typeof v === 'boolean') return s.tier === 'T1b' ? (v ? '發生' : '不發生') : v ? '有' : '沒有'
+  return s.kind === 'percent' ? `${v}%` : s.kind === 'stacks' ? `${v} 層` : String(v)
+}
+
+export type SwitchGroup = 'num' | 'self' | 'target' | 'luck'
+export const SWITCH_GROUPS: ReadonlyArray<{ key: SwitchGroup; title: string }> = [
+  { key: 'num', title: '位置與數量' },
+  { key: 'self', title: '自己身上' },
+  { key: 'target', title: '目標身上' },
+  { key: 'luck', title: '靠運氣' },
+]
+export const switchGroup = (s: ScenarioSwitch): SwitchGroup =>
+  s.tier === 'num' ? 'num' : s.tier === 'T1b' ? 'luck' : s.side === 'def' ? 'target' : 'self'

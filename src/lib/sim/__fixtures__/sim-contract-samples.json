@@ -511,6 +511,188 @@
       "output": {
         "level": "L1"
       }
+    },
+    "situation": {
+      "v": 1,
+      "locale": "zh-TW",
+      "mode": "single",
+      "loadouts": [
+        {
+          "pilot": {
+            "pilotInfoId": 10103160,
+            "potential": 4,
+            "ndEffective": [
+              {
+                "zoneIndex": 0,
+                "level": 1
+              }
+            ],
+            "carried": [
+              {
+                "mainSkillIds": [
+                  202102
+                ]
+              },
+              {
+                "passiveSkillIds": [
+                  202103
+                ]
+              },
+              {
+                "mainSkillIds": [
+                  500001
+                ]
+              }
+            ],
+            "form": {
+              "passiveSkillId": 5223
+            }
+          },
+          "mech": {
+            "quality": "SS",
+            "parts": {
+              "body": {
+                "suitId": 1011
+              },
+              "larm": {
+                "suitId": 2022
+              },
+              "rarm": {
+                "suitId": 1011
+              },
+              "leg": {
+                "suitId": 1011
+              }
+            },
+            "modules": [
+              {
+                "position": "body",
+                "entryId": 3001,
+                "level": 4,
+                "itemId": 300102
+              },
+              {
+                "position": "larm",
+                "entryId": 3001,
+                "level": 4,
+                "itemId": 300102
+              },
+              {
+                "position": "rarm",
+                "entryId": 3002,
+                "level": 1
+              }
+            ]
+          },
+          "weapons": [
+            {
+              "key": "m-lh",
+              "slot": "lh",
+              "bank": 0,
+              "weaponInfoId": 50101,
+              "refit": {
+                "normal": 3,
+                "advanced": 0,
+                "advValue": 12
+              }
+            },
+            {
+              "key": "m-rh",
+              "slot": "rh",
+              "bank": 0,
+              "weaponInfoId": 50102,
+              "refit": {
+                "normal": 8,
+                "advanced": 4
+              },
+              "components": {
+                "trigger": [
+                  70001
+                ],
+                "effect": [
+                  70002
+                ]
+              }
+            },
+            {
+              "key": "m-ls",
+              "slot": "ls",
+              "bank": 0,
+              "weaponInfoId": 50104,
+              "refit": {
+                "normal": 8,
+                "advanced": 4
+              }
+            },
+            {
+              "key": "b-rs",
+              "slot": "rs",
+              "bank": 1,
+              "weaponInfoId": 50105,
+              "refit": {
+                "normal": 8,
+                "advanced": 4
+              }
+            }
+          ],
+          "growth": {
+            "research": "none"
+          },
+          "backpack": {
+            "backpackInfoId": 60101706
+          }
+        }
+      ],
+      "targets": [
+        {
+          "kind": "raid",
+          "seasonNo": 18,
+          "stageNo": 1,
+          "difficulty": 3,
+          "battleMapId": 8467,
+          "templateId": 846799,
+          "bossIndex": 0,
+          "part": "body"
+        }
+      ],
+      "scenarios": [
+        {
+          "switchCatalog": "0.0.0",
+          "attack": {
+            "timing": "auto"
+          },
+          "switches": {
+            "distance": 3,
+            "hp:target:body": 40,
+            "layers:1": true,
+            "stack:2": 4,
+            "proc:3": false
+          },
+          "declared": {},
+          "numeric": {
+            "targetHpPct": 62.5,
+            "selfHpPct": 80
+          },
+          "probability": "expected",
+          "boss": {
+            "openingState": true
+          }
+        }
+      ],
+      "jobs": [
+        {
+          "l": 0,
+          "t": 0,
+          "s": 0,
+          "action": {
+            "weaponKey": "m-rh",
+            "skill": 202102
+          }
+        }
+      ],
+      "output": {
+        "level": "L1"
+      }
     }
   },
   "caseFile": {

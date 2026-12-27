@@ -19,6 +19,7 @@ import {
   type GrowthAssumptions,
 } from './requestBuilder.ts'
 import type { SimRequestV1, SimResponseV1, SimResultV1 } from './contract.ts'
+import { situationScenario } from './situation.ts'
 import { buildCaseFile } from './verifyCase.ts'
 
 // ─── fixtures ────────────────────────────────────────────────────────────────
@@ -648,6 +649,13 @@ test('buildSingleRequest：一套配裝 × 一個目標 × 預設情境，每個
   assert.deepEqual(JSON.parse(JSON.stringify(req)), req)
 })
 
+test('commandSkills：攜帶的指令技能與 EX 技能列出來給動作選；只有被動的不列', () => {
+  const r = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: { ...draftOf(), skills: { carried: ['skill_main', 'skill_passive'], mod: 'ex_500001' } } })
+  assert.deepEqual(r.commandSkills.map((x) => x.id), [202102, 500001])
+  assert.ok(r.commandSkills.every((x) => x.name))
+  assert.deepEqual(buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf() }).commandSkills, [])
+})
+
 // ─── 契約樣本（PLAN-065-C；給私有 repo 驗證）────────────────────────────────────
 //
 // 站上真的會送出的請求、驗證台匯出的案例檔，凍成 __fixtures__/sim-contract-samples.json。
@@ -726,6 +734,20 @@ function contractSamples() {
     actions: [{ weaponKey: 'g0-m-rh', skill: 'default' }, { weaponKey: 'g2-m-rh', skill: 'default' }],
   })
 
+  // 指令技能與戰況（PLAN-065-E E-1）：是非、整數、百分比、耐久各一
+  const situationReq = buildSingleRequest({
+    loadout: full.loadout, target: fullTarget, level: 'L1',
+    actions: [{ weaponKey: 'm-rh', skill: full.commandSkills[0].id }],
+    scenario: {
+      ...defaultScenario(),
+      ...situationScenario({
+        targetHp: '62.5', selfHp: '80', values: { distance: '3', 'hp:target:body': '40', 'layers:1': 'yes', 'stack:2': '4', 'proc:3': 'no' },
+        asked: ([['distance', 'int', 'num'], ['hp:target:body', 'percent', 'num'], ['layers:1', 'bool', 'T2b'], ['stack:2', 'stacks', 'T2c'], ['proc:3', 'bool', 'T1b']] as const)
+          .map(([id, kind, tier]) => ({ id, kind, tier, side: 'atk' as const, default: kind === 'bool' ? false : 0, sources: [], jobs: [0] })),
+      }),
+    },
+  })
+
   // 驗證台匯出的案例檔（結果是假的，只示範形狀；私有端只檢查讀不讀得懂）
   const result = (job: number): SimResultV1 => ({
     job,
@@ -764,7 +786,7 @@ function contractSamples() {
     ],
   })
 
-  return { requests: { full: fullReq, minimal: minReq, dualHand: dualReq, equipSets: setsReq } satisfies Record<string, SimRequestV1>, caseFile }
+  return { requests: { full: fullReq, minimal: minReq, dualHand: dualReq, equipSets: setsReq, situation: situationReq } satisfies Record<string, SimRequestV1>, caseFile }
 }
 
 test('契約樣本：與 __fixtures__/sim-contract-samples.json 一致（私有 repo 拿它驗 schema）', () => {

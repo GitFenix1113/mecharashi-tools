@@ -208,6 +208,16 @@ describe('sourceLabel', () => {
     assert.equal(sourceLabel({ kind: 'mapGlobal', id: 500, owner: 'def' }, idx), '地圖效果 #500')
   })
 
+  it('給了槽位說法：槽位換成名稱，靠槽位就認得出來的來源不寫編號', () => {
+    const slot = (s: string) => ({ body: '軀幹', 'm-rh': '碎狼牙（右手）', zone2: '破局' })[s]
+    assert.equal(sourceLabel({ kind: 'part', id: 20560103, owner: 'atk', slot: 'body' }, idx, slot), '機甲部位（軀幹）')
+    assert.equal(sourceLabel({ kind: 'ndEffect', id: 101, owner: 'atk', level: 5, slot: 'zone2' }, idx, slot), '神經驅動 Lv.5（破局）')
+    assert.equal(sourceLabel({ kind: 'talent', id: 999, owner: 'atk' }, idx, slot), '天賦')
+    // 有名稱的照舊寫名稱；槽位查不到就照寫代號；其他種類查不到仍寫編號
+    assert.equal(sourceLabel({ kind: 'talent', id: 600, owner: 'atk' }, idx, slot), '天賦〈星爆〉')
+    assert.equal(sourceLabel({ kind: 'weaponPassive', id: 1, owner: 'atk', slot: 'b-ls' }, idx, slot), '武器被動 #1（b-ls）')
+  })
+
   it('每個種類與原因碼都有中文說明', () => {
     for (const v of Object.values(SOURCE_KIND_LABEL)) assert.ok(v.length > 0)
     for (const v of Object.values(REASON_LABEL)) assert.ok(v.length > 0)

@@ -1,0 +1,142 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { GameBuff } from '../../types/index.ts'
+import type { ScenarioSwitch, SimResultV1, SourceRef } from './contract.ts'
+import { buildLedger, byReason } from './ledger.ts'
+import {
+  buildBuffNames, currentText, defaultText, EMPTY_SITUATION, fillStacks, mergeAsked, parseSwitch, situationFor, situationScenario, splitWarnings, switchGroup, switchLabel, switchLabels,
+  type AskedSwitch, type SituationInput,
+} from './situation.ts'
+
+const src = (over: Partial<SourceRef> = {}): SourceRef => ({ kind: 'wapEntryLevel', id: 2051, owner: 'atk', level: 4, ...over })
+const sw = (id: string, over: Partial<ScenarioSwitch> = {}): ScenarioSwitch =>
+  ({ id, kind: 'stacks', side: 'atk', default: 0, min: 0, max: 5, sources: [src()], tier: 'T2c', ...over })
+const asked = (s: ScenarioSwitch, jobs = [0]): AskedSwitch => ({ ...s, jobs })
+const result = (job: number, switches: ScenarioSwitch[], L1?: SimResultV1['L1']): SimResultV1 =>
+  ({ job, status: 'partial', switches, derived: { panel: {} }, warnings: [], ...(L1 ? { L1 } : {}) })
+
+const DISTANCE = sw('distance', { kind: 'int', tier: 'num', default: -1, max: 30 })
+const HAS = sw('layers:7100109', { kind: 'bool', tier: 'T2b', default: false, min: undefined, max: undefined })
+const PROC = sw('proc:100341', { kind: 'bool', tier: 'T1b', default: false, min: undefined, max: undefined })
+const PART = sw('hp:target:body', { kind: 'percent', side: 'def', tier: 'num', default: 100, max: 100 })
+
+test('mergeAsked：同一個鍵只列一次，記下哪幾個動作用得到，範圍取最寬、來源合併', () => {
+  const out = mergeAsked(EMPTY_SITUATION, [
+    result(0, [sw('stack:1', { max: 3 }), DISTANCE]),
+    result(2, [sw('stack:1', { max: 8, sources: [src(), src({ id: 9 })] })]),
+  ])
+  assert.deepEqual(out.map((s) => [s.id, s.jobs, s.max]), [['stack:1', [0, 2], 8], ['distance', [0], 30]])
+  assert.deepEqual(out[0].sources.map((x) => x.id), [2051, 9])
+})
+
+test('mergeAsked：這次沒問到的，填過值的留著、沒填的拿掉（不會有看不見卻送出的值）', () => {
+  const prev: SituationInput = { ...EMPTY_SITUATION, asked: [asked(sw('stack:1')), asked(sw('stack:2'))], values: { 'stack:1': '4' } }
+  const out = mergeAsked(prev, [result(0, [DISTANCE])])
+  assert.deepEqual(out.map((s) => [s.id, s.jobs]), [['distance', [0]], ['stack:1', []]])
+})
+
+test('situationFor：換機師只留數字類；同一位機師、還沒載入配裝都不動', () => {
+  const input: SituationInput = { targetHp: '50', selfHp: '', pilotId: 'a', asked: [asked(DISTANCE), asked(HAS)], values: { distance: '3', 'layers:7100109': 'yes' } }
+  assert.equal(situationFor(input, 'a'), input)
+  assert.equal(situationFor(input, undefined), input)
+  const b = situationFor(input, 'b')
+  assert.deepEqual([b.values, b.asked.map((s) => s.id), b.targetHp, b.pilotId], [{ distance: '3' }, ['distance'], '50', 'b'])
+})
+
+test('parseSwitch：空的不送、範圍外與格式不對算填錯', () => {
+  assert.equal(parseSwitch(DISTANCE, ''), null)
+  assert.equal(parseSwitch(DISTANCE, undefined), null)
+  assert.equal(parseSwitch(DISTANCE, '0'), 0)
+  for (const bad of ['-1', '31', '2.5', 'abc']) assert.equal(parseSwitch(DISTANCE, bad), undefined, bad)
+  assert.equal(parseSwitch(PART, '62.5'), 62.5) // 百分比可以有小數
+  assert.deepEqual([parseSwitch(HAS, 'yes'), parseSwitch(HAS, 'no'), parseSwitch(HAS, '1')], [true, false, undefined])
+  const e = sw('x', { kind: 'enum', options: ['a', 'b'] })
+  assert.deepEqual([parseSwitch(e, 'a'), parseSwitch(e, 'c')], ['a', undefined])
+})
+
+test('situationScenario：鍵原樣送回；沒填與填錯的不送；耐久走 numeric', () => {
+  const input: SituationInput = {
+    targetHp: '62.5', selfHp: '101', asked: [asked(DISTANCE), asked(HAS), asked(sw('stack:1')), asked(PROC)],
+    values: { distance: '3', 'layers:7100109': 'no', 'stack:1': '6', '沒問過的鍵': '1' },
+  }
+  assert.deepEqual(situationScenario(input), { switches: { distance: 3, 'layers:7100109': false }, numeric: { targetHpPct: 62.5 } })
+  assert.deepEqual(situationScenario(EMPTY_SITUATION), { switches: {}, numeric: {} })
+})
+
+test('fillStacks：層數填上限、狀態填有；距離與靠運氣的不動', () => {
+  const v = fillStacks({ ...EMPTY_SITUATION, values: { distance: '3' }, asked: [asked(DISTANCE), asked(HAS), asked(sw('stack:1', { max: 8 })), asked(PROC)] })
+  assert.deepEqual(v, { distance: '3', 'layers:7100109': 'yes', 'stack:1': '8' })
+})
+
+test('buildBuffNames：分級用該級名稱；好幾級共用編號時用總名', () => {
+  const names = buildBuffNames([
+    { name: '傷害提升', levels: [{ level: 1, name: '傷害提升Ⅰ', gameRef: { bufIds: [1] } }, { level: 2, gameRef: { bufIds: [2] } }] },
+    { name: '幹勁', levels: [{ level: 1, name: '幹勁甲', gameRef: { bufIds: [3] } }, { level: 2, name: '幹勁乙', gameRef: { bufIds: [3] } }] },
+    { name: '隱形', gameRef: { bufIds: [4, 5] } },
+    { name: '沒連結' },
+  ] as unknown as GameBuff[])
+  assert.deepEqual([...names], [[1, '傷害提升Ⅰ'], [2, '傷害提升 Lv.2'], [3, '幹勁'], [4, '隱形'], [5, '隱形']])
+})
+
+test('switchLabel：常見的鍵有說法；BUFF 查名稱；認不得就用來源', () => {
+  const names = new Map([[7100109, '蓄勢']])
+  const label = (id: string, over: Partial<ScenarioSwitch> = {}) => switchLabel(sw(id, over), names, '模組〈甲〉')
+  assert.equal(label('distance'), '與目標的距離（格）')
+  assert.equal(label('near:enemy:4'), '周圍 2 格內的敵機數')
+  assert.equal(label('near:enemy:-1'), '武器射程內的敵機數')
+  assert.equal(label('near:ally:30'), '周圍 1 圈內的友軍數')
+  assert.equal(label('near:f10:99'), '範圍 99 內的符合條件的機體數')
+  assert.equal(label('count:1'), '自己身上的增益效果數')
+  assert.equal(label('count:target:2'), '目標身上的減益效果數')
+  assert.equal(label('count:68'), '自己身上的特定效果數')
+  assert.equal(label('layers:7100109'), '蓄勢')
+  assert.equal(label('layers:target:7100109'), '蓄勢')
+  assert.equal(label('stack:5'), '模組〈甲〉 的效果')
+  assert.equal(label('proc:7100109', { tier: 'T1b' }), '模組〈甲〉（靠運氣）')
+  assert.equal(label('以後才有的鍵'), '模組〈甲〉 的效果')
+})
+
+test('switchLabels：同名的附編號，不同名的不動', () => {
+  const names = new Map([[11, '被命中提升'], [12, '被命中提升'], [13, '蓄勢']])
+  const out = switchLabels([sw('layers:target:11'), sw('layers:target:12'), sw('layers:13'), sw('stack:7'), sw('stack:8'), DISTANCE], names, () => '模組〈甲〉')
+  assert.deepEqual([...out.values()], ['被命中提升 #11', '被命中提升 #12', '蓄勢', '模組〈甲〉 的效果 #7', '模組〈甲〉 的效果 #8', '與目標的距離（格）'])
+})
+
+test('splitWarnings：戰況沒填的附註收成一行，其他照列', () => {
+  const r = { ...result(0, [DISTANCE, HAS]), warnings: [{ code: 'stackAssumed', detail: 'x' }, { code: 'targetHpAssumed' }, { code: 'refitAssumedMax', detail: 'y' }] }
+  assert.deepEqual(splitWarnings(r, { distance: '3' }), { warnings: [{ code: 'refitAssumedMax', detail: 'y' }], unfilled: ['目標剩餘耐久', '1 項層數或狀態'] })
+  assert.deepEqual(splitWarnings({ ...r, switches: [], warnings: [{ code: 'unknownSwitch', detail: 'layers:1 等 7 個' }] }, {}), { warnings: [], unfilled: [] })
+  assert.deepEqual(splitWarnings({ ...r, warnings: [] }, { distance: '3', 'layers:7100109': 'no' }), { warnings: [], unfilled: [] })
+})
+
+test('沒填與填了的說法', () => {
+  assert.deepEqual([DISTANCE, HAS, PROC, PART, sw('stack:1', { default: 5 })].map(defaultText), ['不計入', '沒有', '不發生', '100%', '5 層'])
+  assert.equal(currentText(DISTANCE, ''), '沒填，以不計入計')
+  assert.equal(currentText(DISTANCE, '3'), '3')
+  assert.equal(currentText(HAS, 'yes'), '有')
+  assert.equal(currentText(PROC, 'yes'), '發生')
+  assert.equal(currentText(DISTANCE, '99'), '填錯，沒有送出')
+  assert.deepEqual([DISTANCE, HAS, PART, PROC, sw('layers:target:1', { side: 'def' })].map(switchGroup), ['num', 'self', 'num', 'luck', 'target'])
+})
+
+test('buildLedger：同一個來源併成一列，每一筆都有去處', () => {
+  const L1: NonNullable<SimResultV1['L1']> = {
+    zones: [],
+    counted: [{ src: src({ kind: 'weapon', id: 1, level: undefined }), bufIds: [] }, { src: src(), bufIds: [11, 12] }],
+    notCounted: [
+      { src: src(), bufId: 13, reason: 'condUnsupported', forceable: false },
+      { src: src(), bufId: 14, reason: 'condUnsupported', forceable: false },
+      { src: src(), reason: 'dynamicUnsupported', forceable: false },
+      { src: src({ level: 1 }), bufId: 15, reason: 'condUnsupported', forceable: false },
+      { src: src({ kind: 'override', id: 5 }), reason: 'flagPending', forceable: false },
+    ],
+  }
+  const groups = buildLedger(result(0, [sw('stack:1')], L1))
+  assert.deepEqual(groups.map((g) => [g.title, g.rows.length]), [['機甲、模組與背包', 2], ['武器與元件', 1], ['其他', 1]])
+  const row = groups[0].rows[1] // 依等級排，Lv.4 在後
+  assert.deepEqual([row.counted, row.bufIds, row.switches.map((s) => s.id), row.notCounted.length], [true, [11, 12], ['stack:1'], 3])
+  assert.deepEqual(byReason(row.notCounted), [{ reason: 'condUnsupported', bufIds: [13, 14], count: 2 }, { reason: 'dynamicUnsupported', bufIds: [], count: 1 }])
+  const total = groups.flatMap((g) => g.rows).reduce((n, r) => n + r.notCounted.length, 0)
+  assert.equal(total, L1.notCounted.length)
+  assert.deepEqual(buildLedger(result(0, [])), [])
+})

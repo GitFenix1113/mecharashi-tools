@@ -1,8 +1,9 @@
-import type { SimResultV1 } from '../../../lib/sim/contract'
+import type { SimResultV1, SourceRef } from '../../../lib/sim/contract'
 import { compareJob, hasMismatch, type CompareRow, type JobMeasure } from '../../../lib/sim/verifyCase'
-import { REASON_LABEL, sourceLabel, type SourceNameIndex } from '../../../lib/sim/sourceNames'
 import { SimMeasureEditor } from './SimMeasureEditor'
 import { SimJsonTree } from './SimJsonTree'
+import { SimEffectLedger } from './SimEffectLedger'
+import { splitWarnings } from '../../../lib/sim/situation'
 
 // ─── 一個動作的預測、實測與誤差（PLAN-065-C C-3／C-4）───────────────────────────
 //
@@ -15,7 +16,10 @@ interface Props {
   result: SimResultV1 | undefined
   measure: JobMeasure
   onMeasure: (next: JobMeasure) => void
-  names: SourceNameIndex
+  /** 算這次結果時填的戰況 */
+  situationValues: Readonly<Record<string, string>>
+  buffNames: ReadonlyMap<number, string>
+  sourceText: (src: SourceRef) => string
   /** 這次請求有沒有帶面板覆寫 */
   panelOverridden: boolean
 }
@@ -34,11 +38,12 @@ function cell(row: CompareRow, v: number) {
   return row.unit === 'pct' ? `${num(v, 2)}%` : num(v, row.unit === 'count' ? 0 : 2)
 }
 
-export function SimJobCard({ index, title, result, measure, onMeasure, names, panelOverridden }: Props) {
+export function SimJobCard({ index, title, result, measure, onMeasure, situationValues, buffNames, sourceText, panelOverridden }: Props) {
   const rows = result ? compareJob(result, measure) : []
   const mismatch = hasMismatch(rows)
   const l0 = result?.L0
   const l1 = result?.L1
+  const notes = result && splitWarnings(result, situationValues)
 
   return (
     <div className="rounded border border-border bg-bg-card">
@@ -60,9 +65,10 @@ export function SimJobCard({ index, title, result, measure, onMeasure, names, pa
         {/* ── 預測 ── */}
         <div className="min-w-0 space-y-2">
           {!result && <div className="text-[12px] text-text-dim">尚未計算</div>}
-          {result && result.warnings.length > 0 && (
+          {notes && notes.warnings.length + notes.unfilled.length > 0 && (
             <div className="text-[11px] text-accent-yellow space-y-0.5">
-              {result.warnings.map((w, i) => <div key={i}>⚠ {w.code}{w.detail ? `：${w.detail}` : ''}</div>)}
+              {notes.warnings.map((w, i) => <div key={i}>⚠ {w.code}{w.detail ? `：${w.detail}` : ''}</div>)}
+              {notes.unfilled.length > 0 && <div>⚠ 戰況沒填，以預設計：{notes.unfilled.join('、')}</div>}
             </div>
           )}
           {l0 && (
@@ -116,7 +122,8 @@ export function SimJobCard({ index, title, result, measure, onMeasure, names, pa
             <div className="mt-2 text-[11.5px] rounded border border-accent-red/30 bg-accent-red/5 px-2 py-1.5 text-text-secondary space-y-0.5">
               <div className="text-accent-red">有項目超出容許範圍，可能的來源：</div>
               {!panelOverridden && <div>・面板沒有覆寫：先在上方填入遊戲內面板再算一次，可以排除面板差異</div>}
-              {(l1?.notCounted.length ?? 0) > 0 && <div>・未計入 {l1!.notCounted.length} 項（見下方清單）</div>}
+              {(l1?.notCounted.length ?? 0) > 0 && <div>・未計入 {l1!.notCounted.length} 項（見下方效果去處）</div>}
+              {(result?.switches.length ?? 0) > 0 && <div>・有 {result!.switches.length} 項看戰況：確認上面的「戰況」和實測當下相同</div>}
               {(result?.warnings.length ?? 0) > 0 && <div>・回應附註 {result!.warnings.length} 則（見上方）</div>}
               {!l1 && <div>・沒有拿到未計入清單（結果層級低於 L1）</div>}
             </div>
@@ -124,32 +131,15 @@ export function SimJobCard({ index, title, result, measure, onMeasure, names, pa
         </div>
       )}
 
-      {/* ── 已計入／未計入／分組小計 ── */}
+      {/* ── 效果去處／分組小計 ── */}
       {l1 && (
         <details className="px-3 pb-2 text-[11.5px]" open={mismatch}>
           <summary className="cursor-pointer text-text-secondary">
-            未計入 {l1.notCounted.length} 項・已計入 {l1.counted.length} 項・分組小計 {l1.zones.length} 組
+            效果去處：未計入 {l1.notCounted.length} 項・看戰況 {result!.switches.length} 項・已計入 {l1.counted.length} 個來源
           </summary>
-          <div className="mt-1.5 grid grid-cols-1 lg:grid-cols-3 gap-3">
-            <div className="min-w-0">
-              <div className="text-text-dim mb-0.5">未計入</div>
-              {l1.notCounted.length === 0 && <div className="text-text-dim">（無）</div>}
-              {l1.notCounted.map((n, i) => (
-                <div key={i} className="text-text-primary">
-                  {sourceLabel(n.src, names)}{n.bufId !== undefined && <span className="text-text-dim"> #{n.bufId}</span>}
-                  <span className="text-text-dim ml-2">{REASON_LABEL[n.reason] ?? n.reason}{n.forceable ? '・可強制計入' : ''}</span>
-                </div>
-              ))}
-            </div>
-            <div className="min-w-0">
-              <div className="text-text-dim mb-0.5">已計入</div>
-              {l1.counted.map((c, i) => (
-                <div key={i} className="text-text-primary">
-                  {sourceLabel(c.src, names)}{c.bufIds.length > 0 && <span className="text-text-dim"> ×{c.bufIds.length}</span>}
-                </div>
-              ))}
-            </div>
-            <div className="min-w-0">
+          <div className="mt-1.5 space-y-3">
+            <SimEffectLedger result={result!} values={situationValues} buffNames={buffNames} sourceText={sourceText} />
+            <div className="max-w-sm">
               <div className="text-text-dim mb-0.5">分組小計</div>
               {l1.zones.map((z) => (
                 <div key={z.key} className="flex justify-between gap-2 font-mono"><span className="text-text-secondary">{z.key}</span><span className="text-text-primary">{num(z.value, 4)}</span></div>

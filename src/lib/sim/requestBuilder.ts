@@ -111,11 +111,19 @@ export interface UnmappedEntity {
   where?: string
 }
 
+/** 這套配裝帶著的指令技能（ActionSpecV1.skill 填 id）。 */
+export interface CommandSkillEntry {
+  id: GameId
+  name: string
+}
+
 export interface BuiltSimLoadout {
   /** 機師或機甲送不出去、或一把武器都沒有時為 null（請求至少要一把武器） */
   loadout: SimLoadoutV1 | null
   /** 只列有送進請求的武器 */
   weaponKeys: WeaponKeyEntry[]
+  /** 攜帶的指令技能與 EX 技能；能不能用某把武器施放由引擎判斷 */
+  commandSkills: CommandSkillEntry[]
   unmapped: UnmappedEntity[]
   /** 給畫面顯示的附註（沒送的東西、站上做了什麼假設） */
   notes: string[]
@@ -267,17 +275,22 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
 
   // 攜帶技能：每支一筆，取技能文件的 gameRef 原樣送出
   const carried: SkillCandidatesV1[] = []
+  const commandSkills: CommandSkillEntry[] = []
   for (const skillId of draft.skills?.carried ?? []) {
     const skill = lookup('pilotSkills', world.pilotSkills, skillId)
     if (!skill) continue
     const cands = skillCandidates(skill.gameRef)
-    if (cands) carried.push(cands)
-    else noRef('pilotSkills', skill)
+    if (!cands) { noRef('pilotSkills', skill); continue }
+    carried.push(cands)
+    for (const id of cands.mainSkillIds ?? []) commandSkills.push({ id, name: skill.name })
   }
   // EX 技能（第 4 格）：站上就存官方編號，不必經過 gameRef
   if (draft.skills?.mod) {
     const ex = lookup('exSkills', world.exSkills, draft.skills.mod)
-    if (ex) carried.push({ mainSkillIds: [ex.gameId] })
+    if (ex) {
+      carried.push({ mainSkillIds: [ex.gameId] })
+      commandSkills.push({ id: ex.gameId, name: ex.name })
+    }
   }
 
   // 形態：有好幾套裝備的機師由武器標明第幾套，不另外送；其餘是目前分頁就是形態時才送
@@ -437,7 +450,7 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
   const otherBackpacks = uniq((plans ?? []).flatMap((p) => (p.info?.current ? [] : backpackRef(p.backpackId) ?? []))).filter((id) => id !== backpackId)
 
   const weaponKeys = placed.map((p) => p.entry)
-  if (fatal || pilotInfoId === null || !parts) return { loadout: null, weaponKeys, unmapped, notes }
+  if (fatal || pilotInfoId === null || !parts) return { loadout: null, weaponKeys, commandSkills, unmapped, notes }
 
   const pilot: SimPilotV1 = {
     pilotInfoId,
@@ -457,7 +470,7 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
   if (chips) loadout.growth.chips = chips
   if (backpackId !== undefined) loadout.backpack = { backpackInfoId: backpackId }
   if (otherBackpacks.length > 0) loadout.otherBackpacks = otherBackpacks
-  return { loadout, weaponKeys, unmapped, notes }
+  return { loadout, weaponKeys, commandSkills, unmapped, notes }
 }
 
 // ─── 武裝討伐目標 ────────────────────────────────────────────────────────────

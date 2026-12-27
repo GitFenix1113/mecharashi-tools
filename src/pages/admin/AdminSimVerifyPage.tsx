@@ -15,12 +15,14 @@ import { TRAININGS } from '../../lib/trainings'
 import { buildNdAbilityMap } from '../../utils/neuralDriveAbilities'
 import { getRaidDrafts, getRaidOverrides, getRaidTerms } from '../../lib/api/raids'
 import { buildRaidDocs, indexTerms } from '../../utils/raidDraft'
-import type { ActionSpecV1, ChipStatKey, PanelSnapshotV1, SimRequestV1, SimResponseV1, SimScenarioV1, WeaponSlot } from '../../lib/sim/contract'
+import type { ActionSpecV1, ChipStatKey, PanelSnapshotV1, SimRequestV1, SimResponseV1, SimScenarioV1, SourceRef, WeaponSlot } from '../../lib/sim/contract'
 import { buildSimLoadout, buildSingleRequest, defaultScenario, type BuiltSimLoadout, type GrowthAssumptions } from '../../lib/sim/requestBuilder'
 import { chipTotals } from '../../lib/sim/chips'
 import { pingSim, runSim, SimApiError } from '../../lib/sim/simClient'
 import { buildCaseFile, caseFileName, emptyMeasure, type JobMeasure } from '../../lib/sim/verifyCase'
-import { buildSourceNameIndex } from '../../lib/sim/sourceNames'
+import { buildSourceNameIndex, sourceLabel } from '../../lib/sim/sourceNames'
+import { buildBuffNames, EMPTY_SITUATION, mergeAsked, situationFor, situationScenario, type SituationInput } from '../../lib/sim/situation'
+import { SimSituationEditor } from '../../components/admin/sim/SimSituationEditor'
 import { SimTargetPicker } from '../../components/admin/sim/SimTargetPicker'
 import { resolveTarget, type RaidCatalogSeason, type TargetSelection } from '../../components/admin/sim/simTarget'
 import { SimJobCard } from '../../components/admin/sim/SimJobCard'
@@ -37,7 +39,8 @@ import { SimChipEditor } from '../../components/admin/sim/SimChipEditor'
 
 const STORE_KEY = 'mecharashi_sim_verify_v1'
 
-type SkillChoice = Extract<ActionSpecV1['skill'], string>
+/** 一般攻擊，或這套配裝帶著的指令技能（遊戲 ID）。契約的 'equipment'／'command' 引擎不收，要指定是哪一支。 */
+type SkillChoice = Extract<ActionSpecV1['skill'], 'default' | number>
 interface JobRow { weaponKey: string; skill: SkillChoice }
 
 interface Persisted {
@@ -53,6 +56,7 @@ interface Persisted {
   target: TargetSelection
   jobs: JobRow[]
   panel: Record<string, string>
+  situation: SituationInput
   measures: JobMeasure[]
   title: string
   note: string
@@ -61,7 +65,7 @@ interface Persisted {
 const DEFAULTS: Persisted = {
   code: '', potential: '', research: 'full', refit: { mode: 'engine', normal: 8, advanced: 4 }, chips: {},
   level: 'L2', perHit: false, timing: 'auto', probability: 'expected',
-  target: { mode: 'raid', part: 'auto' }, jobs: [], panel: {}, measures: [], title: '', note: '',
+  target: { mode: 'raid', part: 'auto' }, jobs: [], panel: {}, situation: EMPTY_SITUATION, measures: [], title: '', note: '',
 }
 
 function loadPersisted(): Persisted {
@@ -69,14 +73,19 @@ function loadPersisted(): Persisted {
     const raw = localStorage.getItem(STORE_KEY)
     if (!raw) return DEFAULTS
     const v = JSON.parse(raw) as Partial<Persisted>
-    return { ...DEFAULTS, ...v, refit: { ...DEFAULTS.refit, ...v.refit }, target: { ...DEFAULTS.target, ...v.target } }
+    // 舊版存過 'equipment'／'command'，引擎不收，一律改回一般攻擊
+    const jobs = (v.jobs ?? []).map((j): JobRow => ({ ...j, skill: typeof j.skill === 'number' ? j.skill : 'default' }))
+    return { ...DEFAULTS, ...v, jobs, refit: { ...DEFAULTS.refit, ...v.refit }, target: { ...DEFAULTS.target, ...v.target }, situation: { ...EMPTY_SITUATION, ...v.situation } }
   } catch {
     return DEFAULTS
   }
 }
 
-const SKILL_LABEL: Record<SkillChoice, string> = { default: '一般攻擊', equipment: '武器技能', command: '指令技能' }
 const SLOT_LABEL: Record<WeaponSlot, string> = { lh: '左手', rh: '右手', dual: '雙手', ls: '左肩', rs: '右肩', back: '背部' }
+/** 效果來源的槽位代號（武器 key 與神經驅動分區另外處理） */
+const SOURCE_SLOT: Readonly<Record<string, string>> = {
+  body: '軀幹', larm: '左臂', rarm: '右臂', leg: '腿部', profession: '職業', size: '尺寸', weaponType: '武器種類',
+}
 const PILOT_PANEL: { key: string; label: string }[] = [
   { key: 'melee', label: '格鬥' }, { key: 'assault', label: '突擊' }, { key: 'shooting', label: '射擊' },
   { key: 'tactics', label: '戰術' }, { key: 'engineering', label: '工程' }, { key: 'defense', label: '防禦' }, { key: 'fire', label: '火力' },
@@ -105,7 +114,7 @@ export default function AdminSimVerifyPage() {
   // ── 遊戲資料（與模擬器同一組集合）──
   const { data, loading } = useLoadoutGameData('equip')
   const gd = useGameData()
-  useEffect(() => { void gd.ensureLoaded(['pilotSkills', 'raidSeasons', 'stages', 'bosses']) }, [gd])
+  useEffect(() => { void gd.ensureLoaded(['pilotSkills', 'buffs', 'raidSeasons', 'stages', 'bosses']) }, [gd])
   const world = useMemo(() => buildWorld({ ...data, pilotSkills: gd.pilotSkills, exSkills: EX_SKILLS, trainings: TRAININGS }), [data, gd.pilotSkills])
   // 分享碼索引：與 LoadoutPage／CloudBuildList 同一組（理由見 LoadoutPage 的 shareIndexes 註解）
   const shareIndexes = useMemo<ShareIndexes>(() => ({
@@ -169,8 +178,11 @@ export default function AdminSimVerifyPage() {
     return `${world.weapons.get(e.weaponDocId)?.name ?? e.weaponDocId}（${e.set ? `${e.set.name}・` : ''}${e.set?.fixed ? '自帶' : e.bank === 'backup' ? '第二組' : '第一組'}${SLOT_LABEL[e.simSlot]}）`
   }, [built, world])
 
-  // 武器換了（換配裝）就把動作清單重設成每把武器一般攻擊
-  const keySig = built?.weaponKeys.map((w) => w.key).join(',') ?? ''
+  const skillName = useCallback((skill: ActionSpecV1['skill']) =>
+    skill === 'default' ? '一般攻擊' : built?.commandSkills.find((x) => x.id === skill)?.name ?? `技能 #${skill}（這套配裝沒帶）`, [built])
+
+  // 機師或武器換了（換配裝）就把動作清單重設成每把武器一般攻擊
+  const keySig = built ? [draft?.pilotId, ...built.weaponKeys.map((w) => w.key)].join(',') : ''
   const lastSig = useRef<string | null>(null)
   useEffect(() => {
     if (!built) return
@@ -227,8 +239,12 @@ export default function AdminSimVerifyPage() {
     return Object.keys(out).length > 0 ? (out as PanelSnapshotV1) : undefined
   }, [s.panel])
 
+  // ── 戰況 ──
+  const situation = useMemo(() => situationFor(s.situation, draft?.pilotId), [s.situation, draft?.pilotId])
+  const buffNames = useMemo(() => buildBuffNames(gd.buffs), [gd.buffs])
+
   // ── 計算 ──
-  const [run, setRun] = useState<{ request: SimRequestV1; response: SimResponseV1; at: Date } | null>(null)
+  const [run, setRun] = useState<{ request: SimRequestV1; response: SimResponseV1; at: Date; values: SituationInput['values'] } | null>(null)
   const [busy, setBusy] = useState(false)
   const [runError, setRunError] = useState<string | null>(null)
   const ctrlRef = useRef<AbortController | null>(null)
@@ -236,7 +252,7 @@ export default function AdminSimVerifyPage() {
   const request = useMemo<SimRequestV1 | null>(() => {
     if (!built?.loadout || !target.target || s.jobs.length === 0) return null
     const loadout = panelOverrides ? { ...built.loadout, panelOverrides } : built.loadout
-    const scenario: SimScenarioV1 = { ...defaultScenario(), attack: { timing: s.timing }, probability: s.probability }
+    const scenario: SimScenarioV1 = { ...defaultScenario(), attack: { timing: s.timing }, probability: s.probability, ...situationScenario(situation) }
     return buildSingleRequest({
       loadout,
       target: target.target,
@@ -245,7 +261,7 @@ export default function AdminSimVerifyPage() {
       perHit: s.level === 'L2' && s.perHit,
       scenario,
     })
-  }, [built, target.target, s.jobs, s.level, s.perHit, s.timing, s.probability, panelOverrides])
+  }, [built, target.target, s.jobs, s.level, s.perHit, s.timing, s.probability, situation, panelOverrides])
 
   const execute = async () => {
     if (!request) return
@@ -255,9 +271,9 @@ export default function AdminSimVerifyPage() {
     setBusy(true); setRunError(null)
     try {
       const response = await runSim(request, { admin: true, signal: ctrl.signal })
-      setRun({ request, response, at: new Date() })
-      // 實測跟著 job 走：動作數變了就補齊／截斷，已輸入的保留
-      setS((prev) => ({ ...prev, measures: request.jobs.map((_, i) => prev.measures[i] ?? emptyMeasure()) }))
+      setRun({ request, response, at: new Date(), values: situation.values })
+      // 實測跟著 job 走：動作數變了就補齊／截斷，已輸入的保留。戰況換成這次問到的
+      setS((prev) => ({ ...prev, situation: { ...situationFor(prev.situation, draft?.pilotId), pilotId: draft?.pilotId, asked: mergeAsked(situationFor(prev.situation, draft?.pilotId), response.results) }, measures: request.jobs.map((_, i) => prev.measures[i] ?? emptyMeasure()) }))
     } catch (e) {
       if (ctrl.signal.aborted) return
       setRunError(e instanceof SimApiError ? `${e.message}${e.retryAfterMs ? `（${Math.ceil(e.retryAfterMs / 1000)} 秒後再試）` : ''}` : e instanceof Error ? e.message : String(e))
@@ -275,6 +291,13 @@ export default function AdminSimVerifyPage() {
     pilots: data.pilots, mechs: data.mechs, weapons: data.weapons, modules: data.modules, components: data.components,
     backpacks: data.backpacks, pilotSkills: gd.pilotSkills, exSkills: EX_SKILLS, trainings: TRAININGS, forms: data.forms, bosses: catalog.flatMap((c) => c.bosses),
   }), [data, gd.pilotSkills, catalog])
+
+  /** 效果來源 → 站上名稱；槽位代號換成武器名、部位、神經驅動分區 */
+  const sourceText = useCallback((src: SourceRef) => sourceLabel(src, names, (slot) => {
+    const zone = /^zone(\d+)$/.exec(slot)
+    if (zone) return world.pilots.get(draft?.pilotId ?? '')?.neuralDrive?.[Number(zone[1])]?.name
+    return SOURCE_SLOT[slot] ?? (built?.weaponKeys.some((w) => w.key === slot) ? weaponName(slot) : undefined)
+  }), [names, world, draft?.pilotId, built, weaponName])
 
   /** 回應裡各結果的引擎面板合併（填入面板覆寫的起點） */
   const enginePanel = useMemo(() => Object.assign({}, ...(run?.response.results.map((r) => r.derived.panel) ?? [])) as Record<string, number>, [run])
@@ -421,7 +444,7 @@ export default function AdminSimVerifyPage() {
 
       {/* ── 4. 動作與面板覆寫 ── */}
       <section className={CARD}>
-        <h2 className="text-[14px] font-bold text-text-primary mb-2">4. 動作與面板</h2>
+        <h2 className="text-[14px] font-bold text-text-primary mb-2">4. 動作、面板與戰況</h2>
         <div className="space-y-1">
           {s.jobs.map((j, i) => (
             <div key={i} className="flex flex-wrap items-center gap-2 text-[12px]">
@@ -429,8 +452,9 @@ export default function AdminSimVerifyPage() {
               <select value={j.weaponKey} onChange={(e) => patch({ jobs: s.jobs.map((x, k) => (k === i ? { ...x, weaponKey: e.target.value } : x)) })} className={INPUT}>
                 {(built?.weaponKeys ?? []).map((w) => <option key={w.key} value={w.key}>{weaponName(w.key)}</option>)}
               </select>
-              <select value={j.skill} onChange={(e) => patch({ jobs: s.jobs.map((x, k) => (k === i ? { ...x, skill: e.target.value as SkillChoice } : x)) })} className={INPUT}>
-                {(Object.keys(SKILL_LABEL) as SkillChoice[]).map((k) => <option key={k} value={k}>{SKILL_LABEL[k]}</option>)}
+              <select value={j.skill} onChange={(e) => patch({ jobs: s.jobs.map((x, k) => (k === i ? { ...x, skill: e.target.value === 'default' ? 'default' : Number(e.target.value) } : x)) })} className={INPUT}>
+                {['default' as const, ...(built?.commandSkills ?? []).map((x) => x.id)].map((k) => <option key={k} value={k}>{skillName(k)}</option>)}
+                {j.skill !== 'default' && !built?.commandSkills.some((x) => x.id === j.skill) && <option value={j.skill}>{skillName(j.skill)}</option>}
               </select>
               <button type="button" className={BTN} onClick={() => patch({ jobs: s.jobs.filter((_, k) => k !== i), measures: s.measures.filter((_, k) => k !== i) })}>移除</button>
             </div>
@@ -472,6 +496,18 @@ export default function AdminSimVerifyPage() {
           </div>
         </details>
 
+        <details className="mt-3" open>
+          <summary className="cursor-pointer text-[12px] text-text-secondary">戰況（出手前的狀態；沒填的由引擎採預設）</summary>
+          <div className="mt-2">
+            <SimSituationEditor
+              value={situation}
+              onChange={(next) => setS((prev) => ({ ...prev, situation: { ...situationFor(prev.situation, draft?.pilotId), pilotId: draft?.pilotId, ...next } }))}
+              buffNames={buffNames}
+              sourceText={sourceText}
+            />
+          </div>
+        </details>
+
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <button
             type="button"
@@ -504,11 +540,13 @@ export default function AdminSimVerifyPage() {
               <SimJobCard
                 key={i}
                 index={i}
-                title={a ? `${weaponName(a.weaponKey)}・${typeof a.skill === 'string' ? SKILL_LABEL[a.skill] : `技能 #${a.skill}`}` : `job ${i}`}
+                title={a ? `${weaponName(a.weaponKey)}・${skillName(a.skill)}` : `job ${i}`}
                 result={r}
                 measure={s.measures[i] ?? emptyMeasure()}
                 onMeasure={(m) => setMeasure(i, m)}
-                names={names}
+                situationValues={run.values}
+                buffNames={buffNames}
+                sourceText={sourceText}
                 panelOverridden={run.request.loadouts[0]?.panelOverrides !== undefined}
               />
             )
