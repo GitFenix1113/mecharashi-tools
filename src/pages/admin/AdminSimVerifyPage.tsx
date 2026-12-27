@@ -15,14 +15,16 @@ import { TRAININGS } from '../../lib/trainings'
 import { buildNdAbilityMap } from '../../utils/neuralDriveAbilities'
 import { getRaidDrafts, getRaidOverrides, getRaidTerms } from '../../lib/api/raids'
 import { buildRaidDocs, indexTerms } from '../../utils/raidDraft'
-import type { ActionSpecV1, PanelSnapshotV1, SimRequestV1, SimResponseV1, SimScenarioV1, WeaponSlot } from '../../lib/sim/contract'
-import { buildSimLoadout, buildSingleRequest, defaultScenario, type GrowthAssumptions } from '../../lib/sim/requestBuilder'
+import type { ActionSpecV1, ChipStatKey, PanelSnapshotV1, SimRequestV1, SimResponseV1, SimScenarioV1, WeaponSlot } from '../../lib/sim/contract'
+import { buildSimLoadout, buildSingleRequest, defaultScenario, type BuiltSimLoadout, type GrowthAssumptions } from '../../lib/sim/requestBuilder'
+import { chipTotals } from '../../lib/sim/chips'
 import { pingSim, runSim, SimApiError } from '../../lib/sim/simClient'
 import { buildCaseFile, caseFileName, emptyMeasure, type JobMeasure } from '../../lib/sim/verifyCase'
 import { buildSourceNameIndex } from '../../lib/sim/sourceNames'
 import { SimTargetPicker } from '../../components/admin/sim/SimTargetPicker'
 import { resolveTarget, type RaidCatalogSeason, type TargetSelection } from '../../components/admin/sim/simTarget'
 import { SimJobCard } from '../../components/admin/sim/SimJobCard'
+import { SimChipEditor } from '../../components/admin/sim/SimChipEditor'
 
 // ─── 傷害模擬驗證台（PLAN-065-C Phase C）───────────────────────────────────────
 //
@@ -43,6 +45,7 @@ interface Persisted {
   potential: string
   research: GrowthAssumptions['research']
   refit: { mode: 'engine' | 'set'; normal: number; advanced: number }
+  chips: Partial<Record<ChipStatKey, string>>
   level: 'L1' | 'L2'
   perHit: boolean
   timing: SimScenarioV1['attack']['timing']
@@ -56,7 +59,7 @@ interface Persisted {
 }
 
 const DEFAULTS: Persisted = {
-  code: '', potential: '', research: 'full', refit: { mode: 'engine', normal: 8, advanced: 4 },
+  code: '', potential: '', research: 'full', refit: { mode: 'engine', normal: 8, advanced: 4 }, chips: {},
   level: 'L2', perHit: false, timing: 'auto', probability: 'expected',
   target: { mode: 'raid', part: 'auto' }, jobs: [], panel: {}, measures: [], title: '', note: '',
 }
@@ -85,6 +88,10 @@ const WEAPON_PANEL: { prefix: string; label: string }[] = [
 const CARD = 'rounded border border-border bg-bg-card p-3'
 const INPUT = 'px-1.5 py-0.5 rounded border border-border bg-bg-dark text-text-primary text-[12px]'
 const BTN = 'px-2.5 py-1 text-[12px] rounded border border-border text-text-secondary hover:text-text-primary disabled:opacity-40'
+
+/** 換配裝時預設要算的動作：目前這一套的武器，加上形態自帶的武裝；其他套的要算再自己加。 */
+const defaultJobs = (built: BuiltSimLoadout): JobRow[] =>
+  built.weaponKeys.filter((w) => !w.set || w.set.current || w.set.fixed).map((w) => ({ weaponKey: w.key, skill: 'default' }))
 
 const localTime = (d: Date) => d.toLocaleString('zh-TW', { hour12: false })
 
@@ -140,10 +147,10 @@ export default function AdminSimVerifyPage() {
   })), [loading, shareIndexes, world])
 
   const growth = useMemo<GrowthAssumptions>(() => {
-    const g: GrowthAssumptions = { research: s.research }
+    const g: GrowthAssumptions = { research: s.research, chips: chipTotals(s.chips) }
     if (s.refit.mode === 'set') g.refit = { default: { normal: s.refit.normal, advanced: s.refit.advanced } }
     return g
-  }, [s.research, s.refit])
+  }, [s.research, s.refit, s.chips])
 
   const draft = useMemo(() => {
     if (!decoded.draft) return undefined
@@ -159,10 +166,10 @@ export default function AdminSimVerifyPage() {
   const weaponName = useCallback((key: string) => {
     const e = built?.weaponKeys.find((w) => w.key === key)
     if (!e) return key
-    return `${world.weapons.get(e.weaponDocId)?.name ?? e.weaponDocId}（${e.bank === 'backup' ? '第二組' : '第一組'}${SLOT_LABEL[e.simSlot]}）`
+    return `${world.weapons.get(e.weaponDocId)?.name ?? e.weaponDocId}（${e.set ? `${e.set.name}・` : ''}${e.set?.fixed ? '自帶' : e.bank === 'backup' ? '第二組' : '第一組'}${SLOT_LABEL[e.simSlot]}）`
   }, [built, world])
 
-  // 武器換了（換配裝）就把動作清單重設成「每把武器一般攻擊」
+  // 武器換了（換配裝）就把動作清單重設成每把武器一般攻擊
   const keySig = built?.weaponKeys.map((w) => w.key).join(',') ?? ''
   const lastSig = useRef<string | null>(null)
   useEffect(() => {
@@ -171,7 +178,7 @@ export default function AdminSimVerifyPage() {
     if (lastSig.current === null && s.jobs.length > 0 && s.jobs.every((j) => valid.has(j.weaponKey))) { lastSig.current = keySig; return }
     if (lastSig.current === keySig) return
     lastSig.current = keySig
-    patch({ jobs: built.weaponKeys.map((w) => ({ weaponKey: w.key, skill: 'default' as const })), measures: [] })
+    patch({ jobs: defaultJobs(built), measures: [] })
   }, [keySig, built, s.jobs, patch])
 
   // ── 目標 ──
@@ -338,7 +345,7 @@ export default function AdminSimVerifyPage() {
           <div className="mt-2 text-[12px] space-y-1">
             <div className="text-text-primary">
               {world.pilots.get(draft?.pilotId ?? '')?.name ?? '（未選機師）'}／{world.mechs.get(draft?.mechId ?? '')?.name ?? '（未選機甲）'}
-              <span className="text-text-dim ml-2">武器 {built.weaponKeys.length} 把・攜帶技能 {built.loadout?.pilot.carried.length ?? 0} 支・模組 {built.loadout?.mech.modules.length ?? 0} 個</span>
+              <span className="text-text-dim ml-2">武器 {built.weaponKeys.length} 把・攜帶技能 {built.loadout?.pilot.carried.length ?? 0} 支・模組 {built.loadout?.mech.modules.length ?? 0} 個・特訓 {built.loadout?.growth.trainings?.length ?? 0} 個</span>
             </div>
             {!built.loadout && <div className="text-accent-red">這套配裝送不出去（見下方未連結與附註）</div>}
             {built.unmapped.length > 0 && (
@@ -393,6 +400,7 @@ export default function AdminSimVerifyPage() {
             <label className="flex items-center gap-1"><input type="checkbox" checked={s.perHit} onChange={(e) => patch({ perHit: e.target.checked })} />逐擊明細</label>
           )}
         </div>
+        <SimChipEditor value={s.chips} onChange={(chips) => patch({ chips })} />
       </section>
 
       {/* ── 3. 目標 ── */}

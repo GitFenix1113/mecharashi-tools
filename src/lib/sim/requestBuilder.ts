@@ -11,7 +11,7 @@
 // 純函式、無 React／Firestore 依賴，可單測（npm test）。
 
 import type { Boss, MechForm, NeuralDriveAbility, RaidSeason, Stage } from '../../types/index.ts'
-import type { LoadoutDraft, LoadoutMount } from '../../types/loadout.ts'
+import type { EquipSet, LoadoutDraft, LoadoutMount } from '../../types/loadout.ts'
 import type { SlotBank, SlotSide } from '../../types/slots.ts'
 import type { MechPartPosition, RaidDifficulty } from '../../types/enums.ts'
 import { RAID_DIFFICULTY_ORDER, WeaponEquipSlot } from '../../types/enums.ts'
@@ -22,8 +22,10 @@ import { defaultNdLevels } from '../../utils/ndOverrides.ts'
 import { effectiveNdLevels, ndPowerBonus } from '../../utils/ndPowerBonus.ts'
 import { MAX_POTENTIAL } from '../../utils/talentLoadoutMods.ts'
 import { DEFAULT_EQUIP_SET_KEY } from '../../utils/forms.ts'
+import { TRAINING_KINDS, TRAINING_PORTS } from '../../utils/trainingRules.ts'
+import { chipTotals } from './chips.ts'
 import type {
-  ActionSpecV1, AimPart, GameId, PartKey, SimLoadoutV1, SimModuleV1, SimOutputV1, SimPilotV1,
+  ActionSpecV1, AimPart, ChipTotalsV1, GameId, PartKey, SimLoadoutV1, SimModuleV1, SimOutputV1, SimPilotV1,
   SimRaidTargetV1, SimRefitV1, SimRequestV1, SimScenarioV1, SimTargetV1, SimWeaponV1,
   SkillCandidatesV1, WeaponSlot,
 } from './contract.ts'
@@ -44,6 +46,8 @@ export interface GrowthAssumptions {
     default?: RefitAssumption
     perWeapon?: Readonly<Record<string, RefitAssumption>>
   }
+  /** 晶片屬性合計（含培養）。站上的配裝不含晶片，省略＝不計。 */
+  chips?: ChipTotalsV1
 }
 
 export interface BuildSimLoadoutInput {
@@ -70,6 +74,20 @@ export interface WeaponKeyEntry {
   /** 請求裡的槽位 */
   simSlot: WeaponSlot
   weaponDocId: string
+  /** 屬於哪一套裝備；只有能切換整套裝備的機師才有 */
+  set?: WeaponSetInfo
+}
+
+/** 能切換整套裝備的機師（海莉絲、曜）：一個形態一套。 */
+export interface WeaponSetInfo {
+  /** 第幾套，從 0 起算（契約 SimWeaponV1.group） */
+  group: 0 | 1 | 2 | 3
+  /** 形態名 */
+  name: string
+  /** 目前分頁的那一套 */
+  current: boolean
+  /** 形態自帶的武裝，玩家不能換 */
+  fixed: boolean
 }
 
 export type SimCollection =
@@ -134,15 +152,15 @@ export function simSlotOf(mount: Pick<LoadoutMount, 'slot' | 'side'>): WeaponSlo
 const bankNo = (bank: SlotBank): 0 | 1 => (bank === 'backup' ? 1 : 0)
 
 /**
- * 武器 key：`m-rh`（第一組右手）、`b-ls`（第二組左肩）…。只由武器組＋槽位決定，
- * 所以畫面在組請求之前就能算出某一格的 key（例如設定 `GrowthAssumptions.refit.perWeapon`）。
+ * 武器 key：`m-rh`（第一組右手）、`b-ls`（第二組左肩）…；有好幾套裝備的機師前面加第幾套（`g0-m-rh`）。
+ * 只由第幾套＋武器組＋槽位決定，所以畫面在組請求之前就能算出某一格的 key（例如設定 `GrowthAssumptions.refit.perWeapon`）。
  */
-export const simWeaponKey = (bank: SlotBank, simSlot: WeaponSlot): string =>
-  `${bank === 'backup' ? 'b' : 'm'}-${simSlot}`
+export const simWeaponKey = (bank: SlotBank, simSlot: WeaponSlot, group?: number): string =>
+  `${group === undefined ? '' : `g${group}-`}${bank === 'backup' ? 'b' : 'm'}-${simSlot}`
 
 /** 同組同槽重複（不合法的草稿）時加序號，保證同一套配裝內不重複。 */
-function weaponKeyOf(bank: SlotBank, simSlot: WeaponSlot, taken: Set<string>): string {
-  const base = simWeaponKey(bank, simSlot)
+function weaponKeyOf(bank: SlotBank, simSlot: WeaponSlot, group: number | undefined, taken: Set<string>): string {
+  const base = simWeaponKey(bank, simSlot, group)
   let key = base
   for (let n = 2; taken.has(key); n++) key = `${base}-${n}`
   taken.add(key)
@@ -168,11 +186,45 @@ const clampPotential = (p: number | undefined): SimPilotV1['potential'] => {
 
 // ─── 配裝 ────────────────────────────────────────────────────────────────────
 
+/** 一套配裝最多送幾把武器（契約的上限）。 */
+export const MAX_SIM_WEAPONS = 16
+
+type MountLike = Pick<LoadoutMount, 'weaponId' | 'slot' | 'side' | 'setup'> & { bank?: SlotBank }
+interface SetPlan { mounts: readonly MountLike[]; backpackId?: string; info?: WeaponSetInfo }
+
+/**
+ * 這位機師的每一套裝備，依遊戲的順序。回 null＝只有一套，或形態還沒連結遊戲 ID、排不出順序。
+ *
+ * 順序取形態被動編號由小到大（2026-12-27 海莉絲、曜兩位都核對過）。
+ * ⚠ 不用 `MechForm.order`：那是後台的顯示順序，重排一次就會讓整套武器靜默指到別的形態。
+ */
+function equipPlans(draft: LoadoutDraft, forms: readonly MechForm[]): SetPlan[] | null {
+  const own = forms.filter((f) => f.pilotId === draft.pilotId)
+  if (own.length < 2 || own.length > 4 || own.some((f) => !f.gameRef)) return null
+  return own
+    .sort((a, b) => a.gameRef!.passiveSkillId - b.gameRef!.passiveSkillId)
+    .map((f, i) => {
+      const fixed = f.restrict.kind === 'fixedArmament'
+      // 不分頁配裝的形態用 default 那一套（曜的機兵形態）
+      const setKey = f.independentLoadout ? f.id : DEFAULT_EQUIP_SET_KEY
+      const info: WeaponSetInfo = { group: i as WeaponSetInfo['group'], name: f.name, current: !fixed && setKey === draft.activeSetKey, fixed }
+      if (f.restrict.kind === 'fixedArmament') return { mounts: f.restrict.mounts, info }
+      const set: EquipSet | undefined = draft.sets[setKey]
+      return { mounts: set?.mounts ?? [], backpackId: set?.backpackId, info }
+    })
+}
+
+/** 超過武器上限時誰先留：目前這一套 → 形態自帶 → 其他套的第一組 → 其他套的備用。 */
+const keepRank = (info: WeaponSetInfo | undefined, bank: SlotBank) =>
+  !info || info.current ? 0 : info.fixed ? 1 : bank === 'main' ? 2 : 3
+
 /**
  * 站上配裝草稿 → SimLoadoutV1。
  *
- * 只轉**目前分頁**（`draft.activeSetKey`）的那一套武器與背包；
- * 形態取自目前分頁（`default` 分頁不送形態）；天生模組與部件上的固定武裝不送（由引擎依套裝取得）。
+ * 一般機師轉**目前分頁**（`draft.activeSetKey`）的那一套武器與背包。
+ * 能切換整套裝備的機師（海莉絲、曜）把每一套都送出去並標明第幾套，形態自帶的武裝也在內；
+ * 這時不另外送形態，用哪一套由動作選的武器決定。
+ * 天生模組與部件上的固定武裝不送（由引擎依套裝取得）。
  */
 export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
   const { draft, world, growth } = input
@@ -228,9 +280,12 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     if (ex) carried.push({ mainSkillIds: [ex.gameId] })
   }
 
-  // 形態：目前分頁就是形態時才送
+  // 形態：有好幾套裝備的機師由武器標明第幾套，不另外送；其餘是目前分頁就是形態時才送
+  const plans = equipPlans(draft, world.forms)
   let form: SimPilotV1['form']
-  if (draft.activeSetKey !== DEFAULT_EQUIP_SET_KEY) {
+  if (plans) {
+    if (!plans.some((p) => p.info?.current)) notes.push('目前的配裝分頁不對應任何形態')
+  } else if (draft.activeSetKey !== DEFAULT_EQUIP_SET_KEY) {
     const f: MechForm | null = ctx.form ?? lookup('forms', world.forms, draft.activeSetKey)
     if (f?.gameRef) form = { passiveSkillId: f.gameRef.passiveSkillId }
     else if (f) noRef('forms', f)
@@ -248,8 +303,10 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     notes.push(`神經驅動有沒調整過的分區，照模擬器的預設等級送出：${drives.map((d) => `${d.name} ${ndLevels[d.name] ?? 0} 級`).join('、')}`)
   }
 
-  const trainingCount = Object.values(draft.trainings ?? {}).reduce((n, ports) => n + Object.keys(ports ?? {}).length, 0)
-  if (trainingCount > 0) notes.push(`科研特訓（${trainingCount} 個）尚未送出，結果不含它們的效果`)
+  // 科研特訓：站上就存官方編號，原樣送出；適不適用由引擎判斷
+  const trainings = uniq(TRAINING_KINDS.flatMap((kind) => TRAINING_PORTS.flatMap((port) => draft.trainings?.[kind]?.[port] ?? [])))
+  const chips = chipTotals(growth.chips)
+  if (!chips) notes.push('沒有填晶片，結果不含晶片屬性')
 
   // ── 機甲：四部位各自的來源套裝 ────────────────────────────────────────────
   // 部件來源一律問 ResolvedChassis（與模擬器畫面同一個答案，混搭規則不在這裡重寫）
@@ -310,16 +367,18 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     notes.push('機甲部件帶有固定武裝，未列入請求的武器')
   }
 
-  // ── 武器（目前分頁）──────────────────────────────────────────────────────
-  const placed: Array<{ entry: WeaponKeyEntry; weapon: SimWeaponV1 }> = []
+  // ── 武器 ──────────────────────────────────────────────────────────────────
+  let placed: Array<{ entry: WeaponKeyEntry; weapon: SimWeaponV1 }> = []
   const taken = new Set<string>()
-  const mounts = [...ctx.set.mounts]
-    .map((m) => ({ m, simSlot: simSlotOf(m) }))
+  const sets: SetPlan[] = plans ?? [ctx.set]
+  const mounts = sets
+    .flatMap(({ mounts, info }, at) => mounts.map((m) => ({ m: { ...m, bank: m.bank ?? 'main' }, info, at, simSlot: simSlotOf(m) })))
     .sort((a, b) =>
-      bankNo(a.m.bank) - bankNo(b.m.bank)
+      a.at - b.at
+      || bankNo(a.m.bank) - bankNo(b.m.bank)
       || SLOT_ORDER.indexOf(a.simSlot ?? 'back') - SLOT_ORDER.indexOf(b.simSlot ?? 'back'))
-  for (const { m, simSlot } of mounts) {
-    const where = simSlot ? simWeaponKey(m.bank, simSlot) : undefined
+  for (const { m, info, simSlot } of mounts) {
+    const where = simSlot ? simWeaponKey(m.bank, simSlot, info?.group) : undefined
     const weapon = lookup('weapons', world.weapons, m.weaponId, where)
     if (!weapon) continue
     if (!simSlot) {
@@ -327,7 +386,7 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
       continue
     }
     if (!weapon.gameRef) { noRef('weapons', weapon, where); continue }
-    const key = weaponKeyOf(m.bank, simSlot, taken)
+    const key = weaponKeyOf(m.bank, simSlot, info?.group, taken)
 
     const componentIds = (ids: readonly string[] | undefined): GameId[] => {
       const out: GameId[] = []
@@ -345,26 +404,37 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     const effect = componentIds(m.setup?.effectComponentIds)
 
     const w: SimWeaponV1 = { key, slot: simSlot, bank: bankNo(m.bank), weaponInfoId: weapon.gameRef.weaponInfoId }
-    const refit = growth.refit?.perWeapon?.[key] ?? growth.refit?.default
+    if (info) w.group = info.group
+    // 形態自帶的武裝沒有自己的改裝
+    const refit = info?.fixed ? undefined : growth.refit?.perWeapon?.[key] ?? growth.refit?.default
     if (refit) w.refit = { ...refit }
     if (trigger.length > 0 || effect.length > 0) w.components = { trigger, effect }
 
     const entry: WeaponKeyEntry = { key, bank: m.bank, slot: m.slot, simSlot, weaponDocId: weapon.id }
     if (m.side) entry.side = m.side
+    if (info) entry.set = info
     placed.push({ entry, weapon: w })
+  }
+  if (placed.length > MAX_SIM_WEAPONS) {
+    const keep = new Set([...placed].sort((a, b) => keepRank(a.entry.set, a.entry.bank) - keepRank(b.entry.set, b.entry.bank)).slice(0, MAX_SIM_WEAPONS))
+    const left = placed.filter((p) => !keep.has(p))
+    notes.push(`武器超過 ${MAX_SIM_WEAPONS} 把，未送出：${left.map((p) => `${world.weapons.get(p.entry.weaponDocId)?.name ?? p.entry.weaponDocId}（${p.entry.key}）`).join('、')}`)
+    placed = placed.filter((p) => keep.has(p))
   }
   if (placed.length === 0) {
     notes.push('沒有可送出的武器')
     fatal = true
   }
 
-  // ── 背包（目前分頁）──────────────────────────────────────────────────────
-  let backpack: SimLoadoutV1['backpack']
-  if (ctx.set.backpackId) {
-    const bp = lookup('backpacks', world.backpacks, ctx.set.backpackId)
-    if (bp?.gameRef) backpack = { backpackInfoId: bp.gameRef.backpackInfoId }
-    else if (bp) noRef('backpacks', bp)
+  // ── 背包：目前這一套，加上其他套的 ────────────────────────────────────────
+  const backpackRef = (docId: string | undefined): GameId | undefined => {
+    if (!docId) return undefined
+    const bp = lookup('backpacks', world.backpacks, docId)
+    if (bp && !bp.gameRef) noRef('backpacks', bp)
+    return bp?.gameRef?.backpackInfoId
   }
+  const backpackId = backpackRef(ctx.set.backpackId)
+  const otherBackpacks = uniq((plans ?? []).flatMap((p) => (p.info?.current ? [] : backpackRef(p.backpackId) ?? []))).filter((id) => id !== backpackId)
 
   const weaponKeys = placed.map((p) => p.entry)
   if (fatal || pilotInfoId === null || !parts) return { loadout: null, weaponKeys, unmapped, notes }
@@ -383,7 +453,10 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     weapons: placed.map((p) => p.weapon),
     growth: { research: growth.research },
   }
-  if (backpack) loadout.backpack = backpack
+  if (trainings.length > 0) loadout.growth.trainings = trainings
+  if (chips) loadout.growth.chips = chips
+  if (backpackId !== undefined) loadout.backpack = { backpackInfoId: backpackId }
+  if (otherBackpacks.length > 0) loadout.otherBackpacks = otherBackpacks
   return { loadout, weaponKeys, unmapped, notes }
 }
 

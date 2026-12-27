@@ -110,6 +110,7 @@ const PREFERRED: Partial<Record<SourceRef['kind'], SourceCollection[]>> = {
 /** 「武器〈碎狼牙〉」；查不到時「武器 #10203」。有 slot 時附在後面。 */
 export function sourceLabel(ref: SourceRef, idx: SourceNameIndex): string {
   const kind = SOURCE_KIND_LABEL[ref.kind] ?? ref.kind
+  if (ref.kind === 'chip') return kind // 整套晶片一筆，編號沒有對應的站上資料
   const hits = idx.byId.get(ref.id) ?? []
   const pref = PREFERRED[ref.kind] ?? []
   const pick = pref.map((c) => hits.find((h) => h.collection === c)).find(Boolean) ?? (hits.length === 1 ? hits[0] : undefined)

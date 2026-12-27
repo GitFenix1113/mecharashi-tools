@@ -15,7 +15,7 @@ import type { Backpack, Boss, Component, ExSkill, Mech, MechForm, Module, Pilot,
 import type { EquipSet, LoadoutDraft } from '../../types/loadout.ts'
 import { buildWorld } from '../../utils/loadoutRules.ts'
 import {
-  buildRaidTarget, buildSimLoadout, buildSingleRequest, defaultScenario, highestRaidDifficulty, simSlotOf, simWeaponKey,
+  buildRaidTarget, buildSimLoadout, buildSingleRequest, defaultScenario, highestRaidDifficulty, MAX_SIM_WEAPONS, simSlotOf, simWeaponKey,
   type GrowthAssumptions,
 } from './requestBuilder.ts'
 import type { SimRequestV1, SimResponseV1, SimResultV1 } from './contract.ts'
@@ -76,6 +76,10 @@ const form = (id: string, pilotId: string, passiveSkillId: number | null, order 
   ...(passiveSkillId === null ? {} : { gameRef: { passiveSkillId } }),
 } as unknown as MechForm)
 
+const fixedForm = (id: string, pilotId: string, passiveSkillId: number, mounts: unknown[], order = 2): MechForm => ({
+  ...form(id, pilotId, passiveSkillId, order), independentLoadout: undefined, restrict: { kind: 'fixedArmament', mounts },
+} as unknown as MechForm)
+
 /** 分區：α／β 各 3 級、γ1／γ2 各 6 級，門檻同遊戲。 */
 const zone = (name: string, costs: number[]) => ({ name, icon: '', slots: [], levels: costs.map((minSum, i) => ({ level: i + 1, minSum })) })
 const FOUR_ZONES = [zone('α', [1, 4, 7]), zone('β', [1, 4, 7]), zone('γ1', [1, 4, 7, 10, 13, 16]), zone('γ2', [1, 4, 7, 10, 13, 16])]
@@ -87,6 +91,8 @@ const DOCS: Parameters<typeof buildWorld>[0] = {
     pilot('pilot_noref', null),
     pilot('pilot_form', 10103160),
     pilot('pilot_yao', 10103199),
+    pilot('pilot_sets', 10103174),
+    pilot('pilot_two', 10103173),
   ],
   mechs: [
     mech('mech_a', 1011),
@@ -108,12 +114,20 @@ const DOCS: Parameters<typeof buildWorld>[0] = {
     weapon('w_rs', 'shoulder', 50105),
     weapon('w_back', 'back', 50106),
     weapon('w_noref', 'singleHand', null),
+    weapon('w_own_rh', 'singleHand', 50201),
+    weapon('w_own_back', 'back', 50202),
   ],
-  backpacks: [backpack('bp_a', 60101706), backpack('bp_noref', null)],
+  backpacks: [backpack('bp_a', 60101706), backpack('bp_b', 60101707), backpack('bp_noref', null)],
   forms: [
     form('form_x_先鋒', 'pilot_form', 5223, 1),
     form('form_x_突擊', 'pilot_form', null, 2),
     { ...form('form_曜_巡航', 'pilot_yao', 7777), independentLoadout: false } as MechForm,
+    // 顯示順序（最後一欄）故意和官方編號相反：第幾套只能看編號
+    fixedForm('form_s_自帶', 'pilot_sets', 8003, [{ weaponId: 'w_own_rh', slot: 'singleHand', side: 'right' }, { weaponId: 'w_own_back', slot: 'back' }], 1),
+    form('form_s_甲', 'pilot_sets', 8001, 3),
+    form('form_s_乙', 'pilot_sets', 8002, 2),
+    { ...form('form_t_一般', 'pilot_two', 8101), independentLoadout: false } as MechForm,
+    fixedForm('form_t_自帶', 'pilot_two', 8102, [{ weaponId: 'w_own_rh', slot: 'singleHand', side: 'right' }]),
   ],
   components: [component('c_t1', 70001), component('c_e1', 70002), component('c_noref', null)],
   modules: [
@@ -159,6 +173,7 @@ test('simSlotOf：六種槽位，缺左右時回 null', () => {
   assert.equal(simSlotOf({ slot: 'shoulder' }), null)
   assert.equal(simWeaponKey('main', 'rh'), 'm-rh')
   assert.equal(simWeaponKey('backup', 'ls'), 'b-ls')
+  assert.equal(simWeaponKey('main', 'rh', 0), 'g0-m-rh')
 })
 
 test('武器：槽位、武器組、key 固定且依順序排列；weaponKeys 對回站上的格子', () => {
@@ -197,7 +212,7 @@ test('武器：槽位、武器組、key 固定且依順序排列；weaponKeys �
   assert.deepEqual(r.loadout.backpack, { backpackInfoId: 60101706 })
 })
 
-test('只轉目前分頁的武器與背包', () => {
+test('形態還沒連結遊戲 ID 時排不出第幾套：只轉目前分頁的武器與背包', () => {
   const r = buildSimLoadout({
     world: WORLD, growth: RESEARCH_ONLY,
     draft: {
@@ -211,6 +226,83 @@ test('只轉目前分頁的武器與背包', () => {
   assert.ok(r.loadout)
   assert.deepEqual(r.loadout.weapons.map((w) => w.weaponInfoId), [50102])
   assert.equal(r.loadout.backpack, undefined)
+  assert.equal('group' in r.loadout.weapons[0], false)
+})
+
+// ─── 能切換整套裝備的機師 ────────────────────────────────────────────────────
+
+const rhand = (weaponId: string, bank: 'main' | 'backup' = 'main') => ({ weaponId, bank, slot: 'singleHand' as const, side: 'right' as const })
+const setsDraft = (activeSetKey: string, over: Partial<LoadoutDraft> = {}): LoadoutDraft => ({
+  pilotId: 'pilot_sets', mechId: 'mech_a', activeSetKey,
+  sets: {
+    form_s_甲: { backpackId: 'bp_a', mounts: [rhand('w_rh')] },
+    form_s_乙: { backpackId: 'bp_b', mounts: [{ weaponId: 'w_lh', bank: 'main', slot: 'singleHand', side: 'left', setup: { triggerComponentIds: ['c_t1'] } }] },
+  },
+  ...over,
+})
+
+test('每一套裝備都送：標明第幾套（依官方編號，不看顯示順序），形態自帶的武裝也在內', () => {
+  const r = buildSimLoadout({ world: WORLD, growth: { research: 'full', refit: { default: { normal: 8, advanced: 4 } } }, draft: setsDraft('form_s_乙') })
+  assert.ok(r.loadout)
+  assert.deepEqual(r.loadout.weapons.map((w) => [w.key, w.group, w.weaponInfoId, w.refit?.normal, w.components?.trigger]), [
+    ['g0-m-rh', 0, 50102, 8, undefined],
+    ['g1-m-lh', 1, 50101, 8, [70001]],
+    ['g2-m-rh', 2, 50201, undefined, undefined],   // 自帶的武裝沒有自己的改裝
+    ['g2-m-back', 2, 50202, undefined, undefined],
+  ])
+  assert.deepEqual(r.weaponKeys.map((k) => [k.key, k.set?.name, k.set?.current, k.set?.fixed]), [
+    ['g0-m-rh', 'form_s_甲', false, false],
+    ['g1-m-lh', 'form_s_乙', true, false],
+    ['g2-m-rh', 'form_s_自帶', false, true],
+    ['g2-m-back', 'form_s_自帶', false, true],
+  ])
+  // 用哪一套由武器決定，不能再綁一個形態
+  assert.equal(r.loadout.pilot.form, undefined)
+  // 目前這一套的背包與其他套的分開
+  assert.deepEqual(r.loadout.backpack, { backpackInfoId: 60101707 })
+  assert.deepEqual(r.loadout.otherBackpacks, [60101706])
+  assert.deepEqual(r.unmapped, [])
+  assert.deepEqual(r.notes, ['神經驅動有沒調整過的分區，照模擬器的預設等級送出：γ1 1 級', '沒有填晶片，結果不含晶片屬性'])
+})
+
+test('每一套裝備都送：背包相同只送一次；目前分頁對不到形態時照送並附註', () => {
+  const same = buildSimLoadout({
+    world: WORLD, growth: RESEARCH_ONLY,
+    draft: setsDraft('form_s_甲', { sets: { form_s_甲: { backpackId: 'bp_a', mounts: [rhand('w_rh')] }, form_s_乙: { backpackId: 'bp_a', mounts: [] } } }),
+  })
+  assert.deepEqual(same.loadout?.backpack, { backpackInfoId: 60101706 })
+  assert.equal('otherBackpacks' in (same.loadout ?? {}), false)
+
+  const none = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: setsDraft('default') })
+  assert.ok(none.loadout)
+  assert.equal(none.loadout.weapons.length, 4)
+  assert.deepEqual(none.loadout.otherBackpacks, [60101706, 60101707])
+  assert.ok(none.notes.some((n) => n.includes('不對應任何形態')))
+})
+
+test('不分頁配裝、但有自帶武裝形態的機師（曜）：一般那一套是第 0 套', () => {
+  const r = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf({ pilotId: 'pilot_two' }) })
+  assert.ok(r.loadout)
+  assert.deepEqual(r.loadout.weapons.map((w) => [w.key, w.group, w.weaponInfoId]), [['g0-m-rh', 0, 50102], ['g1-m-rh', 1, 50201]])
+  assert.deepEqual(r.weaponKeys.map((k) => [k.set?.current, k.set?.fixed]), [[true, false], [false, true]])
+  assert.equal(r.notes.some((n) => n.includes('形態')), false)
+})
+
+test('武器超過上限：先留目前這一套與自帶的，從其他套的備用開始捨，並列出捨了哪幾把', () => {
+  const seven = [
+    ...(['main', 'backup'] as const).flatMap((bank) => [
+      rhand('w_rh', bank), { weaponId: 'w_lh', bank, slot: 'singleHand' as const, side: 'left' as const },
+      { weaponId: 'w_ls', bank, slot: 'shoulder' as const, side: 'left' as const },
+    ]),
+    { weaponId: 'w_rs', bank: 'main' as const, slot: 'shoulder' as const, side: 'right' as const },
+    { weaponId: 'w_back', bank: 'main' as const, slot: 'back' as const },
+  ]
+  const r = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: setsDraft('form_s_乙', { sets: { form_s_甲: { mounts: seven }, form_s_乙: { mounts: seven } } }) })
+  assert.ok(r.loadout)
+  assert.equal(r.loadout.weapons.length, MAX_SIM_WEAPONS)
+  assert.equal(r.weaponKeys.length, MAX_SIM_WEAPONS)
+  assert.deepEqual([0, 1, 2].map((g) => r.loadout!.weapons.filter((w) => w.group === g).length), [6, 8, 2])
+  assert.ok(r.notes.some((n) => n.includes('未送出：w_rh（g0-b-rh）、w_ls（g0-b-ls）')))
 })
 
 // ─── 機甲：混搭部件與模組 ────────────────────────────────────────────────────
@@ -358,11 +450,23 @@ test('神經驅動：依分區順序送生效等級；沒調整過的用模擬�
   assert.deepEqual(none.loadout?.pilot.ndEffective, [])
 })
 
-test('科研特訓還沒送出：要附註，不能默默漏掉', () => {
-  const r = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf({ trainings: { pilot: { 1: 11001101, 2: 11001102 }, weapon: { 1: 31001071 } } }) })
-  assert.ok(r.notes.some((n) => n.includes('科研特訓（3 個）')))
-  assert.equal('trainings' in (r.loadout?.growth ?? {}), false)
-  assert.equal(buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf() }).notes.some((n) => n.includes('科研特訓')), false)
+test('科研特訓：官方編號依 機師→機甲→武器、埠號 排，重複只送一次；沒裝不送欄位', () => {
+  const r = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf({ trainings: { weapon: { 1: 31001071 }, pilot: { 2: 11001102, 1: 11001101, 3: 11001101 }, mech: { 3: 21001101 } } }) })
+  assert.deepEqual(r.loadout?.growth.trainings, [11001101, 11001102, 21001101, 31001071])
+  for (const trainings of [undefined, {}, { pilot: {} }]) {
+    const none = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf({ trainings }) })
+    assert.equal('trainings' in (none.loadout?.growth ?? {}), false)
+  }
+})
+
+test('晶片：有填才送；沒填要附註，不能讓人以為算進去了', () => {
+  const chips = { shooting: 1469.3, critShooting: 0 }
+  const r = buildSimLoadout({ world: WORLD, growth: { research: 'full', chips }, draft: draftOf() })
+  assert.deepEqual(r.loadout?.growth, { research: 'full', chips: { shooting: 1469.3 } })
+  assert.equal(r.notes.some((n) => n.includes('晶片')), false)
+  const none = buildSimLoadout({ world: WORLD, growth: RESEARCH_ONLY, draft: draftOf() })
+  assert.equal('chips' in (none.loadout?.growth ?? {}), false)
+  assert.ok(none.notes.some((n) => n.includes('沒有填晶片')))
 })
 
 test('形態：目前分頁是形態時送 passiveSkillId；形態沒有 gameRef 列 unmapped；default 分頁不送', () => {
@@ -610,6 +714,18 @@ function contractSamples() {
   assert.ok(dualTarget)
   const dualReq = buildSingleRequest({ loadout: dual.loadout, target: dualTarget, level: 'L2', actions: [{ weaponKey: 'm-dual', skill: 'default' }] })
 
+  // 好幾套裝備、特訓、晶片（PLAN-065-E E-1）
+  const sets = buildSimLoadout({
+    world: WORLD,
+    growth: { research: 'full', chips: { shooting: 1469.3, hitShooting: 120, critDamageResistMedium: 77 } },
+    draft: setsDraft('form_s_甲', { trainings: { pilot: { 1: 11001101 }, mech: { 1: 21001101 }, weapon: { 1: 31001071 } } }),
+  })
+  assert.ok(sets.loadout)
+  const setsReq = buildSingleRequest({
+    loadout: sets.loadout, target: dualTarget, level: 'L1',
+    actions: [{ weaponKey: 'g0-m-rh', skill: 'default' }, { weaponKey: 'g2-m-rh', skill: 'default' }],
+  })
+
   // 驗證台匯出的案例檔（結果是假的，只示範形狀；私有端只檢查讀不讀得懂）
   const result = (job: number): SimResultV1 => ({
     job,
@@ -648,7 +764,7 @@ function contractSamples() {
     ],
   })
 
-  return { requests: { full: fullReq, minimal: minReq, dualHand: dualReq } satisfies Record<string, SimRequestV1>, caseFile }
+  return { requests: { full: fullReq, minimal: minReq, dualHand: dualReq, equipSets: setsReq } satisfies Record<string, SimRequestV1>, caseFile }
 }
 
 test('契約樣本：與 __fixtures__/sim-contract-samples.json 一致（私有 repo 拿它驗 schema）', () => {
