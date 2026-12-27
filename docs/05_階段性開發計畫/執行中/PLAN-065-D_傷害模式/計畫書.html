@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN-065-D 傷害模式 — 計畫書 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../../_shared/style.css">
+<style>
+.plan-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.meta-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.meta-label {
+  font-size: 10px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.meta-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.meta-value.orange { color: var(--accent-orange); }
+.meta-value.green  { color: var(--accent-green); }
+.meta-value.yellow { color: var(--accent-yellow); }
+.meta-value.purple { color: var(--accent-purple); }
+.meta-value.cyan   { color: var(--accent-cyan); }
+.meta-value.red    { color: var(--accent-red); }
+
+.problem-block {
+  background: rgba(239,68,68,0.06);
+  border: 1px solid rgba(239,68,68,0.25);
+  border-left: 3px solid var(--accent-red);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.decision-block {
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-left: 3px solid var(--accent-green);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.warning-block {
+  background: rgba(234,179,8,0.06);
+  border: 1px solid rgba(234,179,8,0.2);
+  border-left: 3px solid var(--accent-yellow);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.info-block {
+  background: rgba(34,211,238,0.06);
+  border: 1px solid rgba(34,211,238,0.2);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.code-block {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin: 14px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.9;
+  overflow-x: auto;
+  color: #e6edf3;
+}
+.code-block .kw  { color: #ff7b72; }
+.code-block .ty  { color: #79c0ff; }
+.code-block .st  { color: #a5d6ff; }
+.code-block .cm  { color: #8b949e; }
+.code-block .nm  { color: #e3b341; }
+.code-block .fn  { color: #d2a8ff; }
+
+.impact-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 16px 0;
+}
+.impact-table th {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+.impact-table td {
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+.impact-table tr:hover td { background: rgba(255,255,255,0.02); }
+.badge-high   { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-med    { background: rgba(234,179,8,0.15);  color: #fbbf24; border: 1px solid rgba(234,179,8,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-low    { background: rgba(107,114,128,0.15);color: #9ca3af; border: 1px solid rgba(107,114,128,0.3);border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-good   { background: rgba(34,197,94,0.15);  color: #4ade80; border: 1px solid rgba(34,197,94,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../../index.html">📋 文件首頁</a>
+    <span>›</span>
+    <a href="../../index.html">階段性開發計畫</a>
+    <span>›</span>
+    <a href="../index.html">執行中</a>
+    <span>›</span>
+    <span class="current">PLAN-065-D 計畫書</span>
+  </div>
+</nav>
+
+<header class="hero" style="background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(168,85,247,0.12) 0%, transparent 60%), var(--bg-dark);">
+  <div class="hero-badge purple">◆ PLAN-065-D</div>
+  <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-purple) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+    傷害模式<span style="-webkit-text-fill-color:var(--text-secondary);"> 配裝模擬器 · 目標 · 戰況 · 傷害明細</span>
+  </h1>
+  <p class="hero-sub">在配裝模擬器加一個「傷害」模式：配好裝備、選一個武裝討伐首領，就看到每把武器打多痛、哪些效果算進去了、哪些還沒算。</p>
+</header>
+
+<main class="container">
+
+<!-- 計畫概要 -->
+<section class="section">
+  <div class="section-label purple">Overview</div>
+  <div class="section-title">計畫概要</div>
+
+  <div class="plan-meta">
+    <div class="meta-item">
+      <div class="meta-label">計畫編號</div>
+      <div class="meta-value purple">PLAN-065-D</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">建立日期</div>
+      <div class="meta-value">2026-12-28</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">影響範圍</div>
+      <div class="meta-value purple">公開 repo（配裝模擬器頁、傷害模擬前端）＋私有 repo（後端用量優化）</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">優先級</div>
+      <div class="meta-value yellow">HIGH</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">狀態</div>
+      <div class="meta-value purple">開發中</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">前置依賴</div>
+      <div class="meta-value cyan">PLAN-065-B、065-C（已可用）；065-E 剩實測樣本，不擋開工</div>
+    </div>
+  </div>
+</section>
+
+<!-- 問題背景 -->
+<section class="section">
+  <div class="section-label red">Problem</div>
+  <div class="section-title">問題背景</div>
+
+  <div class="problem-block">
+    <strong>傷害算得出來，但只有管理者看得到</strong><br>
+    引擎與後端已經上線，驗證台也能填戰況、看每個效果的去處。但驗證台是對帳工具：要貼代碼、欄位很多、名詞偏內部，一般玩家用不上。
+  </div>
+  <div class="problem-block">
+    <strong>配裝和傷害是兩件分開的事</strong><br>
+    玩家在模擬器換一把武器，只看得到重量與出力變化，看不到傷害變多少。「換這把有沒有比較好」正是配裝時最想知道的事。
+  </div>
+  <div class="problem-block">
+    <strong>配裝頁已經很大</strong><br>
+    <code>LoadoutPage.tsx</code> 超過兩千行，狀態與畫面寫在一起。直接再塞一個模式，之後兩邊都會難改，所以要先把狀態與動作拆出來。
+  </div>
+</section>
+
+<!-- 設計決策 -->
+<section class="section">
+  <div class="section-label purple">Design</div>
+  <div class="section-title">設計決策</div>
+
+  <div class="warning-block">
+    <strong>文件政策</strong><br>
+    本計畫書與進度表公開在 /documents，只寫工作項目、介面與驗收；計算方式、判斷規則、實測與用量數字都在私有 repo <code>mecharashi-sim</code>。
+  </div>
+  <div class="info-block"><strong>決策一～八：2026-12-28 站長拍板</strong></div>
+  <div class="decision-block">
+    <strong>決策一：同一頁切換「配裝｜傷害」（C11）</strong><br>
+    不開新頁面。傷害模式沿用同一套配裝與槽位圖，左欄換成戰況與養成、右欄換成傷害明細，換裝備馬上看到數字變化。不新增頂層路由，所以不必改 Cloudflare 的網址白名單。
+  </div>
+  <div class="decision-block">
+    <strong>決策二：科研只有「無／全滿」，預設全滿（C8）</strong><br>
+    結果旁邊固定寫明以哪一種計算，選擇記在本機。逐項填進度第一版不做。科研特訓已經跟著配裝走，不另外填。
+  </div>
+  <div class="decision-block">
+    <strong>決策三：沒填戰況時，同時顯示「開場」與「疊滿」</strong><br>
+    主要數字是剛開場的狀態，旁邊並列層數疊滿的數字，讓玩家看到範圍；想要精確再自己填。不是每種層數都能同時疊到，所以疊滿的數字要標明是上限。
+  </div>
+  <div class="decision-block">
+    <strong>決策四：改裝預設全滿，只存本機（C9）</strong><br>
+    可以改成自己的階數。分享碼不動；別人打開連結看到的是滿改裝的數字，畫面上寫明。
+  </div>
+  <div class="decision-block">
+    <strong>決策五：手機做精簡版（C12）</strong><br>
+    手機能看結果、換目標、選武器、改戰況，明細收成清單；要換裝備就切回現有的「配裝」分頁。拖曳與完整手機版留在 065-G。
+  </div>
+  <div class="decision-block">
+    <strong>決策六：管理者先試，再全開</strong><br>
+    先推上正式站，但只有管理者看得到切換鈕；試用滿意後再打開給所有人，並標「測試版」。目前沒有武器通過正式實測入庫，所以數字一律標「推算」加「約」。
+  </div>
+  <div class="decision-block">
+    <strong>決策七：後端維持免費方案，先優化（C4 改訂）</strong><br>
+    原本定在 065-F 前升級付費方案，改為先壓低每次計算的用量。畫面一次只算目前選的那一把武器，其他武器個別再算；多套裝備的機師另外優化。全開之前用線上量測確認，壓不下來再回來問。
+  </div>
+  <div class="decision-block">
+    <strong>決策八：第一版不收玩家的實測回報（C13）</strong><br>
+    等介面穩定、知道最常差在哪裡再決定。
+  </div>
+  <div class="decision-block">
+    <strong>決策九：機率效果預設用期望值（C10）</strong><br>
+    可切全發或全不發。開工前用公開配裝量過，目前換選項幾乎不影響結果，所以收進「進階」，不佔主要版面。
+  </div>
+  <div class="decision-block">
+    <strong>決策十：目標與模式放網址參數，不進分享碼</strong><br>
+    延續 PLAN-052 的決定：分享碼只描述配裝。網址帶著模式與目標，貼給別人會直接打開同一個首領的傷害畫面。
+  </div>
+</section>
+
+<!-- 實作範圍 -->
+<section class="section">
+  <div class="section-label purple">Scope</div>
+  <div class="section-title">實作範圍與不在範圍內</div>
+
+  <div class="decision-block">
+    <strong>在範圍內：</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>拆出配裝頁的狀態與動作，畫面與行為不變</li>
+      <li>「配裝｜傷害」切換、目標挑選器、結果列、戰況與養成欄、傷害明細</li>
+      <li>武器與指令技能的選擇：點槽位圖上的武器就算那一把</li>
+      <li>改裝與晶片輸入、面板覆寫（收在「進階」）</li>
+      <li>計算的時機：等玩家停手再送、相同條件不重算、換條件時取消舊的</li>
+      <li>後端用量優化與線上量測</li>
+      <li>手機精簡版</li>
+      <li>配裝頁「本站不提供傷害數字」的橫幅改寫、頁面規劃文件同步</li>
+    </ul>
+  </div>
+
+  <div class="warning-block">
+    <strong>不在範圍內：</strong>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;">
+      <li>追擊、連續攻擊、反擊、一次對戰的總傷害（065-F）</li>
+      <li>拖曳換裝、完整手機版、使用裝置統計（065-G）</li>
+      <li>要打幾次才能擊破（065-H）</li>
+      <li>A／B 配裝釘選比較：先看玩家需不需要，再決定放進哪個子計畫</li>
+      <li>科研逐項填寫、玩家實測回報</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 關聯文件 -->
+<section class="section">
+  <div class="section-label purple">相關文件</div>
+  <div class="section-title">關聯資料</div>
+  <div class="doc-grid">
+    <a class="doc-item" href="進度表.html">
+      <div class="doc-tag">Progress</div>
+      <h4>◆ PLAN-065-D 進度表</h4>
+      <p>各工作項目狀態追蹤</p>
+    </a>
+    <a class="doc-item" href="../PLAN-065_傷害模擬_總綱/計畫書.html">
+      <div class="doc-tag">Master</div>
+      <h4>◆ PLAN-065 總綱</h4>
+      <p>整體目標、公開範圍與子計畫拆分</p>
+    </a>
+    <a class="doc-item" href="../PLAN-065-E_常駐效果/進度表.html">
+      <div class="doc-tag">Engine</div>
+      <h4>◆ PLAN-065-E 常駐效果</h4>
+      <p>引擎目前算得進哪些效果</p>
+    </a>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 階段性開發計畫 · PLAN-065-D — <a href="../index.html" style="color:var(--accent-purple);text-decoration:none;">← 執行中</a>
+</footer>
+
+</body>
+</html>
