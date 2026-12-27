@@ -166,8 +166,8 @@
   <div class="section-title">總進度</div>
   <div class="summary-row">
     <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">12</div><div class="summary-lbl">已完成</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">2</div><div class="summary-lbl">進行中</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">7</div><div class="summary-lbl">待開始</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">3</div><div class="summary-lbl">進行中</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">6</div><div class="summary-lbl">待開始</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">21</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
@@ -294,15 +294,15 @@
     <div class="task-group-header">
       <div class="task-group-title">B-3 &nbsp; 元件配對</div>
       <div class="task-group-meta">mecharashi-sim（私有）</div>
-      <span class="status pending">待開始</span>
+      <span class="status doing">進行中</span>
     </div>
     <div class="task-row">
       <div>
         <div class="task-name">觸元件與應元件</div>
-        <div class="task-desc">左右手武器的元件各自獨立；單手攻擊只看使用中的那把，雙手同時攻擊時兩把都看。先支援「必定發生／不發生」。</div>
+        <div class="task-desc">左右手武器的元件各自獨立；單手攻擊只看使用中的那把，雙手同時攻擊時兩把都看。先支援「必定發生／不發生」。<b>2026-12-27</b>：引擎會照順序算出出手前才掛上的效果，包含元件、技能自帶的，以及掛在目標身上的；靠運氣的由請求指定要不要算，沒指定就不算並附註。還要做：雙手同時攻擊時兩把一起看（隨 C-4）。</div>
       </div>
       <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <span class="status doing">進行中</span>
     </div>
   </div>
   <div class="task-group">
@@ -444,7 +444,7 @@
     <div class="task-row">
       <div>
         <div class="task-name">第一次驗增減傷總倍率</div>
-        <div class="task-desc">至少 8 套帶常駐效果的配裝，條件都能判定的單擊誤差 ±1。樣本與規則不符時先查原因，不調參數湊數字。<b>2026-12-27</b>：提前做第一輪核對，核對工具與測試完成。引擎的計算方式和獨立核對一致；單擊傷害目前仍偏低，原因是出手時才生效、戰鬥中疊加與部分帶條件的效果還沒計入，已列出清單與優先順序。條件補完後重驗，仍是出手時生效與戰鬥中疊加的效果佔大多數。補上後再驗 ±1。</div>
+        <div class="task-desc">至少 8 套帶常駐效果的配裝，條件都能判定的單擊誤差 ±1。樣本與規則不符時先查原因，不調參數湊數字。<b>2026-12-27</b>：提前做第一輪核對，核對工具與測試完成。引擎的計算方式和獨立核對一致；單擊傷害目前仍偏低，原因是出手時才生效、戰鬥中疊加與部分帶條件的效果還沒計入，已列出清單與優先順序。條件補完後重驗，仍是出手時生效與戰鬥中疊加的效果佔大多數。同日補上出手時生效的效果：引擎的傷害倍率由實際的約 47% 升到 67%（中位數），攻擊值沒有退步。海莉絲有四個技能的部分模組效果，實測沒有生效、引擎卻算了，原因待查。剩下的缺口主要是戰鬥中疊加、隊友與關卡給的效果，補上後再驗 ±1。</div>
       </div>
       <div class="task-assignee">開發者</div>
       <span class="status doing">進行中</span>
