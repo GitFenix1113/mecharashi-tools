@@ -90,6 +90,12 @@ export interface SimOutputV1 {
   perHit?: boolean
   /** 回傳行動時間軸（rotation 用）。 */
   timeline?: boolean
+  /**
+   * derived.panel 要給哪些武器的面板：
+   * - 'all' 整套配裝的每一把（省略時也是）
+   * - 'action' 只給 action.weaponKey 那一把；其他數字不受影響
+   */
+  panels?: 'all' | 'action'
 }
 
 /** 一套配裝：全部是遊戲 ID 與養成選擇。 */
