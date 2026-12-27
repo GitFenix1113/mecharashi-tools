@@ -84,7 +84,7 @@ export function SimAllyEffects({ picks, onChange, asked, buffTexts }: Props) {
             </optgroup>
           ))}
         </select>
-        <span className="text-[11px] text-text-dim">只列常用的。加了之後沒有出現在效果去處，就是對那個動作沒有作用。</span>
+        <span className="text-[11px] text-text-dim">只列常用的。加了之後在效果去處找不到，就是對那個動作沒有作用；自己也掛得上的，會列在原本那件裝備底下。</span>
       </div>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-6 gap-y-3">
         {SIDES.map(({ side, title }) => {
