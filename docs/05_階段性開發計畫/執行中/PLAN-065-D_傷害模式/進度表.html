@@ -175,11 +175,11 @@
       <div class="summary-lbl">進行中</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-dim)">15</div>
+      <div class="summary-num" style="color:var(--text-dim)">18</div>
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-primary)">18</div>
+      <div class="summary-num" style="color:var(--text-primary)">21</div>
       <div class="summary-lbl">工作項</div>
     </div>
   </div>
@@ -187,10 +187,10 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-purple);">3 / 18</span>
+      <span style="color:var(--accent-purple);">3 / 21</span>
     </div>
     <div class="progress-bar-bg">
-      <div class="progress-bar-fill" style="width: 17%"></div>
+      <div class="progress-bar-fill" style="width: 14%"></div>
     </div>
   </div>
 
@@ -457,7 +457,7 @@
 <section class="section">
   <div class="section-label purple">Phase E</div>
   <div class="section-title">開放</div>
-  <div class="section-desc">先給管理者，再給所有人。</div>
+  <div class="section-desc">先給管理者，再給少數測試員，最後給所有人。</div>
   <div class="task-group">
     <div class="task-group-header">
       <div class="task-group-title">E-1 &nbsp; 管理者試用</div>
@@ -475,7 +475,52 @@
   </div>
   <div class="task-group">
     <div class="task-group-header">
-      <div class="task-group-title">E-2 &nbsp; 文件與說明</div>
+      <div class="task-group-title">E-2 &nbsp; 測試員身分</div>
+      <div class="task-group-meta">src/utils、firestore.rules</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">擁有者可以指定誰是測試員</div>
+        <div class="task-desc">測試員看得到傷害模式，看不到後台，也不能改遊戲資料。用附加的標記，不佔用角色欄位，故事館協作編輯也能同時當測試員；只有擁有者能指定，本人不能自己改。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">E-3 &nbsp; 回報實測</div>
+      <div class="task-group-meta">src/components/sim、src/lib/sim</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">在傷害模式按「回報實測」</div>
+        <div class="task-desc">配裝、養成假設、目標、戰況、版本與預估值自動帶入，測試員只填遊戲內的面板攻擊、跳出的傷害、部位、有沒有暴擊與備註。每人每天有上限；回報只有本人與管理者看得到。管理者可以帶進驗證台核對，再匯出成案例。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">E-4 &nbsp; 測試員試用</div>
+      <div class="task-group-meta">—</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">找幾位科研全滿的玩家試用</div>
+        <div class="task-desc">測試員能照畫面說明自己完成一次回報。收到的回報逐筆有結論：吻合、填錯，或引擎要修；影響多數配裝的問題修完才全開。</div>
+      </div>
+      <div class="task-assignee">站長</div>
+      <span class="status pending">待開始</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">E-5 &nbsp; 文件與說明</div>
       <div class="task-group-meta">docs</div>
       <span class="status pending">待開始</span>
     </div>
@@ -490,7 +535,7 @@
   </div>
   <div class="task-group">
     <div class="task-group-header">
-      <div class="task-group-title">E-3 &nbsp; 全開並標測試版</div>
+      <div class="task-group-title">E-6 &nbsp; 全開並標測試版</div>
       <div class="task-group-meta">—</div>
       <span class="status pending">待開始</span>
     </div>
