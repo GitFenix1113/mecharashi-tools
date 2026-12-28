@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Component } from '../../types'
 import type { ModuleSlotRef, SlotKey, WeaponSlotRef } from '../../types/slots'
 import { slotKey } from '../../types/slots'
@@ -94,6 +94,11 @@ interface Props {
    * 未傳＝不畫那一列（匯出圖等唯讀情境）。
    */
   onApplyChassis?: (sourceMechId: string) => void
+  /**
+   * 接在每把武器正下方的一條（傷害模式放這把的傷害，PLAN-065-D C-4）。
+   * `mount` 是武器自己的座標：雙手武器佔兩格，兩格拿到的是同一個。`narrow`＝這一格很窄。
+   */
+  weaponFooter?: (mount: WeaponSlotRef, narrow: boolean) => ReactNode
 }
 
 /**
@@ -245,7 +250,7 @@ const ROOMY_CELL_MIN_WIDTH = SLOT_MAX_WIDTH * 2 + MECH_MIN_WIDTH + 26 + 48
 
 export function LoadoutRig({
   ctx, activeSlot, preview, flash, available, compact, onOpenSlot, onClearSlot, onOpenComponents,
-  onUpgrade, onOpenModule, activeModule, onApplyChassis,
+  onUpgrade, onOpenModule, activeModule, onApplyChassis, weaponFooter,
 }: Props) {
   const flashSet = useMemo(() => new Set(flash), [flash])
   const [tight, setTight] = useState(false)
@@ -329,6 +334,7 @@ export function LoadoutRig({
           const plan = planWeaponUpgrade(ctx, ref)
           if (plan && !plan.rejection) onUpgrade(plan.ref, plan.to.id)
         })}
+        footer={occ.kind === 'weapon' ? weaponFooter?.({ bank: occ.mount.bank, slot: occ.mount.slot, side: occ.mount.side }, dense) : undefined}
         {...componentBadge(ctx, occ, ref, onOpenComponents)}
       />
     )

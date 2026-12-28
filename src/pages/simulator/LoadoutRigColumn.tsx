@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { LayoutBreakpoint } from '../../hooks/useLayoutBreakpoint'
-import { slotKey } from '../../types/slots'
+import { slotKey, type WeaponSlotRef } from '../../types/slots'
+import { slotOccupant } from '../../utils/loadoutRules'
 import { mechWeightClassOf, mechWeightShort } from '../../data/mechWeightClasses'
 import { MechTypeIcon } from '../../components/icons/MechTypeIcon'
 import { LoadoutRig } from '../../components/loadout/LoadoutRig'
@@ -17,15 +18,27 @@ import { HUD } from '../../components/loadout/loadoutTheme'
 import { LoadoutNameField, LoadoutNoteField, Panel } from './LoadoutWidgets'
 import { NdPanel } from './LoadoutPilotColumn'
 import { PasteCodeButton, ShelfButton } from './LoadoutToolbar'
+import { DamageWeaponRow } from './DamageWeaponRow'
+import type { DamageCalc } from './useDamageCalc'
 import type { LoadoutController } from './useLoadoutController'
 
-/** 中欄：槽位圖，兩個模式共用。兩欄／單欄版把機師卡疊在它上面，傷害模式換成 `lead`（同 `LoadoutPilotColumn`） */
-export function LoadoutRigColumn({ c, bp, isMobile, lead }: { c: LoadoutController; bp: LayoutBreakpoint; isMobile: boolean; lead?: ReactNode }) {
+/**
+ * 中欄：槽位圖，兩個模式共用。兩欄／單欄版把機師卡疊在它上面，傷害模式換成 `lead`（同 `LoadoutPilotColumn`）。
+ * `calc`：傷害模式才傳，每把武器下方會多一條自己的傷害。
+ */
+export function LoadoutRigColumn({ c, bp, isMobile, lead, calc }: { c: LoadoutController; bp: LayoutBreakpoint; isMobile: boolean; lead?: ReactNode; calc?: DamageCalc }) {
   const {
     ctx, data, world, state, send, setKeys, activeKey, budget, previewBudget, lockedForms, lockedCards,
     effectivePicker, setPicker, hovered, hoverSegment, openSlot, clearSlot, openComponents, openModule, openModulePos,
     skillMap, skillsLoading, exSkillId, exSkill, openSkillIndex, openSkillSlot, trainings, openTraining, openTrainingSlot, applyCode,
   } = c
+  /** 這一格的傷害；`form`＝形態自帶武裝的形態名 */
+  const damageRow = (ref: WeaponSlotRef, narrow: boolean, form?: string) => {
+    const weapon = calc?.weaponAt(ref, form)
+    return calc && weapon && <DamageWeaponRow weapon={weapon} calc={calc} narrow={narrow} />
+  }
+  /** 形態自帶、但那個形態沒有卡片的武裝（曜的巡航形態）：算得出傷害，槽位圖上卻沒有地方放 */
+  const cardless = (calc?.weapons ?? []).filter((w) => w.form && !lockedCards.some(({ form }) => form.name === w.form))
   return (
     <div className="space-y-3 min-w-0">
       {/* 窄版的方案名稱：自 sticky 抬頭移下來，貼著機師卡 —— 「這套是誰的、叫什麼」是同一件事 */}
@@ -140,7 +153,14 @@ export function LoadoutRigColumn({ c, bp, isMobile, lead }: { c: LoadoutControll
             onOpenModule={openModule}
             activeModule={openModulePos}
             compact={bp === 'narrow'}
-            onOpenSlot={openSlot}
+            // 點武器一樣是開挑選器換裝；傷害模式同時改看這一把
+            onOpenSlot={(ref) => {
+              const occ = slotOccupant(ctx, ref)
+              const weapon = occ.kind === 'weapon' ? calc?.weaponAt(occ.mount) : undefined
+              if (weapon) calc?.pickWeapon(weapon.key)
+              openSlot(ref)
+            }}
+            weaponFooter={calc && damageRow}
             onClearSlot={clearSlot}
             onApplyChassis={(sourceMechId) => send({ type: 'applyChassisOf', sourceMechId })}
           />
@@ -182,8 +202,21 @@ export function LoadoutRigColumn({ c, bp, isMobile, lead }: { c: LoadoutControll
             沒選機甲時它仍然該出現——「這個形態鎖哪三把」與機甲無關，
             而那正是玩家還在挑機甲時會想知道的事。 */}
       {lockedCards.map(({ form, ctx: lockedCtx }) => (
-        <LockedFormCard key={form.id} form={form} ctx={lockedCtx} />
+        <LockedFormCard key={form.id} form={form} ctx={lockedCtx} weaponFooter={calc && ((ref) => damageRow(ref, false, form.name))} />
       ))}
+
+      {calc && cardless.length > 0 && (
+        <Panel title={`${cardless[0].form}的武器`}>
+          <ul className="space-y-1.5">
+            {cardless.map((w) => (
+              <li key={w.key} className="space-y-0.5">
+                <p className={`${HUD.bodyStrong} text-text-primary`}>{w.name}</p>
+                <DamageWeaponRow weapon={w} calc={calc} />
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       {/* ── 攜帶技能（PLAN-052-L D-4，團隊回饋 3）──
           位置在**槽位圖之後、備註之前**。這一欄由上而下是「這一套裝了什麼」→

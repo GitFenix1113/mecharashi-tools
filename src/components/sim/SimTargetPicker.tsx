@@ -6,6 +6,8 @@ import { highestRaidDifficulty } from '../../lib/sim/requestBuilder'
 import { TRAINING_DUMMIES, type RaidCatalogSeason, type TargetSelection } from '../../lib/sim/target'
 import { DIFFICULTY_TONE } from '../../utils/raidView'
 import { BossPortrait } from '../raids/RaidBossCard'
+import { Segments } from './Segments'
+import { SEG_OFF as OFF, SEG_ON as ON } from './segmentTone'
 
 // ─── 目標：武裝討伐首領／訓練木樁（PLAN-065-C C-2；065-D C-2 換成現在的樣式）────────────────
 //
@@ -34,34 +36,6 @@ const AIM: { value: AimPart; label: string }[] = [
 ]
 /** 首領卡一排放得下幾張就幾張，不足一排時撐滿 */
 const CARDS = 'grid gap-1.5 grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]'
-const ON = 'border-accent-orange bg-accent-orange/15'
-const OFF = 'border-border bg-bg-dark hover:border-accent-orange/60'
-
-interface Choice {
-  key: string
-  label: ReactNode
-  on: boolean
-  onSelect: () => void
-  disabled?: boolean
-  title?: string
-}
-
-function Segments({ label, choices }: { label: string; choices: Choice[] }) {
-  return (
-    <div role="group" aria-label={label} className="flex flex-wrap">
-      {choices.map((c) => (
-        <button
-          key={c.key} type="button" aria-pressed={c.on} disabled={c.disabled} title={c.title} onClick={c.onSelect}
-          className={`-ml-px first:ml-0 border px-2.5 py-1 text-[12.5px] transition-colors focus-visible:relative ${c.disabled
-            ? 'border-border bg-bg-dark text-text-dim opacity-50 cursor-not-allowed'
-            : c.on ? `relative ${ON} font-bold text-accent-orange cursor-pointer` : `${OFF} hover:relative text-text-secondary hover:text-text-primary cursor-pointer`}`}
-        >
-          {c.label}
-        </button>
-      ))}
-    </div>
-  )
-}
 
 export function SimTargetPicker({ catalog, value, onChange, difficulties, reason, detail, extraMode }: Props) {
   const season = value.seasonId ? catalog.find((x) => x.season.id === value.seasonId) : catalog[0]

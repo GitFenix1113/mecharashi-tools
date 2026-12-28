@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { Component } from '../../types'
 import { WeaponIcon } from '../icons/WeaponIcon'
 import { BackpackIcon } from '../badges/BackpackBadges'
@@ -118,6 +119,8 @@ interface Props {
   upgrade?: WeaponUpgradePlan | null
   /** 按下升級。UI 不自己組 action —— 同 `onComponents` 的分工 */
   onUpgrade?: () => void
+  /** 接在武器格正下方的一條（傷害模式放這把的傷害，PLAN-065-D C-4）；點它不會開挑選器 */
+  footer?: ReactNode
   /** 元件列上的「已裝／上限」。`used > 0` 時整列轉橙，一眼看得出哪幾格配過 */
   componentUsed?: number
   /** 元件列上的上限（`componentLimit`） */
@@ -140,7 +143,7 @@ interface Props {
 
 export function SlotCell({
   label, occupant, absentReason, seg, slotIcon, available, preview,
-  active, flash, compact, dense, tight, roomy, onOpen, onClear, onComponents, upgrade, onUpgrade,
+  active, flash, compact, dense, tight, roomy, onOpen, onClear, onComponents, upgrade, onUpgrade, footer,
   componentUsed = 0, componentLimit = 0, componentIcons,
 }: Props) {
   // ⚠ 內距與間隙一律寫 **px**，不用 Tailwind 的 spacing 單位。
@@ -349,6 +352,8 @@ export function SlotCell({
         </button>
       )}
     </div>
+
+    {footer}
 
     {/* ── 升級列（使用者要求 2026-08-27）──
         「熠光有進階版叫裁決者」——PLAN-031 早就存了製作關係，但模擬器一直沒有消費端，

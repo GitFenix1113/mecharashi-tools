@@ -28,8 +28,7 @@ function Change({ change }: { change: DamageChange | null }) {
 /** assumptions＝這些數字是在什麼養成假設下算的 */
 export function DamageResult({ entry, busy, assumptions }: { entry: DamageEntry | undefined; busy: boolean; assumptions: string }) {
   const d = entry?.damage
-  if (d && !d.opening.L0) return <p className="text-[12px] text-text-secondary">算不了：{whyNoDamage(d.opening)}</p>
-
+  const none = d && !d.opening.L0 ? whyNoDamage(d.opening) : undefined
   const { old = false, previous } = entry ?? {}
   const full = d && fullResult(d)
   const columns: Array<{ key: string; figures: DamageFigures | null; change: DamageChange | null; accent: string }> = [
@@ -43,25 +42,29 @@ export function DamageResult({ entry, busy, assumptions }: { entry: DamageEntry 
       {columns.map((c) => <td key={c.key} className="pr-3 text-text-secondary">{c.figures ? cell(c.figures, c) : waiting}</td>)}
     </tr>
   )
+  // 算不了時表格留著佔位、不顯示：換出手方式常會在兩種之間切換，下面的槽位圖不能跟著跳
   return (
-    <div className={`w-fit max-w-full rounded border px-3 py-2 ${HUD_READONLY}`}>
-      <table className={`text-[12px] leading-relaxed ${old ? 'opacity-60' : ''}`}>
-        <thead>
-          <tr className="h-[22px] text-left text-text-dim">
-            <td className="pr-3">{old && <span className="px-1 rounded border border-border text-[11px]">換之前的</span>}</td>
-            <th scope="col" className="pr-3 font-normal">開場</th>
-            <th scope="col" className="pr-3 font-normal">疊滿（上限）</th>
-          </tr>
-        </thead>
-        <tbody>
-          {row('一次行動', (f, c) => <About><span className={`${HUD.numMd} ${c.accent}`}>{whole(f.total)}</span></About>, 'h-[30px]')}
-          {row('和上一次比', (_, c) => (old ? waiting : <Change change={c.change} />), 'h-[22px] max-sm:h-[42px]')}
-          {row('單擊', (f) => <About><span className={HUD.num}>{whole(f.perHit)}</span>{f.hits > 1 && <>，共 <span className={HUD.num}>{f.hits}</span> 下</>}</About>)}
-          {row('命中率', (f) => <span className={HUD.num}>{percent(f.hitRate)}</span>)}
-          {row('暴擊率', (f) => <span className={HUD.num}>{percent(f.critRate)}</span>)}
-        </tbody>
-      </table>
-      <p className="mt-1 text-[11px] text-text-dim leading-relaxed">以{assumptions}計算。單擊是打中時每一下的平均。</p>
+    <div className="grid">
+      {none && <p className="col-start-1 row-start-1 text-[12px] text-text-secondary">算不了：{none}</p>}
+      <div className={`col-start-1 row-start-1 w-fit max-w-full rounded border px-3 py-2 ${HUD_READONLY} ${none ? 'invisible' : ''}`}>
+        <table className={`text-[12px] leading-relaxed ${old ? 'opacity-60' : ''}`}>
+          <thead>
+            <tr className="h-[22px] text-left text-text-dim">
+              <td className="pr-3">{old && <span className="px-1 rounded border border-border text-[11px]">換之前的</span>}</td>
+              <th scope="col" className="pr-3 font-normal">開場</th>
+              <th scope="col" className="pr-3 font-normal">疊滿（上限）</th>
+            </tr>
+          </thead>
+          <tbody>
+            {row('一次行動', (f, c) => <About><span className={`${HUD.numMd} ${c.accent}`}>{whole(f.total)}</span></About>, 'h-[30px]')}
+            {row('和上一次比', (_, c) => (old ? waiting : <Change change={c.change} />), 'h-[22px] max-sm:h-[42px]')}
+            {row('單擊', (f) => <About><span className={HUD.num}>{whole(f.perHit)}</span>{f.hits > 1 && <>，共 <span className={HUD.num}>{f.hits}</span> 下</>}</About>)}
+            {row('命中率', (f) => <span className={HUD.num}>{percent(f.hitRate)}</span>)}
+            {row('暴擊率', (f) => <span className={HUD.num}>{percent(f.critRate)}</span>)}
+          </tbody>
+        </table>
+        <p className="mt-1 text-[11px] text-text-dim leading-relaxed">以{assumptions}計算。單擊是打中時每一下的平均。</p>
+      </div>
     </div>
   )
 }

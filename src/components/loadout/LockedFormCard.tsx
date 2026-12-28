@@ -1,7 +1,8 @@
+import type { ReactNode } from 'react'
 import type { MechForm } from '../../types'
 import { lockedMounts, loadoutBudget, type LoadoutContext } from '../../utils/loadoutRules'
 import { mountLabel } from '../../utils/mechSlots'
-import { slotKey } from '../../types/slots'
+import { slotKey, type WeaponSlotRef } from '../../types/slots'
 import { gameIconCandidates, iconFamily } from '../../utils/gameIcons'
 import { FallbackImage } from '../common/FallbackImage'
 import { WeaponIcon } from '../icons/WeaponIcon'
@@ -39,9 +40,11 @@ interface Props {
    *   拿別的分頁的 ctx 進來會算出那一頁的重量、掛上這一頁的名字。
    */
   ctx: LoadoutContext
+  /** 接在每把武器下方的一條（傷害模式放這把的傷害，PLAN-065-D C-4）。卡片本身仍是唯讀，只有這一條可以點 */
+  weaponFooter?: (mount: WeaponSlotRef) => ReactNode
 }
 
-export function LockedFormCard({ form, ctx }: Props) {
+export function LockedFormCard({ form, ctx, weaponFooter }: Props) {
   const mounts = lockedMounts(ctx)
   const budget = loadoutBudget(ctx)
   const armamentWeight = mounts.reduce((n, m) => n + (ctx.world.weapons.get(m.weaponId)?.weight ?? 0), 0)
@@ -101,7 +104,7 @@ export function LockedFormCard({ form, ctx }: Props) {
         {mounts.map(({ weaponId, ref }) => {
           const w = ctx.world.weapons.get(weaponId)
           const seg = SEG_TEXT[slotSegKey(ref.slot)]
-          return (
+          const row = (
             // key 用 slotKey() 而不是 weaponId：同一把武器可能掛在兩格（帕斯卡的兩肩）
             <div
               key={slotKey(ref)}
@@ -121,6 +124,9 @@ export function LockedFormCard({ form, ctx }: Props) {
               <span className={`${HUD.numSm} shrink-0 ${seg}`}>{(w?.weight ?? 0).toLocaleString()}</span>
             </div>
           )
+          return weaponFooter
+            ? <div key={slotKey(ref)} className="flex flex-col" style={{ gap: 2 }}>{row}{weaponFooter(ref)}</div>
+            : row
         })}
       </div>
 

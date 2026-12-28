@@ -1,5 +1,7 @@
+import { skillBlockText } from '../../lib/sim/damageResult'
 import { simErrorText } from '../../lib/sim/simClient'
 import { DAMAGE_DIFFICULTIES } from '../../lib/sim/target'
+import { Segments } from '../../components/sim/Segments'
 import { SimTargetPicker } from '../../components/sim/SimTargetPicker'
 import { HUD, HUD_BTN, HUD_PANEL } from '../../components/loadout/loadoutTheme'
 import { DamageResult } from './DamageResult'
@@ -8,11 +10,11 @@ import type { DamageMode } from './useDamageMode'
 
 // 傷害模式抬頭下方的一整列（PLAN-065-D C-1）：左邊打誰，右邊目前選的武器打多痛。
 // 放在三欄外面：右欄開著挑選器換裝備時，數字也要看得到。
-// 右邊那一欄的內容在 DamageResult（C-3）；各武器的數字在槽位圖旁邊列出是 C-4。
+// 右邊的數字在 DamageResult（C-3）；各武器自己的數字在槽位圖的武器下方，見 DamageWeaponRow（C-4）。
 
 export function DamageTargetBar({ damage, calc }: { damage: DamageMode; calc: DamageCalc }) {
   const { selection, setSelection, catalog, catalogLoading, catalogError, target } = damage
-  const { weapons, entries, focus, busy, error, retry, problem, assumptions } = calc
+  const { weapons, skills, pickSkill, entries, focus, busy, error, retry, problem, assumptions } = calc
   const weapon = weapons.find((w) => w.key === focus?.weaponKey)
   return (
     <section className={`${HUD_PANEL} mb-3 px-3.5 py-3 grid gap-x-6 gap-y-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]`}>
@@ -37,6 +39,19 @@ export function DamageTargetBar({ damage, calc }: { damage: DamageMode; calc: Da
         {!problem && !target.target && !catalogLoading && <p className="text-[12px] text-text-dim">還沒有選好目標。</p>}
         {!problem && target.target && weapon && (
           <>
+            {/* 已知不能用的照樣可以點：手機看不到提示文字，點了才看得到原因 */}
+            {skills.length > 1 && (
+              <Segments
+                label="出手方式"
+                choices={skills.map((s) => ({
+                  key: String(s.id),
+                  label: s.blocked ? <span className="opacity-60">{s.name}・算不了</span> : s.name,
+                  title: s.blocked && skillBlockText(s.blocked),
+                  on: s.id === focus?.skill,
+                  onSelect: () => pickSkill(s.id),
+                }))}
+              />
+            )}
             <p className={`${HUD.bodyStrong} text-text-primary`}>
               {weapon.name}<span className="text-[12px] font-normal text-text-dim">（{weapon.where}）</span>
             </p>

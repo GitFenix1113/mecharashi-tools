@@ -21,11 +21,11 @@ async function advance(ms: number) {
 }
 
 /** power 代表裝備；換一個值就是換了裝備 */
-const plan = (power: number, weapons: string[] = ['a'], over: { pilot?: number; boss?: number; part?: 'leg' } = {}): DamagePlan => ({
-  loadout: { pilot: { pilotInfoId: over.pilot ?? 1 }, power } as unknown as SimLoadoutV1,
+const plan = (power: number, weapons: string[] = ['a'], over: { pilot?: number; boss?: number; part?: 'leg'; skill?: number; kinds?: number[] } = {}): DamagePlan => ({
+  loadout: { pilot: { pilotInfoId: over.pilot ?? 1 }, power, weapons: [...weapons].sort().map((key, i) => ({ key, weaponInfoId: over.kinds?.[i] ?? i + 1 })) } as unknown as SimLoadoutV1,
   target: { kind: 'training', battleMapId: 1, templateId: over.boss ?? 1, ...(over.part && { part: over.part }) },
   scenario: defaultScenario(),
-  actions: weapons.map((weaponKey) => ({ weaponKey, skill: 'default' })),
+  actions: weapons.map((weaponKey) => ({ weaponKey, skill: over.skill ?? 'default' })),
 })
 
 const STACK: ScenarioSwitch = { id: 'stack:1', kind: 'stacks', side: 'atk', default: 0, min: 0, max: 5, sources: [], tier: 'T2c' }
@@ -34,7 +34,8 @@ const STACK: ScenarioSwitch = { id: 'stack:1', kind: 'stacks', side: 'atk', defa
 function backend({ manual = false, stack = false } = {}) {
   const sent: string[] = []
   const replies: Array<() => void> = []
-  const state = { fail: undefined as unknown, version: '1' }
+  /** block：這次請求不能這樣出手的原因代碼 */
+  const state = { fail: undefined as unknown, version: '1', block: undefined as undefined | ((skill: unknown, weaponInfoId: number) => string | undefined) }
   let aborted = 0
   const send = async (req: SimRequestV1, signal: AbortSignal): Promise<SimResponseV1> => {
     const { power } = req.loadouts[0] as unknown as { power: number }
@@ -46,6 +47,9 @@ function backend({ manual = false, stack = false } = {}) {
       })
     }
     if (state.fail) throw state.fail
+    const { action } = req.jobs[0]
+    const code = state.block?.(action.skill, req.loadouts[0].weapons.find((w) => w.key === action.weaponKey)!.weaponInfoId)
+    if (code) return { engineVersion: state.version, results: req.jobs.map((_, job) => ({ job, status: 'unsupported', switches: [], derived: { panel: {} }, warnings: [{ code }] })) } as unknown as SimResponseV1
     return {
       engineVersion: state.version,
       results: req.jobs.map((j, job): SimResultV1 => ({
@@ -291,4 +295,45 @@ test('subscribe：有變才通知，取消後不再通知', async () => {
   off()
   b.s.update(null)
   assert.equal(n, had)
+})
+
+// ── C-4：選技能時，不能這樣出手的組合只問一次 ──
+
+test('技能本身不攻擊：問一把就知道其他把，換裝備、換目標也不再問；換技能或換機師照問', async () => {
+  const b = backend()
+  b.state.block = (skill) => (skill === 7 ? 'skillHasNoAttack' : undefined)
+  b.s.update(plan(1, ['a', 'b', 'c'], { skill: 7 })); await advance(10_000)
+  assert.deepEqual([b.sent, b.s.getSnapshot().busy, [...b.s.getSnapshot().entries.keys()]], [['a1'], false, ['a', 'b', 'c']])
+  assert.ok([...b.s.getSnapshot().entries.values()].every((e) => e.damage?.opening.warnings[0].code === 'skillHasNoAttack'))
+  assert.deepEqual([...b.s.getSnapshot().blocked], [[7, 'skillHasNoAttack']])
+  b.s.update(plan(2, ['a', 'b', 'c'], { skill: 7 })); await advance(10_000)
+  b.s.update(plan(2, ['a', 'b', 'c'], { skill: 7, boss: 9 })); await advance(10_000)
+  assert.equal(b.sent.length, 1)
+  b.s.update(plan(2, ['a'], { skill: 8 })); await advance(10_000)
+  assert.deepEqual([b.sent, b.view(), [...b.s.getSnapshot().blocked.keys()]], [['a1', 'a2'], { a: '2' }, [7]])
+  b.s.update(plan(2, ['a'], { skill: 7, pilot: 2 })); await advance(10_000)
+  assert.equal(b.sent.length, 3)
+})
+
+test('這種武器用不了：只跳過同一種武器，別種照算；同一格換了武器會重問', async () => {
+  const b = backend()
+  b.state.block = (skill, weapon) => (skill === 7 && weapon === 1 ? 'skillWeaponMismatch' : undefined)
+  b.s.update(plan(1, ['a', 'b', 'c'], { skill: 7, kinds: [1, 2, 1] })); await advance(10_000)
+  assert.deepEqual([b.sent, b.view(), b.s.getSnapshot().blocked.size], [['a1', 'b1'], { a: 'undefined', b: '1', c: 'undefined' }, 0])
+  b.s.update(plan(2, ['a', 'b'], { skill: 7, kinds: [2, 1] })); await advance(10_000)
+  assert.deepEqual([b.sent, b.view()], [['a1', 'b1', 'a2'], { a: '2', b: 'undefined' }])
+})
+
+test('別的原因算不出來：不記住，條件變了要重問；引擎換版也重問', async () => {
+  const b = backend()
+  b.state.block = () => 'transformSourceMissing'
+  b.s.update(plan(1, ['a'], { skill: 7 })); await advance(10_000)
+  b.s.update(plan(2, ['a'], { skill: 7 })); await advance(10_000)
+  assert.deepEqual(b.sent, ['a1', 'a2'])
+  b.state.block = (skill) => (skill === 7 ? 'skillHasNoAttack' : undefined)
+  b.s.update(plan(3, ['a'], { skill: 7 })); await advance(10_000)
+  b.state.version = '2'
+  b.s.update(plan(3, ['a'], { skill: 8 })); await advance(10_000)
+  b.s.update(plan(4, ['a'], { skill: 7 })); await advance(10_000)
+  assert.deepEqual(b.sent, ['a1', 'a2', 'a3', 'a3', 'a4'])
 })

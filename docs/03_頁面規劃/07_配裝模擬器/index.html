@@ -46,6 +46,7 @@
       的 <code>DAMAGE_DIFFICULTIES</code>、<code>damageCatalog</code>、<code>resolveDamageTarget</code> 決定，算不了的不送出去並寫明原因；武裝討伐頁的入口用 <code>bossDamageLink</code> 組網址<br>
       · 結果列（C-3）：<code>DamageResult</code>，數字與文字由 <code>src/lib/sim/damageResult.ts</code> 整理；「和上一次比」的對象由排程記住（<code>damageScheduler.ts</code> 的 <code>previous</code>）。
       每一列高度固定，加列時要一起給高度，否則重算時下面的三欄會跳動<br>
+      · 武器與技能選擇（C-4）：<code>DamageWeaponRow</code> 接在槽位圖每把武器的正下方（<code>LoadoutRig</code>／<code>LockedFormCard</code> 的 <code>weaponFooter</code>，沒傳就不畫，配裝模式與匯出圖不受影響），點它＝改看那一把；點武器本身仍是開挑選器。<code>DamageTargetBar</code> 的「出手方式」列出一般攻擊、攜帶的指令技能與 EX 技能。能不能用以後端回應為準，不能用的組合由排程記住、不重複詢問
       · <code>LoadoutHud</code>／<code>LoadoutPilotColumn</code>／<code>LoadoutRigColumn</code>／<code>LoadoutContextColumn</code>：抬頭與左、中、右三欄<br>
       · <code>LoadoutPickers</code>＋<code>pickerConfig</code>：四種挑選器與它們的列、篩選晶片<br>
       · <code>LoadoutToolbar</code>／<code>LoadoutOverlays</code>／<code>LoadoutWidgets</code>：動作鍵、對話框與提示、共用小元件

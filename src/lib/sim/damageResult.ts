@@ -47,7 +47,8 @@ export function changeOf(now: SimResultV1 | undefined, before: SimResultV1 | und
 
 const UNAVAILABLE: Readonly<Record<string, string>> = {
   transformSourceMissing: '這是形態自帶的武器，數值要從其他幾套裝備的武器換算；其他套還沒有裝上對得上的武器。',
-  skillHasNoAttack: '這個技能不會用武器攻擊，沒有傷害可以算。',
+  // 有幾個會攻擊的技能（彈藥全部射出、固定傷害等）引擎也回這個代碼，別寫成「不會攻擊」
+  skillHasNoAttack: '這個技能不是攻擊，或還不支援計算它的傷害。',
   skillWeaponMismatch: '這個技能不能用這把武器施放。',
   skillNotOwned: '這位機師沒有帶這個技能。',
   fixedArmamentUnsupported: '還不支援計算這種武器。',
@@ -66,6 +67,13 @@ export function whyNoDamage(result: SimResultV1): string {
   for (const w of result.warnings) if (Object.hasOwn(UNAVAILABLE, w.code)) return UNAVAILABLE[w.code]
   return '這個組合目前還算不出來。'
 }
+
+/** 武器旁邊那一小格放得下的說法；完整原因在結果列 */
+export const whyNoDamageShort = (result: SimResultV1): string =>
+  result.warnings.some((w) => w.code === 'skillWeaponMismatch') ? '這招不能用' : '算不了'
+
+/** 整個技能都不能用時，寫在技能按鈕上的提示 */
+export const skillBlockText = (code: string): string => UNAVAILABLE[code] ?? '這個技能目前還算不出來。'
 
 /** 這些數字是在什麼假設下算的；固定寫在結果旁邊。 */
 export function assumptionText({ research, refit }: GrowthMemory, chipCount: number): string {

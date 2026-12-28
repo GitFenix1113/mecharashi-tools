@@ -5,6 +5,7 @@
 //   · 一次一把，照傳進來的順序（第一把＝目前選的）；每把各自一個請求，算完馬上顯示。
 //   · 相同條件不重算：算過的留在記憶體，換回來直接顯示、不送請求。引擎或資料換版就全部作廢。
 //   · 換條件就取消：正在算的那一把如果新條件用不到，立刻中止；還用得到就讓它算完。
+//   · 不能這樣出手的只問一次：技能不攻擊、或這種武器用不了，換什麼條件都一樣，之後不再送。
 //   · 失敗就停：連不上時後面幾把也一樣，不一把一把去試。保留上一次的結果（entry.old），
 //     條件再變或按重試才再送；後端說要等多久就等多久。
 //   · 送的速度照後端建議（limits.maxRps）。同一把武器的補算不必等，但一樣算次數，下一把會等久一點。
@@ -41,6 +42,11 @@ export interface DamageEntry {
   previous?: WeaponDamage
 }
 
+/** 整個技能都不能用（和拿哪把武器無關）的原因代碼 */
+const SKILL_BLOCKS = ['skillHasNoAttack', 'skillNotOwned']
+/** 只是這種武器用不了 */
+const WEAPON_BLOCK = 'skillWeaponMismatch'
+
 export interface DamageSnapshot {
   /** weaponKey → 結果，依計算順序 */
   entries: ReadonlyMap<string, DamageEntry>
@@ -48,6 +54,8 @@ export interface DamageSnapshot {
   busy: boolean
   /** 上一次送出失敗的原因；重新送出時清掉 */
   error: unknown
+  /** 目前這位機師已經問過、拿哪把武器都不能用的技能 → 原因代碼 */
+  blocked: ReadonlyMap<WeaponAction['skill'], string>
 }
 
 export interface DamageScheduler {
@@ -67,10 +75,12 @@ interface Item {
   slot: string
   /** 「上次疊了什麼」的鍵：機師＋slot，換目標也沿用 */
   guess: string
+  /** 哪一種武器；同一格換了武器就要重問能不能用 */
+  weaponInfoId?: number
   done: boolean
 }
 
-const EMPTY: DamageSnapshot = { entries: new Map(), busy: false, error: null }
+const EMPTY: DamageSnapshot = { entries: new Map(), busy: false, error: null, blocked: new Map() }
 
 /** 上一次的結果只在同一位機師、同一個目標（不分部位）之間有意義；換掉就不顯示舊的。 */
 const subjectOf = ({ loadout, target }: DamagePlan): string =>
@@ -80,7 +90,7 @@ function toItems(plan: DamagePlan): Item[] {
   const cond = JSON.stringify([plan.loadout, plan.target, plan.scenario])
   return plan.actions.map((action) => {
     const slot = `${action.weaponKey}|${action.skill}`
-    return { action, slot, key: `${slot}|${cond}`, guess: `${plan.loadout.pilot.pilotInfoId}|${slot}`, done: false }
+    return { action, slot, key: `${slot}|${cond}`, guess: `${plan.loadout.pilot.pilotInfoId}|${slot}`, weaponInfoId: plan.loadout.weapons.find((w) => w.key === action.weaponKey)?.weaponInfoId, done: false }
   })
 }
 
@@ -94,6 +104,8 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
   /** 每一格最近兩次「算完」的結果，新的在前；取消的、還缺疊滿的不算，才不會拿半套數字來比 */
   const finished = new Map<string, Array<{ key: string; damage: WeaponDamage }>>()
   const guesses = new Map<string, Stacks>()
+  /** 不能這樣出手的回應；鍵見 blockKeys */
+  const blocks = new Map<string, { skill: WeaponAction['skill']; pilot: number; damage: WeaponDamage }>()
   const listeners = new Set<() => void>()
 
   let current: { plan: DamagePlan; items: Item[] } | null = null
@@ -110,6 +122,11 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
 
   const pending = () => current?.items.find((i) => !i.done)
 
+  /** [整個技能, 技能＋這種武器]：回應屬於哪一種就記在哪一個 */
+  const blockKeys = ({ action, weaponInfoId }: Item, pilot: number): [string, string] =>
+    [`${pilot}|${action.skill}`, `${pilot}|${action.skill}|${weaponInfoId}`]
+  const pilotOf = (plan: DamagePlan) => plan.loadout.pilot.pilotInfoId
+
   function publish() {
     snapshot = current
       ? {
@@ -120,6 +137,10 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
           })),
           busy: running !== null || (timer !== undefined && blockedUntil <= Date.now()),
           error,
+          blocked: new Map([...blocks].flatMap(([, b]) => {
+            const code = b.damage.opening.warnings.find((w) => SKILL_BLOCKS.includes(w.code))?.code
+            return code && b.pilot === pilotOf(current!.plan) ? [[b.skill, code]] : []
+          })),
         }
       : EMPTY
     for (const l of listeners) l()
@@ -156,6 +177,25 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
     if (was[0]?.key !== key) finished.set(slot, [{ key, damage }, ...was.slice(0, 1)])
   }
 
+  /** 不必送就知道答案的（算過、或早就知道不能這樣出手）先填好 */
+  function settle(items: Item[], plan: DamagePlan) {
+    for (const i of items) {
+      const hit = i.done ? undefined : cache.get(i.key) ?? blockKeys(i, pilotOf(plan)).map((k) => blocks.get(k)?.damage).find(Boolean)
+      if (!hit) continue
+      finish(i, hit)
+      i.done = true
+    }
+  }
+
+  /** 這次的回應如果是「不能這樣出手」就記住 */
+  function learnBlock(item: Item, plan: DamagePlan, damage: WeaponDamage) {
+    if (damage.opening.L0 || typeof item.action.skill !== 'number') return
+    const has = (codes: string[]) => damage.opening.warnings.some((w) => codes.includes(w.code))
+    const [bySkill, byWeapon] = blockKeys(item, pilotOf(plan))
+    const key = has(SKILL_BLOCKS) ? bySkill : has([WEAPON_BLOCK]) ? byWeapon : null
+    if (key) blocks.set(key, { skill: item.action.skill, pilot: pilotOf(plan), damage })
+  }
+
   async function run() {
     const item = pending()
     // 正在算的那一把算完會自己接著往下
@@ -181,7 +221,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
           nextSendAt = Math.max(nextSendAt, now) + 1000 / (getLatestSimLimits()?.maxRps || DEFAULT_RPS)
           const res = await send(req, ctrl.signal)
           ctrl.signal.throwIfAborted()
-          if (versionOf(res) !== version) { version = versionOf(res); cache.clear(); finished.clear() }
+          if (versionOf(res) !== version) { version = versionOf(res); cache.clear(); finished.clear(); blocks.clear() }
           return res
         },
       })
@@ -189,6 +229,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
       if (Object.keys(stacks).length > 0) guesses.set(item.guess, stacks)
       else guesses.delete(item.guess)
       finish(item, damage)
+      learnBlock(item, plan, damage)
     } catch (e) {
       if (ctrl.signal.aborted) return // 取消的人已經把 running 清掉、也安排好下一步
       running = null
@@ -200,6 +241,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
     running = null
     // 算的途中可能換過條件（這一把還用得到才沒被取消），要在目前的清單上打勾
     for (const i of current?.items ?? []) if (i.key === item.key) i.done = true
+    if (current) settle(current.items, current.plan)
     if (timer === undefined && pending()) void run()
     else publish()
   }
@@ -221,12 +263,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
       const nextSubject = subjectOf(plan)
       if (nextSubject !== subject) { shown.clear(); finished.clear() }
       subject = nextSubject
-      for (const i of items) {
-        const hit = cache.get(i.key)
-        if (!hit) continue
-        finish(i, hit)
-        i.done = true
-      }
+      settle(items, plan)
       current = { plan, items }
       if (running && !items.some((i) => i.key === running!.key)) cancelRunning()
       if (!pending()) error = null

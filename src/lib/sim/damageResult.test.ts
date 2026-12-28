@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { SimResultV1 } from './contract.ts'
-import { assumptionText, changeOf, figuresOf, fullResult, whyNoDamage } from './damageResult.ts'
+import { assumptionText, changeOf, figuresOf, fullResult, skillBlockText, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
 import { DEFAULT_GROWTH } from './growthMemory.ts'
 
 const ok = (mean: number): SimResultV1 => ({
@@ -46,6 +46,13 @@ test('whyNoDamage：從附註裡找認得的原因；認不得的不把代碼寫
   assert.match(whyNoDamage(none('refitAssumedMax', 'transformSourceMissing')), /其他幾套裝備/)
   assert.match(whyNoDamage(none('unknownTarget')), /目標/)
   for (const r of [none(), none('internalError'), none('constructor')]) assert.equal(whyNoDamage(r), '這個組合目前還算不出來。')
+})
+
+test('武器旁的短說法與技能按鈕的提示', () => {
+  assert.equal(whyNoDamageShort(none('skillWeaponMismatch')), '這招不能用')
+  assert.equal(whyNoDamageShort(none('skillHasNoAttack')), '算不了')
+  assert.match(skillBlockText('skillHasNoAttack'), /不是攻擊/)
+  assert.doesNotMatch(skillBlockText('somethingNew'), /somethingNew/)
 })
 
 test('assumptionText：預設、自訂改裝、沒有科研與改裝、填了晶片', () => {
