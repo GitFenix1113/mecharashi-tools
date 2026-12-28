@@ -6,7 +6,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { SimLimits, SimRequestV1, SimResponseV1 } from './contract.ts'
-import { SimApiError, getLatestSimLimits, pingSim, resetSimClientState, runSim, type SimClientDeps } from './simClient.ts'
+import { SimApiError, getLatestSimLimits, pingSim, resetSimClientState, runSim, simErrorText, type SimClientDeps } from './simClient.ts'
 
 const LIMITS: SimLimits = { maxJobs: 8, maxBodyBytes: 16384, maxUnits: 2000, maxMcSamples: 0, rotationMaxTurns: 0, maxRps: 2 }
 
@@ -249,4 +249,12 @@ test('pingSim：GET /sim/v1/ping，不帶自訂 header', async () => {
 
   const down = async () => new Response(JSON.stringify({ error: 'disabled' }), { status: 503, headers: { 'Retry-After': '3600' } })
   await assert.rejects(pingSim({ deps: deps(down).d }), (e: unknown) => e instanceof SimApiError && e.error === 'disabled')
+})
+
+test('simErrorText：分得出暫停服務、太頻繁、連不上；不寫狀態碼與後端細節', () => {
+  const of = (status: number, error: SimApiError['error']) => simErrorText(new SimApiError({ status, error, detail: '內部細節' }))
+  assert.equal(of(503, 'disabled'), '傷害計算暫停服務中')
+  assert.equal(of(429, 'rateLimited'), '算得太頻繁，請稍等一下再試')
+  assert.equal(of(400, 'badRequest'), '傷害計算失敗')
+  for (const e of [new TypeError('Failed to fetch'), new DOMException('逾時', 'TimeoutError')]) assert.equal(simErrorText(e), '連不上傷害計算服務')
 })

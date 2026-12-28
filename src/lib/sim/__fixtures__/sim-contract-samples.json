@@ -701,6 +701,166 @@
       "output": {
         "level": "L1"
       }
+    },
+    "damageMode": {
+      "v": 1,
+      "locale": "zh-TW",
+      "mode": "single",
+      "loadouts": [
+        {
+          "pilot": {
+            "pilotInfoId": 10103174,
+            "potential": 5,
+            "ndEffective": [
+              {
+                "zoneIndex": 0,
+                "level": 1
+              }
+            ],
+            "carried": []
+          },
+          "mech": {
+            "quality": "SS",
+            "parts": {
+              "body": {
+                "suitId": 1011
+              },
+              "larm": {
+                "suitId": 1011
+              },
+              "rarm": {
+                "suitId": 1011
+              },
+              "leg": {
+                "suitId": 1011
+              }
+            },
+            "modules": []
+          },
+          "weapons": [
+            {
+              "key": "g0-m-rh",
+              "slot": "rh",
+              "bank": 0,
+              "weaponInfoId": 50102,
+              "group": 0
+            },
+            {
+              "key": "g1-m-lh",
+              "slot": "lh",
+              "bank": 0,
+              "weaponInfoId": 50101,
+              "group": 1,
+              "components": {
+                "trigger": [
+                  70001
+                ],
+                "effect": []
+              }
+            },
+            {
+              "key": "g2-m-rh",
+              "slot": "rh",
+              "bank": 0,
+              "weaponInfoId": 50201,
+              "group": 2
+            },
+            {
+              "key": "g2-m-back",
+              "slot": "back",
+              "bank": 0,
+              "weaponInfoId": 50202,
+              "group": 2
+            }
+          ],
+          "growth": {
+            "research": "full",
+            "trainings": [
+              11001101,
+              21001101,
+              31001071
+            ],
+            "chips": {
+              "shooting": 1469.3,
+              "hitShooting": 120,
+              "critDamageResistMedium": 77
+            }
+          },
+          "backpack": {
+            "backpackInfoId": 60101706
+          },
+          "otherBackpacks": [
+            60101707
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "kind": "raid",
+          "seasonNo": 18,
+          "stageNo": 1,
+          "difficulty": 3,
+          "battleMapId": 8467,
+          "templateId": 846799,
+          "bossIndex": 0,
+          "part": "body"
+        }
+      ],
+      "scenarios": [
+        {
+          "switchCatalog": "0.0.0",
+          "attack": {
+            "timing": "auto"
+          },
+          "switches": {},
+          "declared": {},
+          "numeric": {},
+          "probability": "expected",
+          "boss": {
+            "openingState": true
+          }
+        },
+        {
+          "switchCatalog": "0.0.0",
+          "attack": {
+            "timing": "auto"
+          },
+          "switches": {
+            "layers:1": true,
+            "stack:2": 4
+          },
+          "declared": {},
+          "numeric": {},
+          "probability": "expected",
+          "boss": {
+            "openingState": true
+          }
+        }
+      ],
+      "jobs": [
+        {
+          "l": 0,
+          "t": 0,
+          "s": 0,
+          "action": {
+            "weaponKey": "g0-m-rh",
+            "skill": "default"
+          }
+        },
+        {
+          "l": 0,
+          "t": 0,
+          "s": 1,
+          "action": {
+            "weaponKey": "g0-m-rh",
+            "skill": "default"
+          }
+        }
+      ],
+      "output": {
+        "level": "L1",
+        "panels": "action"
+      }
     }
   },
   "caseFile": {

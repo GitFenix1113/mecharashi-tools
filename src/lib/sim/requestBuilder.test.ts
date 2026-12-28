@@ -22,6 +22,7 @@ import { ALLY_EFFECTS, declaredKey } from './allyEffects.ts'
 import type { SimRequestV1, SimResponseV1, SimResultV1 } from './contract.ts'
 import { situationScenario } from './situation.ts'
 import { buildCaseFile } from './verifyCase.ts'
+import { weaponRequest } from './weaponDamage.ts'
 
 // ─── fixtures ────────────────────────────────────────────────────────────────
 
@@ -750,6 +751,13 @@ function contractSamples() {
     },
   })
 
+  // 配裝頁的傷害模式：一把武器、開場與疊滿兩種戰況（PLAN-065-D B-4）
+  const damageModeReq = weaponRequest(
+    { loadout: sets.loadout, target: fullTarget, scenario: defaultScenario() },
+    { weaponKey: 'g0-m-rh', skill: 'default' },
+    [null, { 'layers:1': true, 'stack:2': 4 }],
+  )
+
   // 驗證台匯出的案例檔（結果是假的，只示範形狀；私有端只檢查讀不讀得懂）
   const result = (job: number): SimResultV1 => ({
     job,
@@ -791,7 +799,7 @@ function contractSamples() {
   // 隊友效果的常用清單：後端對一般請求只收這些，兩邊的編號與層數上限要一樣
   const allyEffects = Object.fromEntries(ALLY_EFFECTS.flatMap((e) => e.levels.map((l) => [declaredKey(e.side, l.id), l.max ?? 1])))
 
-  return { requests: { full: fullReq, minimal: minReq, dualHand: dualReq, equipSets: setsReq, situation: situationReq } satisfies Record<string, SimRequestV1>, caseFile, allyEffects }
+  return { requests: { full: fullReq, minimal: minReq, dualHand: dualReq, equipSets: setsReq, situation: situationReq, damageMode: damageModeReq } satisfies Record<string, SimRequestV1>, caseFile, allyEffects }
 }
 
 test('契約樣本：與 __fixtures__/sim-contract-samples.json 一致（私有 repo 拿它驗 schema）', () => {

@@ -5,6 +5,7 @@ import { hasIndependentLoadouts } from '../../utils/forms'
 import { HUD } from '../../components/loadout/loadoutTheme'
 import { useLoadoutController } from './useLoadoutController'
 import { useDamageMode } from './useDamageMode'
+import { useDamageCalc } from './useDamageCalc'
 import { DamageModeBar } from './DamageModeBar'
 import { LoadoutHud } from './LoadoutHud'
 import { ActionButtons } from './LoadoutToolbar'
@@ -26,13 +27,14 @@ import { LoadoutOverlays } from './LoadoutOverlays'
 //     互動方式  ← `useIsMobile()`（粗指標）—— 決定就地面板 vs BottomSheet、有無 hover 預覽
 //
 // 這一支**只負責排版**：狀態、還原與動作都在 `useLoadoutController()`，各欄的內容在同夾的元件（PLAN-065-D B-1）；
-// 「配裝｜傷害」的模式、目標與養成假設在 `useDamageMode()`（B-3）。
+// 「配裝｜傷害」的模式、目標與養成假設在 `useDamageMode()`（B-3），算傷害在 `useDamageCalc()`（B-4）。
 
 export default function LoadoutPage() {
   const bp = useLayoutBreakpoint()
   const isMobile = useIsMobile()
   const damage = useDamageMode()
   const c = useLoadoutController({ shareExtra: damage.shareExtra })
+  const calc = useDamageCalc(c, damage)
   const { ctx, data, loading, state } = c
 
   // ── 底部固定列的實際高度（PLAN-052-L）────────────────────────────────────
@@ -140,7 +142,7 @@ export default function LoadoutPage() {
         )}
       </div>
 
-      {damage.allowed && <DamageModeBar damage={damage} pilotId={state.draft.pilotId} />}
+      {damage.allowed && <DamageModeBar damage={damage} calc={calc} pilotId={state.draft.pilotId} />}
 
       <LoadoutHud c={c} bp={bp} />
 

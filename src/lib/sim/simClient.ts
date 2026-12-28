@@ -77,6 +77,16 @@ export class SimApiError extends Error {
   }
 }
 
+/** 失敗原因 → 給玩家看的一句話；不寫狀態碼與後端細節（驗證台自己顯示完整訊息）。 */
+export function simErrorText(e: unknown): string {
+  if (e instanceof SimApiError) {
+    if (e.error === 'disabled') return '傷害計算暫停服務中'
+    if (e.error === 'rateLimited') return '算得太頻繁，請稍等一下再試'
+    return '傷害計算失敗'
+  }
+  return '連不上傷害計算服務'
+}
+
 // ── 最近一次看到的上限（整個分頁共用；下一次 runSim 依它分批）────────────────────
 
 let latestLimits: SimLimits | null = null

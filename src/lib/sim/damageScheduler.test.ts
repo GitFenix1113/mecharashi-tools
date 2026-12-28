@@ -1,0 +1,257 @@
+// PLAN-065-D B-4：傷害模式的計算排程
+//
+// 用假時鐘與假後端：驗什麼時候送、先送哪一把、送了幾個、換條件與失敗時怎麼處理。不打網路、不真的等。
+
+import { afterEach, beforeEach, mock, test } from 'node:test'
+import assert from 'node:assert/strict'
+import type { ScenarioSwitch, SimLoadoutV1, SimRequestV1, SimResponseV1, SimResultV1 } from './contract.ts'
+import { createDamageScheduler, SEND_DELAY_MS, type DamagePlan } from './damageScheduler.ts'
+import { defaultScenario } from './requestBuilder.ts'
+import { resetSimClientState, SimApiError } from './simClient.ts'
+
+beforeEach(() => { resetSimClientState(); mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 }) })
+afterEach(() => mock.timers.reset())
+
+/** 還沒收過回應時，兩個請求之間的間隔 */
+const GAP = 500
+const flush = async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setImmediate(r)) }
+/** 時鐘往前走，並讓途中的 promise 都跑完 */
+async function advance(ms: number) {
+  for (let left = ms; left > 0; left -= 50) { mock.timers.tick(Math.min(50, left)); await flush() }
+}
+
+/** power 代表裝備；換一個值就是換了裝備 */
+const plan = (power: number, weapons: string[] = ['a'], over: { pilot?: number; boss?: number; part?: 'leg' } = {}): DamagePlan => ({
+  loadout: { pilot: { pilotInfoId: over.pilot ?? 1 }, power } as unknown as SimLoadoutV1,
+  target: { kind: 'training', battleMapId: 1, templateId: over.boss ?? 1, ...(over.part && { part: over.part }) },
+  scenario: defaultScenario(),
+  actions: weapons.map((weaponKey) => ({ weaponKey, skill: 'default' })),
+})
+
+const STACK: ScenarioSwitch = { id: 'stack:1', kind: 'stacks', side: 'atk', default: 0, min: 0, max: 5, sources: [], tier: 'T2c' }
+
+/** 假後端：傷害＝power，疊滿加 5。manual 時要自己呼叫 replies 才會回應 */
+function backend({ manual = false, stack = false } = {}) {
+  const sent: string[] = []
+  const replies: Array<() => void> = []
+  const state = { fail: undefined as unknown, version: '1' }
+  let aborted = 0
+  const send = async (req: SimRequestV1, signal: AbortSignal): Promise<SimResponseV1> => {
+    const { power } = req.loadouts[0] as unknown as { power: number }
+    sent.push(`${req.jobs[0].action.weaponKey}${power}${req.jobs.length > 1 ? '＋' : 'stack:1' in req.scenarios[0].switches ? '疊' : ''}`)
+    if (manual) {
+      await new Promise<void>((resolve, reject) => {
+        replies.push(resolve)
+        signal.addEventListener('abort', () => { aborted++; reject(signal.reason) })
+      })
+    }
+    if (state.fail) throw state.fail
+    return {
+      engineVersion: state.version,
+      results: req.jobs.map((j, job): SimResultV1 => ({
+        job, status: 'ok', switches: stack ? [STACK] : [], derived: { panel: {} }, warnings: [],
+        L0: { perAction: { mean: power + Number(req.scenarios[j.s].switches['stack:1'] ?? 0) }, segments: [], approx: true, badge: 'approx' },
+      })),
+    } as unknown as SimResponseV1
+  }
+  const s = createDamageScheduler({ send })
+  /** 每把武器：開場／疊滿，舊的加「舊」 */
+  const view = () => Object.fromEntries([...s.getSnapshot().entries].map(([k, e]) => [k,
+    e.damage ? `${e.old ? '舊' : ''}${e.damage.opening.L0?.perAction.mean}${e.damage.stacked ? `/${e.damage.stacked.L0?.perAction.mean}` : e.damage.complete ? '' : '/…'}` : '-']))
+  return { s, sent, replies, state, view, aborted: () => aborted }
+}
+
+test('停手才送：連續換裝只算最後一次', async () => {
+  const b = backend()
+  b.s.update(plan(1))
+  await advance(SEND_DELAY_MS - 100)
+  b.s.update(plan(2))
+  await advance(SEND_DELAY_MS - 100)
+  assert.deepEqual(b.sent, [])
+  assert.equal(b.s.getSnapshot().busy, true)
+  await advance(100)
+  assert.deepEqual(b.sent, ['a2'])
+  assert.deepEqual([b.view(), b.s.getSnapshot().busy], [{ a: '2' }, false])
+})
+
+test('目前選的先算，其他一把一個請求、依序送；算完一把就顯示一把', async () => {
+  const b = backend({ manual: true })
+  b.s.update(plan(1, ['b', 'a', 'c']))
+  await advance(SEND_DELAY_MS)
+  assert.deepEqual(b.sent, ['b1'])
+  await advance(5000)
+  assert.deepEqual(b.sent, ['b1'], '前一把還沒回來，不送下一把')
+  b.replies[0](); await flush()
+  assert.deepEqual([b.sent, b.view()], [['b1', 'a1'], { b: '1', a: '-', c: '-' }])
+  b.replies[1](); await flush()
+  await advance(GAP)
+  b.replies[2](); await flush()
+  assert.deepEqual([b.sent, b.view(), b.s.getSnapshot().busy], [['b1', 'a1', 'c1'], { b: '1', a: '1', c: '1' }, false])
+})
+
+test('兩把之間照建議的速度隔開；同一把補算疊滿不等，下一把多等一點', async () => {
+  const b = backend({ stack: true })
+  b.s.update(plan(1, ['a', 'b']))
+  await advance(SEND_DELAY_MS)
+  assert.deepEqual([b.sent, b.view()], [['a1', 'a1疊'], { a: '1/6', b: '-' }])
+  await advance(GAP * 2 - 50)
+  assert.equal(b.sent.length, 2)
+  await advance(50)
+  assert.deepEqual(b.sent, ['a1', 'a1疊', 'b1', 'b1疊'])
+})
+
+test('換裝備後用上次疊的內容先猜：一個請求算完兩種', async () => {
+  const b = backend({ stack: true })
+  b.s.update(plan(1)); await advance(5000)
+  b.s.update(plan(2)); await advance(5000)
+  b.s.update(plan(2, ['a'], { boss: 2 })); await advance(5000)
+  assert.deepEqual([b.sent, b.view()], [['a1', 'a1疊', 'a2＋', 'a2＋'], { a: '2/7' }])
+})
+
+test('相同條件用上次的結果：馬上顯示、不送請求；只換目前選的武器也一樣', async () => {
+  const b = backend()
+  b.s.update(plan(1, ['a', 'b'])); await advance(5000)
+  b.s.update(plan(2, ['a', 'b'])); await advance(5000)
+  assert.equal(b.sent.length, 4)
+  b.s.update(plan(1, ['b', 'a']))
+  assert.deepEqual([b.view(), b.s.getSnapshot().busy], [{ b: '1', a: '1' }, false])
+  b.s.update(null)
+  b.s.update(plan(2, ['a', 'b']))
+  await advance(5000)
+  assert.deepEqual([b.sent.length, b.view()], [4, { a: '2', b: '2' }])
+})
+
+test('內容一樣的新物件不當成換條件', async () => {
+  const b = backend()
+  b.s.update(plan(1))
+  await advance(SEND_DELAY_MS - 100)
+  const before = b.s.getSnapshot()
+  b.s.update(plan(1))
+  assert.equal(b.s.getSnapshot(), before)
+  await advance(100)
+  assert.deepEqual(b.sent, ['a1'])
+})
+
+test('換條件：算到一半的取消、結果不採用；換之前的數字先留著並標舊', async () => {
+  const b = backend({ manual: true })
+  b.s.update(plan(1)); await advance(SEND_DELAY_MS)
+  b.replies[0](); await flush()
+  b.s.update(plan(2)); await advance(SEND_DELAY_MS)
+  assert.deepEqual(b.view(), { a: '舊1' })
+  b.s.update(plan(3))
+  assert.equal(b.aborted(), 1)
+  b.replies[1](); await advance(SEND_DELAY_MS)
+  assert.deepEqual([b.sent, b.view()], [['a1', 'a2', 'a3'], { a: '舊1' }])
+  b.replies[2](); await flush()
+  assert.deepEqual(b.view(), { a: '3' })
+})
+
+test('只換目前選的武器：算到一半的那把還用得到，不取消；算完接著算新選的', async () => {
+  const b = backend({ manual: true })
+  b.s.update(plan(1, ['a', 'b', 'c'])); await advance(SEND_DELAY_MS)
+  b.s.update(plan(1, ['c', 'a', 'b']))
+  await advance(SEND_DELAY_MS * 2)
+  assert.deepEqual([b.sent, b.aborted()], [['a1'], 0])
+  b.replies[0](); await flush()
+  assert.deepEqual(b.sent, ['a1', 'c1'])
+})
+
+test('等間隔的時候改選別把：先送新選的', async () => {
+  const b = backend()
+  b.s.update(plan(1, ['a', 'b', 'c'])); await advance(SEND_DELAY_MS)
+  assert.deepEqual([b.sent, b.s.getSnapshot().busy], [['a1'], true])
+  b.s.update(plan(1, ['c', 'a', 'b']))
+  await advance(5000)
+  assert.deepEqual(b.sent, ['a1', 'c1', 'b1'])
+})
+
+test('換機師或換目標：不顯示之前的數字；只換瞄準部位會留著', async () => {
+  const b = backend()
+  b.s.update(plan(1)); await advance(5000)
+  b.s.update(plan(1, ['a'], { part: 'leg' }))
+  assert.deepEqual(b.view(), { a: '舊1' })
+  b.s.update(plan(1, ['a'], { boss: 2 }))
+  assert.deepEqual(b.view(), { a: '-' })
+  await advance(5000)
+  b.s.update(plan(1, ['a'], { boss: 2, pilot: 2 }))
+  assert.deepEqual(b.view(), { a: '-' })
+})
+
+test('連不上：保留上一次並標舊，後面幾把不去試；條件不變就不自動重送', async () => {
+  const b = backend()
+  b.s.update(plan(1, ['a', 'b'])); await advance(5000)
+  b.state.fail = new TypeError('Failed to fetch')
+  b.s.update(plan(2, ['a', 'b'])); await advance(60_000)
+  assert.deepEqual(b.sent, ['a1', 'b1', 'a2'])
+  assert.deepEqual([b.view(), b.s.getSnapshot().busy, b.s.getSnapshot().error], [{ a: '舊1', b: '舊1' }, false, b.state.fail])
+  // 換回算過的：不是舊的，也沒有錯誤
+  b.s.update(plan(1, ['a', 'b']))
+  assert.deepEqual([b.view(), b.s.getSnapshot().error], [{ a: '1', b: '1' }, null])
+})
+
+test('重試：立刻再送；再變條件也會再送', async () => {
+  const b = backend()
+  b.state.fail = new TypeError('Failed to fetch')
+  b.s.update(plan(1)); await advance(5000)
+  b.state.fail = undefined
+  b.s.retry(); await advance(50)
+  assert.deepEqual([b.sent, b.view(), b.s.getSnapshot().error], [['a1', 'a1'], { a: '1' }, null])
+  b.s.retry(); await advance(5000)
+  assert.equal(b.sent.length, 2, '都算完了，按重試沒有事做')
+})
+
+test('後端要求等一段時間：期間換條件也不送，時間到才送最後一次的條件', async () => {
+  const b = backend()
+  b.state.fail = new SimApiError({ status: 503, error: 'disabled', retryAfterMs: 60_000 })
+  b.s.update(plan(1)); await advance(SEND_DELAY_MS)
+  b.state.fail = undefined
+  b.s.update(plan(2)); await advance(30_000)
+  b.s.update(plan(3)); await advance(29_000)
+  assert.deepEqual([b.sent, b.s.getSnapshot().busy], [['a1'], false])
+  assert.ok(b.s.getSnapshot().error)
+  await advance(1500)
+  assert.deepEqual([b.sent, b.view(), b.s.getSnapshot().error], [['a1', 'a3'], { a: '3' }, null])
+})
+
+test('開場算完、疊滿失敗：開場的數字留著，重試時整把重算', async () => {
+  const b = backend({ manual: true, stack: true })
+  b.s.update(plan(1)); await advance(SEND_DELAY_MS)
+  b.replies[0](); await flush()
+  assert.deepEqual([b.sent, b.view()], [['a1', 'a1疊'], { a: '1/…' }])
+  b.state.fail = new TypeError('Failed to fetch')
+  b.replies[1](); await flush()
+  assert.deepEqual([b.view(), b.s.getSnapshot().busy], [{ a: '1/…' }, false])
+})
+
+test('update(null)：取消正在算的、倒數中的也不送', async () => {
+  const b = backend({ manual: true })
+  b.s.update(plan(1)); b.s.update(null); await advance(5000)
+  assert.deepEqual(b.sent, [])
+  b.s.update(plan(1, ['a', 'b'])); await advance(SEND_DELAY_MS)
+  b.s.update(null); await advance(5000)
+  assert.deepEqual([b.sent, b.aborted(), b.view(), b.s.getSnapshot().busy], [['a1'], 1, {}, false])
+})
+
+test('引擎換版：之前算的全部作廢，但不會因此自動重送', async () => {
+  const b = backend()
+  b.s.update(plan(1, ['a', 'b'])); await advance(5000)
+  b.state.version = '2'
+  b.s.update(plan(2, ['a', 'b'])); await advance(60_000)
+  assert.equal(b.sent.length, 4)
+  b.s.update(plan(1, ['a', 'b'])); await advance(5000)
+  assert.equal(b.sent.length, 6, '舊版的結果不能再用')
+})
+
+test('subscribe：有變才通知，取消後不再通知', async () => {
+  const b = backend()
+  let n = 0
+  const off = b.s.subscribe(() => { n++ })
+  b.s.update(plan(1)); await advance(5000)
+  assert.ok(n > 0)
+  const had = n
+  b.s.update(plan(1))
+  assert.equal(n, had)
+  off()
+  b.s.update(null)
+  assert.equal(n, had)
+})

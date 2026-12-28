@@ -167,7 +167,7 @@
 
   <div class="summary-row">
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-green)">6</div>
+      <div class="summary-num" style="color:var(--accent-green)">7</div>
       <div class="summary-lbl">已完成</div>
     </div>
     <div class="summary-card">
@@ -175,7 +175,7 @@
       <div class="summary-lbl">進行中</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-dim)">15</div>
+      <div class="summary-num" style="color:var(--text-dim)">14</div>
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
@@ -187,10 +187,10 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-purple);">6 / 21</span>
+      <span style="color:var(--accent-purple);">7 / 21</span>
     </div>
     <div class="progress-bar-bg">
-      <div class="progress-bar-fill" style="width: 29%"></div>
+      <div class="progress-bar-fill" style="width: 33%"></div>
     </div>
   </div>
 
@@ -305,16 +305,16 @@
   <div class="task-group">
     <div class="task-group-header">
       <div class="task-group-title">B-4 &nbsp; 計算排程</div>
-      <div class="task-group-meta">src/lib/sim</div>
-      <span class="status pending">待開始</span>
+      <div class="task-group-meta">src/lib/sim、src/pages/simulator</div>
+      <span class="status done">已完成</span>
     </div>
     <div class="task-row">
       <div>
         <div class="task-name">什麼時候送、送哪些</div>
-        <div class="task-desc">目前選的武器先算，其他武器個別再算；停手才送、相同條件用上次的結果、換條件就取消舊的。連不上時保留上一次結果並標「舊」。</div>
+        <div class="task-desc">目前選的武器先算，其他武器個別再算；停手才送、相同條件用上次的結果、換條件就取消舊的。連不上時保留上一次結果並標「舊」。<b>2026-12-28 完成</b>：每把武器算「開場」與「疊滿」兩個數字，第一次先出開場、再補疊滿，之後換條件多半一個請求就算完。換回算過的條件直接顯示、不送請求；換形態、清空再復原也一樣。連不上時後面幾把不會一把一把去試，條件再變或按「再試一次」才重送。目前的結果清單是確認用的簡單版，正式版面在 C-3 與 C-4。以管理者與未登入兩種身分在頁面上確認過：沒選好首領、切回配裝、未登入時都沒有送出請求。</div>
       </div>
       <div class="task-assignee">開發者</div>
-      <span class="status pending">待開始</span>
+      <span class="status done">已完成</span>
     </div>
   </div>
 </section>
