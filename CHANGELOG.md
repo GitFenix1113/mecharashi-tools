@@ -361,6 +361,7 @@
 
 ### ♻️ 重構
 
+- **sim**: 傷害模擬元件搬到共用資料夾（PLAN-065-D B-2） (`f18c666`)
 - **simulator**: 配裝頁拆成控制器與各區塊元件（PLAN-065-D B-1） (`1be2e9e`)
 - **research**: 舊科研資料與「研究所」頁退場，網址改轉到配裝模擬器（PLAN-066 D-1） (`34875ab`)
 - **lore**: 故事館元件泛化成兩館共用——LoreSubject 轉接層與 useLoreHall（PLAN-042-B Phase C） (`26c17ec`)
