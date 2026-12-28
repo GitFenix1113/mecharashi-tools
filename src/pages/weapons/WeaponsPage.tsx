@@ -4,6 +4,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { BottomSheet } from '../../components/common/BottomSheet'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useWeapons, usePilotBriefMap, useWeaponSkillMap, type PilotBrief } from '../../hooks/useFirestore'
+import { useIsNew } from '../../hooks/useRecentAdditions'
+import { NewBadge } from '../../components/badges/NewBadge'
 import { resolveWeaponSkills } from '../../utils/weaponSkills'
 import { WeaponIcon } from '../../components/icons/WeaponIcon'
 import { ExclusivePilotLink } from '../../components/icons/PilotIcon'
@@ -314,6 +316,7 @@ export default function WeaponsPage() {
 
   useEffect(() => { setDisplayCount(PAGE_SIZE) }, [search, rarityFilters, typeFilters, kindFilters, equipSlotFilter, showFixedArmament])
 
+  const isNew = useIsNew('weapons')
   const isMobile = useIsMobile()
   const [hoverTooltip, setHoverTooltip] = useState<TooltipState | null>(null)
   const [sheetWeapon, setSheetWeapon] = useState<Weapon | null>(null)
@@ -343,7 +346,9 @@ export default function WeaponsPage() {
       }
       return true
     })
-    .sort((a, b) => (RARITY_ORDER[a.rarity] ?? 9) - (RARITY_ORDER[b.rarity] ?? 9))
+    // 最近新增的排最前面：導覽列亮著 NEW，點進來要一眼看得到是哪一筆，不必自己往下翻
+    .sort((a, b) => Number(isNew(b.id)) - Number(isNew(a.id))
+      || (RARITY_ORDER[a.rarity] ?? 9) - (RARITY_ORDER[b.rarity] ?? 9))
 
   /** 「全 N 把」的基數：只套用固定武裝開關，不套用其他篩選條件 */
   const visibleTotal = showFixedArmament ? weapons.length : weapons.filter((w) => !w.isFixedArmament).length
@@ -544,6 +549,7 @@ export default function WeaponsPage() {
                         className="font-bold text-sm text-text-primary leading-tight line-clamp-2 hover:text-accent-orange transition-colors"
                         onClick={(e) => e.stopPropagation()}
                       >
+                        {isNew(w.id) && <NewBadge className="mr-1.5 align-[1px]" />}
                         {w.name}
                       </Link>
                       <WeaponRarityBadge rarity={w.rarity} />

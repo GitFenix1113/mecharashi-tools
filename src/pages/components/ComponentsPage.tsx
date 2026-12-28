@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useComponents } from '../../hooks/useFirestore'
+import { useIsNew } from '../../hooks/useRecentAdditions'
+import { NewBadge } from '../../components/badges/NewBadge'
 import { ComponentType, ComponentsWType, ItemRarity, COMPONENT_WEAPON_TYPES } from '../../types/enums'
 import type { Component, ConditionComponent, FunctionComponent } from '../../types'
 import { highlightNumbers } from '../../utils/moduleStats'
@@ -134,6 +136,7 @@ function ComponentDetail({ comp }: { comp: Component }) {
 export default function ComponentsPage() {
   const { data: components, loading, error } = useComponents()
   const isMobile = useIsMobile()
+  const isNew = useIsNew('components')
 
   const [typeFilter, setTypeFilter]               = useState<TypeFilter>('all')
   const [rarityFilter, setRarityFilter]           = useState<string | null>(null)
@@ -167,7 +170,9 @@ export default function ComponentsPage() {
       if (!inName && !inDesc && !inCondition) return false
     }
     return true
-  }).sort((a, b) => (RARITY_ORDER[a.rarity] ?? 99) - (RARITY_ORDER[b.rarity] ?? 99))
+    // 最近新增的排最前面，理由同武器圖鑑
+  }).sort((a, b) => Number(isNew(b.id)) - Number(isNew(a.id))
+    || (RARITY_ORDER[a.rarity] ?? 99) - (RARITY_ORDER[b.rarity] ?? 99))
 
   const paginated = filtered.slice(0, displayCount)
 
@@ -352,6 +357,7 @@ export default function ComponentsPage() {
                       <div className="flex-1 min-w-0">
                         {/* Name + rarity + type badges */}
                         <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
+                          {isNew(comp.id) && <NewBadge />}
                           <h3 className="font-bold text-sm">{comp.name}</h3>
                           <RarityBadge rarity={comp.rarity} />
                           <ComponentTypeBadge type={comp.componentType} />

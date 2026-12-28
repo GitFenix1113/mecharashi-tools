@@ -3,6 +3,8 @@ import { VersionFilter } from '../../components/common/VersionFilter'
 import { matchesVersionFilter } from '../../utils/versionFilter'
 import { Link } from 'react-router-dom'
 import { useMechs } from '../../hooks/useFirestore'
+import { useIsNew } from '../../hooks/useRecentAdditions'
+import { NewBadge } from '../../components/badges/NewBadge'
 import { useViewMode } from '../../hooks/useViewMode'
 import { mechPortraitCandidates } from '../../utils/assets'
 import { FallbackImage } from '../../components/common/FallbackImage'
@@ -79,6 +81,7 @@ export default function MechsPage() {
   const [versionFilter, setVersionFilter] = useState('')
   const [sortMode, setSortMode] = useState<'versionDesc' | 'versionAsc'>('versionDesc')
   const [viewMode, setViewMode] = useViewMode('mechs')
+  const isNew = useIsNew('mechs')
 
   // 登場版本篩選（兩層：大版本 → 小版本，見 components/common/VersionFilter）。
   // 只傳原始清單，去重、分組、排序由元件做；全空時元件自己隱藏
@@ -242,6 +245,7 @@ export default function MechsPage() {
                     loading="lazy"
                     className="w-full h-full object-contain object-center transition-transform group-hover:scale-105"
                   />
+                  {isNew(mech.id) && <NewBadge className="absolute top-1 left-1" />}
                   {/* 類型小圓章：右下角，與機師圖鑑的職業圓章同一套語彙（PLAN-059 F-1） */}
                   {s && (
                     <span className={`absolute bottom-1 right-1 w-6 h-6 rounded-full grid place-items-center bg-black/65 border ${s.borderStrong} ${s.text}`}>
@@ -282,6 +286,7 @@ export default function MechsPage() {
                     className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-105"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-bg-card via-transparent to-transparent" />
+                  {isNew(mech.id) && <NewBadge className="absolute top-2 left-2 !text-xs" />}
                   {/* 類型圓章：右下角、壓在底部漸層的暗部（PLAN-059 F-1）。原本左上的字牌常壓到機甲的頭或武器；
                       兩本圖鑑共用「右下角＝主分類（機師是職業、機甲是類型）、右上角＝品質」的語彙 */}
                   {s && (

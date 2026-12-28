@@ -2,6 +2,8 @@ import { useState, useLayoutEffect, useRef, useEffect, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { useBackpacks } from '../../hooks/useFirestore'
+import { useIsNew } from '../../hooks/useRecentAdditions'
+import { NewBadge } from '../../components/badges/NewBadge'
 import { useGameData } from '../../contexts/GameDataContext'
 import { BottomSheet } from '../../components/common/BottomSheet'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -334,6 +336,7 @@ function TooltipPortal({ item, pinned, x, anchorTop, parentName, fusedBackpackNa
 
 export default function BackpacksPage() {
   const { data: backpacks, loading } = useBackpacks()
+  const isNew = useIsNew('backpacks')
   const { weapons, backpackSkills, pilotSkills, ensureLoaded, loadedKeys } = useGameData()
   const navigate = useNavigate()
 
@@ -425,6 +428,8 @@ export default function BackpacksPage() {
 
   const itemType = (it: BackpackListItem) =>
     it.kind === 'backpack' ? it.data.type : (projectedBackpackType(it.data, backpackById) ?? '')
+  // 投影進來的複合武器住在 weapons，它的新舊在武器圖鑑標示，這裡只看背包
+  const isNewItem = (it: BackpackListItem) => it.kind === 'backpack' && isNew(it.data.id)
   const itemArmor = (it: BackpackListItem) =>
     it.kind === 'backpack' ? it.data.assemblableArmorType : weaponArmorTypes(it.data)
 
@@ -461,7 +466,9 @@ export default function BackpacksPage() {
       }
       return true
     })
-    .sort((a, b) => (RARITY_ORDER[itemRarity(a)] ?? 9) - (RARITY_ORDER[itemRarity(b)] ?? 9))
+    // 最近新增的排最前面：導覽列亮著 NEW，點進來要一眼看得到是哪一筆，不必自己往下翻
+    .sort((a, b) => Number(isNewItem(b)) - Number(isNewItem(a))
+      || (RARITY_ORDER[itemRarity(a)] ?? 9) - (RARITY_ORDER[itemRarity(b)] ?? 9))
 
   const computePos = (el: HTMLDivElement): { x: number; anchorTop: number } => {
     const rect = el.getBoundingClientRect()
@@ -688,6 +695,7 @@ export default function BackpacksPage() {
             <BackpackCard
               key={`bp_${it.data.id}`}
               bp={it.data}
+              isNew={isNewItem(it)}
               skills={skillsOf(it.data)}
               pinned={pinnedTooltip?.itemId === it.data.id}
               onEnter={(el) => { if (!isMobile && !pinnedTooltip) setHoverTooltip({ itemId: it.data.id, ...computePos(el) }) }}
@@ -712,8 +720,9 @@ export default function BackpacksPage() {
 
 // ── 卡片元件 ────────────────────────────────────────────────────────────────────
 
-function BackpackCard({ bp, skills, pinned, onEnter, onLeave, onClick }: {
+function BackpackCard({ bp, isNew, skills, pinned, onEnter, onLeave, onClick }: {
   bp: Backpack
+  isNew: boolean
   /** PLAN-043：已解析的掛載技能（badge 用） */
   skills: ResolvedBackpackSkill[]
   pinned: boolean
@@ -734,7 +743,10 @@ function BackpackCard({ bp, skills, pinned, onEnter, onLeave, onClick }: {
         <BackpackIcon gameId={bp.gameId} icon={bp.icon} name={bp.name} rarity={bp.rarity} size="md" />
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-1 mb-0.5">
-            <span className="font-bold text-sm text-text-primary leading-tight line-clamp-2">{bp.name}</span>
+            <span className="font-bold text-sm text-text-primary leading-tight line-clamp-2">
+              {isNew && <NewBadge className="mr-1.5 align-[1px]" />}
+              {bp.name}
+            </span>
             <WeaponRarityBadge rarity={bp.rarity} />
           </div>
           <div className="flex flex-wrap items-center gap-1 mt-0.5">

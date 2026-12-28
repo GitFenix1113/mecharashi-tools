@@ -1,5 +1,6 @@
 ﻿import { useState } from 'react'
 import { useModules } from '../../hooks/useFirestore'
+import { useIsNew } from '../../hooks/useRecentAdditions'
 import { useModuleAdopters } from '../../hooks/useModuleAdopters'
 import { ModuleSlot, ModuleRarity } from '../../types/enums'
 import { SLOT_LABELS, CATALOG_SLOTS, compareModuleBySlot } from '../../utils/moduleSlots'
@@ -9,6 +10,7 @@ import { ModuleAdopters } from '../../components/module/ModuleAdopters'
 export default function ModulesPage() {
   const { data: modules, loading, error: modulesError } = useModules()
   const adoptersOf = useModuleAdopters()
+  const isNew = useIsNew('modules')
 
   const [searchText, setSearchText] = useState('')
   const [searchByName, setSearchByName] = useState(true)
@@ -39,7 +41,8 @@ export default function ModulesPage() {
       }
       return true
     })
-    .sort((a, b) => compareModuleBySlot(a.slot, b.slot))
+    // 最近新增的排最前面：導覽列亮著 NEW，點進來要一眼看得到是哪一筆，不必自己往下翻
+    .sort((a, b) => Number(isNew(b.id)) - Number(isNew(a.id)) || compareModuleBySlot(a.slot, b.slot))
 
   const toggleSlot = (slot: string) => {
     setSlotFilters((prev) => {
@@ -158,6 +161,7 @@ export default function ModulesPage() {
               key={mod.id}
               mod={mod}
               variant="catalog"
+              isNew={isNew(mod.id)}
               meta={
                 <ModuleAdopters
                   adopters={adoptersOf(mod)}

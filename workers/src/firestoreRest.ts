@@ -21,6 +21,8 @@ interface FsValue {
 interface FsDocument {
   name: string
   fields?: Record<string, FsValue>
+  /** 系統記錄的建立時間（RFC 3339）。覆寫文件不會改變它，只有刪掉重建才會。 */
+  createTime?: string
 }
 
 /** 遞迴把單一 typed value 還原成普通 JS 值。 */
@@ -80,6 +82,41 @@ export async function listCollection(
     const data = (await res.json()) as { documents?: FsDocument[]; nextPageToken?: string }
     for (const d of data.documents ?? []) {
       out.push({ ...decodeFields(d.fields ?? {}), id: extractId(d.name) })
+    }
+    pageToken = data.nextPageToken
+  } while (pageToken)
+  return out
+}
+
+/**
+ * 整個集合的「文件 ID ＋ 建立時間」，外加呼叫端指定的少數欄位（/api/recent 用）。
+ *
+ * createTime 是 REST 才有的系統欄位，瀏覽器端 SDK 讀不到，所以只能由 Worker 代讀；
+ * 它也不能當查詢條件或排序鍵，因此要列出整個集合再自己篩。
+ * 讀取次數仍以文件數計，欄位遮罩省的是傳輸量與解析時間（免費方案 10 ms CPU）。
+ */
+export async function listCreateTimes(
+  sa: ServiceAccount,
+  token: string,
+  collection: string,
+  fields: readonly string[],
+): Promise<Array<{ id: string; createTime: string; fields: Record<string, unknown> }>> {
+  const out: Array<{ id: string; createTime: string; fields: Record<string, unknown> }> = []
+  let pageToken: string | undefined
+  do {
+    const url = new URL(docsUrl(sa, collection))
+    url.searchParams.set('pageSize', '300')
+    for (const f of fields) url.searchParams.append('mask.fieldPaths', f)
+    if (pageToken) url.searchParams.set('pageToken', pageToken)
+
+    const res = await fetch(url.toString(), { headers: { authorization: `Bearer ${token}` } })
+    if (!res.ok) {
+      const text = await res.text()
+      throw new Error(`Firestore list ${collection} 建立時間失敗 ${res.status}: ${text.slice(0, 200)}`)
+    }
+    const data = (await res.json()) as { documents?: FsDocument[]; nextPageToken?: string }
+    for (const d of data.documents ?? []) {
+      out.push({ id: extractId(d.name), createTime: d.createTime ?? '', fields: decodeFields(d.fields ?? {}) })
     }
     pageToken = data.nextPageToken
   } while (pageToken)

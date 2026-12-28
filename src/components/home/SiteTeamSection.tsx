@@ -87,28 +87,34 @@ export default function SiteTeamSection() {
 
   return (
     <div className="flex flex-col gap-2.5">
-      {owners.length > 0 && (
-        <div className="flex items-center gap-3">
-          <span className="text-text-dim text-xs shrink-0">網站程式碼維護：</span>
-          <div className="flex gap-2">
-            {owners.map(p => <TeamCard key={p.uid} profile={p} />)}
-          </div>
+      {/* 兩個人少的角色併成一列（2026-12-28）：省下的一列高度讓首頁在 1920×1080 一頁放完。
+          放不下時整組換行，不會從中間拆開。 */}
+      {(owners.length > 0 || loreEditors.length > 0) && (
+        <div className="flex flex-wrap items-center gap-x-7 gap-y-2.5">
+          {owners.length > 0 && (
+            <div className="flex items-center gap-3">
+              <span className="text-text-dim text-xs shrink-0">網站程式碼維護：</span>
+              <div className="flex gap-2">
+                {owners.map(p => <TeamCard key={p.uid} profile={p} />)}
+              </div>
+            </div>
+          )}
+          {/* PLAN-042-H：故事館協作編輯。人數可能變多，頭像列允許換行 */}
+          {loreEditors.length > 0 && (
+            <div className="flex items-center gap-3">
+              <span className="text-text-dim text-xs shrink-0">故事館協作編輯：</span>
+              <div className="flex flex-wrap gap-2">
+                {loreEditors.map(p => <TeamCard key={p.uid} profile={p} />)}
+              </div>
+            </div>
+          )}
         </div>
       )}
       {admins.length > 0 && (
         <div className="flex items-center gap-3">
           <span className="text-text-dim text-xs shrink-0">攻略作者/資料彙整者：</span>
-          <div className="flex gap-2">
-            {admins.map(p => <TeamCard key={p.uid} profile={p} />)}
-          </div>
-        </div>
-      )}
-      {/* PLAN-042-H：故事館協作編輯。人數可能比上面兩列多，頭像列允許換行 */}
-      {loreEditors.length > 0 && (
-        <div className="flex items-center gap-3">
-          <span className="text-text-dim text-xs shrink-0">故事館協作編輯：</span>
           <div className="flex flex-wrap gap-2">
-            {loreEditors.map(p => <TeamCard key={p.uid} profile={p} />)}
+            {admins.map(p => <TeamCard key={p.uid} profile={p} />)}
           </div>
         </div>
       )}

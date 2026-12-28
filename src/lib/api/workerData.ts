@@ -160,3 +160,10 @@ export const fetchWorkerCollection = (key: string): Promise<unknown> => fetchJso
  */
 export const fetchWorkerSiteTeam = (): Promise<SiteTeamMember[]> =>
   fetchJson<SiteTeamMember[]>('/api/site-team')
+
+/**
+ * 各圖鑑最近新增的文件（NEW 標記，見 lib/recentAdditions.ts）。
+ * 走 Worker 的理由：Firestore 的 createTime 只有 REST 讀得到，瀏覽器端 SDK 沒有。
+ * 回 unknown：內容由 buildRecentIndex 逐筆檢查，Worker 還沒部署到有這條路由的版本時也不會壞。
+ */
+export const fetchWorkerRecentAdditions = (): Promise<unknown> => fetchJson<unknown>('/api/recent')

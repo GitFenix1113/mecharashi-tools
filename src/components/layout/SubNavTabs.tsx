@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import NavIcon from '../icons/NavIcon'
-import type { ContentNavItem } from './NavExpandBar'
+import type { ContentNavItem, HasNew } from './NavExpandBar'
+import { NewBadge } from '../badges/NewBadge'
 import { BackToListLink } from './BackToListLink'
 
 const TAB_BASE = 'flex items-center gap-1.5 px-3 text-xs whitespace-nowrap no-underline border-b-2 -mb-px transition-colors'
@@ -16,8 +17,9 @@ const TAB_BASE = 'flex items-center gap-1.5 px-3 text-xs whitespace-nowrap no-un
  * `.viewport-shell` 是 `100vh` 減掉固定外框算出來的，版本情報三個檢視都走那個外殼，
  * 這條列若沒被扣掉就會硬擠出一條文件捲軸。改高度時兩邊要一起改。
  */
-export default function SubNavTabs({ items, backOnDetail = false }: {
+export default function SubNavTabs({ items, hasNew, backOnDetail = false }: {
   items: ContentNavItem[]
+  hasNew: HasNew
   /**
    * 人在某一格的**下一層**（`/mechs/xxx`）時，那一格變成「← 機甲」返回鍵（2026-10-11）。
    * 這條列是 sticky 的，捲到詳情頁哪裡都按得到 —— 不必先捲回頂端找「← 機甲圖鑑」。
@@ -73,6 +75,7 @@ export default function SubNavTabs({ items, backOnDetail = false }: {
             >
               <NavIcon name={item.icon} className="w-3.5 h-3.5 shrink-0" />
               {item.label}
+              {hasNew(item.to) && <NewBadge />}
             </NavLink>
           ),
         )}

@@ -6,7 +6,7 @@
 // 回應格式刻意對齊前端 fetchCollection 的 `{ ...doc.data(), id }`，前端接線零轉換。
 
 import { parseServiceAccount, getAccessToken, type ServiceAccount } from './gcpAuth'
-import { listCollection, getDocument, commitIncrements, runQuery, findByIdPrefix, batchGetDocuments } from './firestoreRest'
+import { listCollection, listCreateTimes, getDocument, commitIncrements, runQuery, findByIdPrefix, batchGetDocuments } from './firestoreRest'
 import { getDataVersions, effectiveVersion } from './versions'
 import {
   isSocialCrawler,
@@ -29,6 +29,14 @@ import {
   readLoadoutRefs,
 } from './loadoutPreview'
 import { shareIdAliases } from '../../src/utils/loadoutCode/shareIdRegistry'
+import {
+  RECENT_COLLECTIONS,
+  RECENT_FIELDS,
+  pickRecent,
+  type RecentAddition,
+  type RecentAdditions,
+  type RecentCollection,
+} from '../../src/lib/recentAdditions'
 import {
   buildTruncatedMark,
   buildWrites,
@@ -215,6 +223,21 @@ export default {
           status: 200,
           headers: { ...cors, 'content-type': 'application/json; charset=utf-8' },
         })
+      } catch (e) {
+        return json({ error: e instanceof Error ? e.message : String(e) }, 500, cors)
+      }
+    }
+
+    // 路由：GET /api/recent → 圖鑑 NEW 標記：各集合最近 14 天新增的文件 ID 與建立時間
+    //
+    // 為什麼不把 createTime 併進 /api/data：那會改動每個集合的回應內容，所有訪客的 localStorage
+    // 快取都要作廢重抓；而導覽列在每一頁都要知道「有沒有新的」，不可能為此先載整包機師資料。
+    // 這支平常只有幾百 bytes。讓瀏覽器自己快取 5 分鐘，連續重新整理不必每次都進 Worker。
+    if (url.pathname === '/api/recent') {
+      if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405, cors)
+      try {
+        const recent = await loadRecentAdditions(env, ctx, url.origin)
+        return json(recent, 200, { ...cors, 'cache-control': 'private, max-age=300' })
       } catch (e) {
         return json({ error: e instanceof Error ? e.message : String(e) }, 500, cors)
       }
@@ -662,4 +685,53 @@ async function loadSiteTeam(
     ),
   )
   return members
+}
+
+/** /api/recent 邊緣快取的存活時間（7 天） */
+const RECENT_CACHE_SECONDS = 604_800
+
+/**
+ * 各集合最近新增的文件（圖鑑 NEW 標記）。
+ *
+ * **逐集合快取、鍵帶該集合的版本號**：後台新增資料一定會 bump 版本 → 鍵改變 → 只重讀那一個集合，
+ * 其餘五個照舊命中。六個集合約一千份文件，全綁同一個鍵的話，改一把武器就要整批重讀。
+ *
+ * 快取放得久也不會算錯：名單只會隨時間變少，不會變多，過期的由前台依目前時間再濾一次
+ * （src/lib/recentAdditions.ts 的 buildRecentIndex）。
+ */
+async function loadRecentAdditions(
+  env: Env,
+  ctx: ExecutionContext,
+  origin: string,
+): Promise<RecentAdditions> {
+  const sa = parseServiceAccount(env.FIREBASE_SA_KEY)
+  const token = await getAccessToken(sa)
+  const versions = await getDataVersions(sa, token)
+  const cache = caches.default
+
+  const loadOne = async (key: RecentCollection): Promise<RecentAddition[]> => {
+    const version = effectiveVersion(key, versions)
+    const cacheKey = new Request(`${origin}/__cache/recent/${key}?v=${encodeURIComponent(version)}`)
+    const hit = await cache.match(cacheKey)
+    if (hit) return (await hit.json()) as RecentAddition[]
+
+    const list = pickRecent(key, await listCreateTimes(sa, token, key, RECENT_FIELDS), Date.now())
+    ctx.waitUntil(
+      cache.put(
+        cacheKey,
+        new Response(JSON.stringify(list), {
+          headers: {
+            'content-type': 'application/json; charset=utf-8',
+            'cache-control': `public, max-age=${RECENT_CACHE_SECONDS}`,
+          },
+        }),
+      ),
+    )
+    return list
+  }
+
+  const lists = await Promise.all(RECENT_COLLECTIONS.map(loadOne))
+  const out: RecentAdditions = {}
+  RECENT_COLLECTIONS.forEach((key, i) => { if (lists[i].length > 0) out[key] = lists[i] })
+  return out
 }

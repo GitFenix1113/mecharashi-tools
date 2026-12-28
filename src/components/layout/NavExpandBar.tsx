@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import NavIcon, { type NavIconName } from '../icons/NavIcon'
+import { NewBadge, NewDot } from '../badges/NewBadge'
 
 export interface ContentNavItem {
   to: string
@@ -9,6 +10,9 @@ export interface ContentNavItem {
   /** 展開條上的一行說明。只在「疏排」（3 項以內）顯示，密排放不下 */
   desc?: string
 }
+
+/** 哪些導覽項目要亮 NEW：由 `Layout` 依最近新增的資料判斷，三處導覽共用同一個函式 */
+export type HasNew = (to: string) => boolean
 
 export interface NavGroup {
   key: string
@@ -30,12 +34,15 @@ export function NavGroupTrigger({
   group,
   isOpen,
   pinned = false,
+  hasNew = false,
   onOpen,
   onToggle,
 }: {
   group: NavGroup
   isOpen: boolean
   pinned?: boolean
+  /** 這一群裡有新增資料：收合時在鈕的右上角點一個圓點，展開後由各項目自己標 NEW */
+  hasNew?: boolean
   onOpen: () => void
   onToggle: () => void
 }) {
@@ -63,7 +70,7 @@ export function NavGroupTrigger({
       onClick={onToggle}
       aria-expanded={isOpen}
       aria-controls="nav-expand-bar"
-      className={`px-3 py-2 rounded-lg text-sm transition-colors whitespace-nowrap cursor-pointer ${
+      className={`relative px-3 py-2 rounded-lg text-sm transition-colors whitespace-nowrap cursor-pointer ${
         isActive || isOpen
           ? 'bg-accent-orange/10 text-accent-orange'
           : 'text-text-secondary hover:text-text-primary hover:bg-bg-card'
@@ -78,6 +85,7 @@ export function NavGroupTrigger({
       >
         ▾
       </span>
+      {hasNew && <NewDot className="absolute top-1.5 right-1" />}
     </button>
   )
 }
@@ -101,9 +109,11 @@ export function NavGroupTrigger({
  */
 export default function NavExpandBar({
   group,
+  hasNew,
   onClose,
 }: {
   group: NavGroup | null
+  hasNew: HasNew
   onClose: () => void
 }) {
   // 收合時保留最後一次的內容：直接吃 null 的話，動畫會先變成空白條再縮起來。
@@ -160,6 +170,7 @@ export default function NavExpandBar({
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-text-primary whitespace-nowrap">
                     {item.label}
+                    {hasNew(item.to) && <NewBadge className="ml-1.5 align-[2px]" />}
                   </span>
                   {!dense && item.desc && (
                     <span className="block text-[11px] text-text-dim truncate">{item.desc}</span>

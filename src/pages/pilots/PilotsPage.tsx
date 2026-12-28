@@ -4,6 +4,8 @@ import { matchesVersionFilter } from '../../utils/versionFilter'
 import { Link } from 'react-router-dom'
 import { assetUrl, pilotPortraitPath } from '../../utils/assets'
 import { usePilots, useWeapons } from '../../hooks/useFirestore'
+import { useIsNew } from '../../hooks/useRecentAdditions'
+import { NewBadge } from '../../components/badges/NewBadge'
 import { useViewMode } from '../../hooks/useViewMode'
 import { WeaponIcon } from '../../components/icons/WeaponIcon'
 import { PilotRarityBadge } from '../../components/badges/PilotBadges'
@@ -37,6 +39,7 @@ export default function PilotsPage() {
   const [versionFilter, setVersionFilter] = useState('')
   const [sortMode, setSortMode] = useState<'versionDesc' | 'versionAsc'>('versionDesc')
   const [viewMode, setViewMode] = useViewMode('pilots')
+  const isNew = useIsNew('pilots')
 
   // 登場版本篩選（兩層：大版本 → 小版本，見 components/common/VersionFilter）。
   // 只傳原始清單，去重、分組、排序由元件做；全空時元件自己隱藏
@@ -232,6 +235,7 @@ export default function PilotsPage() {
                       ;(e.target as HTMLImageElement).style.display = 'none'
                     }}
                   />
+                  {isNew(pilot.id) && <NewBadge className="absolute top-1 left-1" />}
                   <span className="absolute bottom-1 left-1 scale-90 origin-bottom-left">
                     <PilotRarityBadge rarity={pilot.rarity} />
                   </span>
@@ -279,6 +283,7 @@ export default function PilotsPage() {
                       ;(e.target as HTMLImageElement).style.display = 'none'
                     }}
                   />
+                  {isNew(pilot.id) && <NewBadge className="absolute top-2 left-2 !text-xs" />}
                   {/* 駕照（中性色：類型色會和職業色撞，PLAN-059 決策十） */}
                   <span
                     title={mechWeightClassOf(pilot.license)?.full}

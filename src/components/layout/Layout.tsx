@@ -3,11 +3,14 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { usePageTracking } from '../../hooks/usePageTracking'
 import { useSimulatorEntryVisible } from '../../hooks/useSimulatorEntry'
+import { useRecentAdditions } from '../../hooks/useRecentAdditions'
+import { recentCollectionOfPath } from '../../lib/recentAdditions'
 import SignedOutBanner from './SignedOutBanner'
 import AvatarDisplay from '../profile/AvatarDisplay'
 import NavExpandBar, { NavGroupTrigger, type ContentNavItem, type NavGroup } from './NavExpandBar'
 import SubNavTabs from './SubNavTabs'
 import NavIcon from '../icons/NavIcon'
+import { NewBadge, NewDot } from '../badges/NewBadge'
 import EmulatorBadge from './EmulatorBadge'
 import { VERSION_VIEWS } from '../versions/VersionViewTabs'
 import { SITE_NAME, SITE_TITLE } from '../../lib/siteMeta'
@@ -180,6 +183,13 @@ export default function Layout() {
     [simulatorEntryVisible]
   )
   const location = useLocation()
+
+  // 圖鑑入口的 NEW 標記：該圖鑑最近 14 天有新增資料就亮（規則見 lib/recentAdditions.ts）
+  const recent = useRecentAdditions()
+  const hasNew = useCallback((to: string) => {
+    const collection = recentCollectionOfPath(to)
+    return collection !== undefined && recent.has(collection)
+  }, [recent])
 
   // 使用統計埋點（PLAN-046）。掛在 Layout：它是所有前台頁面的共同外殼，
   // 一處呼叫即涵蓋全站，新增頁面不需要任何額外接線。
@@ -380,6 +390,7 @@ export default function Layout() {
                   group={group}
                   isOpen={openGroup === group.key}
                   pinned={subNavItems === group.items}
+                  hasNew={group.items.some((item) => hasNew(item.to))}
                   onOpen={() => openNavGroup(group.key)}
                   onToggle={() => (openGroup === group.key ? closeNavGroup() : openNavGroup(group.key))}
                 />
@@ -504,7 +515,7 @@ export default function Layout() {
         {/* 群組內的常駐分頁列：人已經在這一群裡，換頁不必再 hover 展開條 */}
         {/* 詳情頁的返回鍵（← 機甲）只在圖鑑與攻略群開；版本情報的子路徑不是「清單 → 詳情」，見 SubNavTabs */}
         {!immersive && subNavItems && (
-          <SubNavTabs items={subNavItems} backOnDetail={subNavItems !== versionNavItems} />
+          <SubNavTabs items={subNavItems} hasNew={hasNew} backOnDetail={subNavItems !== versionNavItems} />
         )}
 
         {/* 群組展開條：absolute 掛在 header 下緣（含分頁列），header 高度不變。
@@ -513,6 +524,7 @@ export default function Layout() {
         {!immersive && (
           <NavExpandBar
             group={NAV_GROUPS.find((g) => g.key === openGroup) ?? null}
+            hasNew={hasNew}
             onClose={closeNavGroup}
           />
         )}
@@ -589,7 +601,10 @@ export default function Layout() {
                 }
               >
                 <NavIcon name={item.icon} className="w-6 h-6" />
-                <span className="text-xs">{item.label}</span>
+                <span className="text-xs">
+                  {item.label}
+                  {hasNew(item.to) && <NewBadge className="ml-1 align-[1px]" />}
+                </span>
               </NavLink>
             ))}
           </div>
@@ -677,7 +692,10 @@ export default function Layout() {
                   }`
                 }
               >
-                <NavIcon name={item.icon} className="w-5 h-5" />
+                <span className="relative">
+                  <NavIcon name={item.icon} className="w-5 h-5" />
+                  {hasNew(item.to) && <NewDot className="absolute -top-0.5 -right-1.5" />}
+                </span>
                 <span className="text-[10px] leading-none">{item.label}</span>
               </NavLink>
             ))}
@@ -689,7 +707,10 @@ export default function Layout() {
                 moreOpen || isMoreActive ? 'text-accent-orange' : 'text-text-dim hover:text-text-primary'
               }`}
             >
-              <NavIcon name="menu" className="w-5 h-5" />
+              <span className="relative">
+                <NavIcon name="menu" className="w-5 h-5" />
+                {moreNavItems.some((item) => hasNew(item.to)) && <NewDot className="absolute -top-0.5 -right-1.5" />}
+              </span>
               <span className="text-[10px] leading-none">更多</span>
             </button>
           </div>

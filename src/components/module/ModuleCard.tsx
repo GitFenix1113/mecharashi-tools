@@ -5,6 +5,7 @@ import { gameIconCandidates } from '../../utils/gameIcons'
 import { FallbackImage } from '../common/FallbackImage'
 import { RefText } from '../refs/RefText'
 import { ModuleSlotBadge, ModuleRarityBadge } from '../badges/ModuleBadges'
+import { NewBadge } from '../badges/NewBadge'
 import { ModuleStatTags } from './ModuleStatTags'
 import { ModuleBoundPart } from './ModuleBoundPart'
 import { ModuleLevelSelector } from './ModuleLevelSelector'
@@ -29,6 +30,8 @@ interface ModuleCardProps {
   meta?: ReactNode
   /** 顯示綁定部位（機甲詳情頁的專屬模組才需要） */
   showBoundPart?: boolean
+  /** 最近新增（只有圖鑑會傳；詳情頁講的是「這台機甲有什麼」，不是「站上多了什麼」） */
+  isNew?: boolean
 }
 
 const CONTAINER: Record<Variant, string> = {
@@ -63,6 +66,7 @@ export function ModuleCard({
   variant = 'catalog',
   meta,
   showBoundPart,
+  isNew = false,
 }: ModuleCardProps) {
   const levels = mod.levels ?? []
   const maxLevel = levels.length
@@ -75,6 +79,7 @@ export function ModuleCard({
 
   const header = (
     <div className={`flex items-center gap-2 flex-wrap ${isCatalog ? 'mb-1' : ''}`}>
+      {isNew && <NewBadge />}
       <h3 className="font-bold text-sm text-text-primary">{mod.name}</h3>
       {mod.rarity && <ModuleRarityBadge rarity={mod.rarity} />}
       {isCatalog && <ModuleSlotBadge slot={mod.slot} />}
