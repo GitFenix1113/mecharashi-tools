@@ -10,6 +10,7 @@ import { decodeFormation, encodeFormation, formationSeason } from './formationCo
 import { FORECAST_TURNS, canStep, createForecast } from './predict.ts'
 import { SEASONS, currentSeason, seasonStatus } from './seasons.ts'
 import type { Placement, Side, Star, Unit } from './types.ts'
+import { WIN_BANDS, createWinRate, shownRate, winBand } from './winRate.ts'
 
 // 規則的案例都用第一屆的資料：之後各屆的成員與數值會不同，預期結果才不會跟著變
 const first = SEASONS.find((s) => s.id === 1)!
@@ -234,6 +235,26 @@ test('預測：有打到人就不會寫成「打不到人」（維娜的拉拽�
   for (const row of f.result().flat()) for (const t of row.targets) assert.equal(t.kind === 'none', t.keys.length === 0)
   const vina = f.result()[0].find((r) => r.key === 'a維娜')!
   assert.ok(vina.targets.every((t) => t.kind !== 'none'), JSON.stringify(vina.targets))
+})
+
+test('勝率評估：強的一方高、弱的一方低，重算結果相同，不改到佈陣', () => {
+  const team = (side: Side, star: Star): Placement[] => ['葛里高利', '芬里爾', '貝拉'].map((name, i) => ({ key: `${side}${i}`, side, pilot: byName(name).id, star, cell: cellOf(2 + i, side === 'ally' ? 4 : 7) }))
+  const rate = (placements: Placement[]) => {
+    const job = createWinRate(engine, placements)
+    while (job.runs < 40) job.run()
+    return job.result()
+  }
+  const strong = [...team('ally', 3), ...team('enemy', 1)], before = structuredClone(strong)
+  assert.ok(rate(strong) > 0.9)
+  assert.ok(rate([...team('ally', 1), ...team('enemy', 3)]) < 0.1)
+  assert.equal(rate(strong), rate(strong))
+  assert.deepEqual(strong, before)
+})
+
+test('勝率評估：5% 一格，不寫 0% 或 100%；每一屆核對過的段數要對得上', () => {
+  assert.deepEqual([0, 0.024, 0.5, 0.68, 0.99, 1].map(shownRate), [5, 5, 50, 70, 95, 95])
+  assert.deepEqual([95, 80, 75, 60, 55, 40, 35, 5].map(winBand), [0, 0, 1, 1, 2, 2, 3, 3])
+  for (const { name, checked } of SEASONS) if (checked) assert.equal(checked.winRate.length, WIN_BANDS.length, name)
 })
 
 test('實戰對照：一場 2 對 2 的前兩回合，移動、招式、目標都和遊戲相同', () => {

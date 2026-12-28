@@ -34,6 +34,8 @@ export interface SeasonCheck {
   single: number
   /** 只給開場站位，第 1、2 回合最可能的目標有幾成正確 */
   turns: [number, number]
+  /** 勝率評估落在各段（順序同 WIN_BANDS）的實戰場數，以及實際贏了幾場；中途返回重打的算沒贏 */
+  winRate: { battles: number; won: number }[]
 }
 
 const SEASON1_TIERS: BondTiers = {
@@ -66,7 +68,11 @@ export const SEASONS: ChessSeason[] = [
       { label: '範例 5 對 5', code: '1.b11x1md.b223uq.b11n1mk.b1242ep.b1222f3.a10z1ml.a10p2ea.a20w1mr.a10s1mq.a20juu' },
       { label: '範例 8 對 7', code: '1.b2272eg.b31y2ez.b3251mi.b31xul.b11q2fc.b31z2ev.b3231mg.a30tuu.a2121ml.a20s1mr.a30m2ea.a30v1mq.a2112es.a30u1mm.a1132em' },
     ],
-    checked: { battles: 170, actions: 7387, single: 99.4, turns: [98, 90] },
+    checked: {
+      battles: 170, actions: 7387, single: 99.4, turns: [98, 90],
+      // 170 場裡有 8 場在前兩回合就返回，還看不出勝負，不列入
+      winRate: [{ battles: 84, won: 83 }, { battles: 36, won: 25 }, { battles: 27, won: 14 }, { battles: 15, won: 3 }],
+    },
     gaps: ['維娜的拉拽是近似的；白月的擊退、賽文召喚的波奇沒有放進來。'],
   },
 ]

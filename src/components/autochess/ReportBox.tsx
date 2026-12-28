@@ -4,7 +4,7 @@ import { DISCORD_URL, LINE_URL } from '../../data/communityLinks'
 /** 回報推演和實際不符（PLAN-071 C）：複製帶陣型連結的範本，貼到社群。 */
 export function ReportBox({ link }: { link: string }) {
   const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle')
-  const text = `【爭鋒戰局推演回報】\n陣型：${link}\n第幾回合、哪一台：\n推演說打誰：\n實際打了誰：`
+  const text = `【爭鋒戰局推演回報】\n陣型：${link}\n第幾回合、哪一台：\n推演說打誰：\n實際打了誰：\n評估勝率幾成、實際輸贏：`
   const copy = () => navigator.clipboard.writeText(text).then(() => setState('copied'), () => setState('manual'))
   return (
     <details className="mt-4 rounded-lg border border-border bg-bg-card px-3 py-2 text-[13px]">

@@ -13,7 +13,7 @@ const TOOLS = [
   {
     to:    '/tools/autochess',
     label: '爭鋒戰局推演台',
-    desc:  '排好雙方站位，看 AI 前兩回合會先打誰，以及它怎麼選人',
+    desc:  '排好雙方站位，看 AI 前兩回合會先打誰、為什麼這樣選，並粗估勝率',
     tag:   'Tool',
     tagColor: 'text-accent-cyan border-accent-cyan/40 bg-accent-cyan/10',
     gradient: 'linear-gradient(135deg, rgba(6,182,212,0.1), rgba(239,68,68,0.1))',

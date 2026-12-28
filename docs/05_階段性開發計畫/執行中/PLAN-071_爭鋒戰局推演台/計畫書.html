@@ -149,7 +149,7 @@
   <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-orange) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
     爭鋒戰局推演台<span style="-webkit-text-fill-color:var(--text-secondary);">AI 選人規則 · 佈陣 · 前兩回合預測</span>
   </h1>
-  <p class="hero-sub">把「AI 會打誰」做成公開頁：讓玩家用羈絆快速排陣、粗略看前兩回合誰打誰，並理解 AI 的規則。不放勝率。</p>
+  <p class="hero-sub">把「AI 會打誰」做成公開頁：讓玩家用羈絆快速排陣、粗略看前兩回合誰打誰、粗估勝率，並理解 AI 的規則。</p>
 </header>
 
 <main class="container">
@@ -234,7 +234,13 @@
   </div>
   <div class="decision-block">
     <strong>決策二：只預測前兩回合的目標</strong><br>
-    顯示每台機體最可能打誰與比例。<b>不放勝率、不顯示勝負、不顯示傷害數字</b>；逐步播放也停在第 2 回合結束。第 3 回合以後約七成，放出來容易被當真，第一版不放。
+    顯示每台機體最可能打誰與比例。<b>不顯示傷害數字</b>；勝率第一版不放，後來改成決策見下方「勝率只當評估」；逐步播放也停在第 2 回合結束。第 3 回合以後約七成，放出來容易被當真，第一版不放。
+  </div>
+  <div class="decision-block">
+    <strong>勝率只當評估（2026-12-28 站長指定加入）</strong><br>
+    從開場站位打到分出勝負，重複 200 次。沿用同一組通用傷害值，沒有新增公開的傷害資料；另外用三個校正值修正「太樂觀」：敵方耐久 +5%、傷害 +5%（後段關卡的平均加成），以及每次推演讓雙方強弱隨機差約 15%。
+    <b>「有隨機、只是評估」必須和數字放在同一張卡，不能收合</b>；數字 5% 一格，最高 95%、最低 5%。<br>
+    核對 162 場實戰（170 場扣掉前兩回合就返回的 8 場；中途返回重打的 23 場算沒贏）：評估 80% 以上 84 場贏 83、60～75% 36 場贏 25、40～55% 27 場贏 14、35% 以下 15 場贏 3。校正值用一半場次挑、另一半檢查，誤差（Brier）0.112，只猜平均勝率是 0.181。
   </div>
   <div class="decision-block">
     <strong>決策三：全部在瀏覽器裡算</strong><br>
@@ -322,7 +328,7 @@
   </div>
   <div class="warning-block">
     <strong>不在範圍內：</strong><br>
-    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>勝率、勝負與傷害數字（多數被動還沒算，另案再議）</li><li>第 3 回合以後的預測</li><li>選關卡自動帶入敵方名單（各關名單是固定的一批，技術上做得到；目標改為粗略模擬後先不做，看回報再說）</li><li>自動推薦陣容或站位</li><li>填寫耐久面板（能讓第 2 回合再準約 4 個百分點，看使用情況再加）</li><li>後台編輯、上傳紀錄、雲端儲存</li><li>傷害模擬（PLAN-065）的任何公式或資料；兩者互不引用</li></ul>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>傷害數字</li><li>第 3 回合以後的預測</li><li>選關卡自動帶入敵方名單（各關名單是固定的一批，技術上做得到；目標改為粗略模擬後先不做，看回報再說）</li><li>自動推薦陣容或站位</li><li>填寫耐久面板（能讓第 2 回合再準約 4 個百分點，看使用情況再加）</li><li>後台編輯、上傳紀錄、雲端儲存</li><li>傷害模擬（PLAN-065）的任何公式或資料；兩者互不引用</li></ul>
   </div>
   <div class="warning-block">
     <strong>已知的近似，頁面上要寫明</strong><br>
@@ -343,7 +349,7 @@
     <a class="doc-item" href="../PLAN-065_傷害模擬_總綱/計畫書.html">
       <div class="doc-tag">Related</div>
       <h4>◆ PLAN-065 傷害模擬</h4>
-      <p>各自獨立；勝率若要做，再評估能不能借用</p>
+      <p>各自獨立；勝率評估用自己的通用數值，沒有借用</p>
     </a>
     <a class="doc-item" href="../PLAN-069_武裝討伐通關重播/計畫書.html">
       <div class="doc-tag">Related</div>

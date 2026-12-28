@@ -4,6 +4,7 @@ import type { ChessSeason } from '../../lib/autochess/seasons'
 import type { AiMode, Placement } from '../../lib/autochess/types'
 import { ChessBoard } from './ChessBoard'
 import { ChessFace } from './ChessArt'
+import { WIN_BANDS, WIN_RUNS } from '../../lib/autochess/winRate'
 
 // AI 規則說明（PLAN-071 B-2）。圖例的落點由規則核心當場算出，不是手畫的——規則改了，圖會跟著變。
 
@@ -116,6 +117,28 @@ export function RulesTab({ engine, season }: { engine: ChessEngine; season: Ches
           <li><b>貝拉行動完，周圍 2 格沒有敵人就會隱形</b>，不能被單體攻擊選中；範圍攻擊仍打得到。</li>
           <li><b>斷手的機體放不出 AP 攻擊技能</b>，斷腿的每回合只能走 1 格。</li>
         </ul>
+      </Section>
+
+      <Section title="勝率評估是什麼意思">
+        <p><b>只是評估，不是保證。</b>傷害、暴擊和敵方能力都看運氣，同一個陣型打兩次，可能一勝一敗。評估 70% 的意思是「這種局面打十次大概贏七次」，剩下三次會輸。</p>
+        <p>做法是從你排的站位一路打到分出勝負，重複 {WIN_RUNS} 次。每一次都讓雙方強弱隨機差一點，敵方也加上後段關卡的平均加成。</p>
+        {checked ? (
+          <>
+            <table className="text-[13px]">
+              <thead><tr className="text-left"><th scope="col" className="py-1.5 pr-3">評估</th><th scope="col" className="py-1.5 pr-3">實戰場數</th><th scope="col" className="py-1.5">實際贏了</th></tr></thead>
+              <tbody>
+                {checked.winRate.map(({ battles, won }, i) => (
+                  <tr key={WIN_BANDS[i].min} className="border-t border-border-subtle text-text-primary">
+                    <th scope="row" className="py-1.5 pr-3 text-left font-normal">{i ? `${WIN_BANDS[i].min || 5}～${WIN_BANDS[i - 1].min - 5}%` : `${WIN_BANDS[i].min}% 以上`}・{WIN_BANDS[i].label}</th>
+                    <td className="py-1.5 pr-3">{battles} 場</td>
+                    <td className="py-1.5">{won} 場（{Math.round((won / battles) * 100)}%）</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>這些場次也用來校正算法，而且幾乎都來自同一個帳號，換成別的陣容可能沒這麼準。打到一半返回重打的算沒有贏；前兩回合就返回的看不出勝負，不列入。</p>
+          </>
+        ) : <p>{season.name}還沒有和實戰的勝負核對過。</p>}
       </Section>
 
       <Section title="有多準，哪些還不確定">

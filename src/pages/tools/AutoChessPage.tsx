@@ -7,15 +7,17 @@ import { ChessFace } from '../../components/autochess/ChessArt'
 import { ForecastPanel } from '../../components/autochess/ForecastPanel'
 import { RulesTab } from '../../components/autochess/RulesTab'
 import { StepPanel } from '../../components/autochess/StepPanel'
+import { WinRateCard } from '../../components/autochess/WinRateCard'
 import { BOARD_W, ZONE, cellOf, createEngine, type Action, type Battle, type ChessEngine } from '../../lib/autochess/engine'
 import { MAX_TEAM, decodeFormation, encodeFormation, formationSeason } from '../../lib/autochess/formationCode'
 import { FORECAST_RUNS, canStep, createForecast, type ForecastRow } from '../../lib/autochess/predict'
 import { SEASONS, currentSeason, seasonStatus, type ChessSeason } from '../../lib/autochess/seasons'
 import type { Placement, Side, Star } from '../../lib/autochess/types'
+import { WIN_RUNS, createWinRate } from '../../lib/autochess/winRate'
 
 // ─── 爭鋒戰局推演台（PLAN-071）────────────────────────────────────────────────
 //
-// 目的是讓玩家理解 AI 怎麼選人、粗略看前兩回合。刻意不放勝率、勝負與傷害數字。
+// 目的是讓玩家理解 AI 怎麼選人、粗略看前兩回合，再粗估勝率。勝率一定要和「有隨機、只是評估」一起出現；不放傷害數字。
 // 全部在瀏覽器裡算，不讀資料庫。
 // 每一屆的資料與規則放在 lib/autochess/seasons.ts；換屆就是整個 Simulator 重新開始。
 
@@ -72,6 +74,7 @@ function Simulator({ season }: { season: ChessSeason }) {
   const [panel, setPanel] = useState<(typeof PANELS)[number][0]>(opened.shared && hasBoth(opened.units) ? 'forecast' : 'setup')
   const [turn, setTurn] = useState(0)
   const [forecast, setForecast] = useState<{ units: Placement[]; turns: ForecastRow[][] } | null>(null)
+  const [odds, setOdds] = useState<{ units: Placement[]; progress: number; rate: number | null } | null>(null)
   const [frames, setFrames] = useState<Frame[]>([])
   const [message, setMessage] = useState(opened.broken ? '這個陣型連結打不開，可能沒有複製完整。' : '')
 
@@ -152,6 +155,24 @@ function Simulator({ season }: { season: ChessSeason }) {
   }, [engine, units, ready])
   const turns = forecast?.units === units ? forecast.turns : null
 
+  // 勝率要從頭打到尾，比前兩回合的預測慢很多：打開「預測」、而且目標預測算完才開始
+  const wantOdds = panel === 'forecast' && !rules && !!turns && !(odds?.units === units && odds.rate !== null)
+  useEffect(() => {
+    if (!wantOdds) return
+    const job = createWinRate(engine, units)
+    let timer = 0
+    const work = () => {
+      const start = performance.now()
+      while (job.runs < WIN_RUNS && performance.now() - start < 20) job.run()
+      const done = job.runs >= WIN_RUNS
+      setOdds({ units, progress: job.runs / WIN_RUNS, rate: done ? job.result() : null })
+      if (!done) timer = window.setTimeout(work)
+    }
+    timer = window.setTimeout(work)
+    return () => window.clearTimeout(timer)
+  }, [engine, units, wantOdds])
+  const rated = odds?.units === units ? odds : null
+
   // ─── 逐步 ───
   const battle = frames.at(-1)?.battle ?? (ready ? engine.start(units) : null)
   const next = () => {
@@ -186,7 +207,7 @@ function Simulator({ season }: { season: ChessSeason }) {
     <div className="mx-auto max-w-6xl px-4 py-8">
       <Link to="/tools" className="text-[12px] text-text-secondary no-underline hover:text-text-primary">← 工具</Link>
       <h1 className="mt-1 text-2xl font-bold sm:text-3xl">爭鋒戰局推演台</h1>
-      <p className="mt-1 text-[14px] text-text-secondary">排好雙方站位，看 AI 前兩回合大概會先打誰，以及它為什麼這樣選。只是粗略模擬，不預測勝負。</p>
+      <p className="mt-1 text-[14px] text-text-secondary">排好雙方站位，看 AI 前兩回合大概會先打誰、為什麼這樣選，再粗估我方勝率。戰鬥有隨機成分，結果都只是評估。</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-text-secondary">
         {SEASONS.length > 1 ? (
           <span className="flex gap-1" role="group" aria-label="第幾屆">
@@ -258,6 +279,7 @@ function Simulator({ season }: { season: ChessSeason }) {
                 <BondPicker data={engine.data} side={side} team={units.filter((u) => u.side === side)} star={star} onStar={setStar} onPick={pick} />
               </>
             )}
+            {panel === 'forecast' && <WinRateCard rate={rated?.rate ?? null} progress={rated?.progress ?? 0} checked={season.checked} />}
             {panel === 'forecast' && <ForecastPanel turns={turns} turn={turn} onTurn={setTurn} units={units} nameOf={nameOf} selected={selected} onSelect={(key) => setSelected(selected === key ? null : key)} checked={season.checked} />}
             {panel === 'steps' && battle && (
               <StepPanel

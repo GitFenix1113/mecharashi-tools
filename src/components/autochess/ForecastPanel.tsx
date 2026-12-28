@@ -62,7 +62,7 @@ export function ForecastPanel({ turns, turn, onTurn, units, nameOf, selected, on
         </ol>
       )}
       <p className="mt-2 text-[12px] leading-relaxed text-text-secondary">
-        百分比是同一個佈陣推演 120 次的結果，只是粗略估計{checked ? `：拿 ${checked.battles} 場實戰核對，最可能的目標在第 1 回合約 ${checked.turns[0]}% 正確，第 2 回合約 ${checked.turns[1]}%。` : '，這一屆還沒有和實戰核對過。'}
+        上面打誰的百分比，是同一個佈陣推演 120 次的結果，只是粗略估計{checked ? `：拿 ${checked.battles} 場實戰核對，最可能的目標在第 1 回合約 ${checked.turns[0]}% 正確，第 2 回合約 ${checked.turns[1]}%。` : '，這一屆還沒有和實戰核對過。'}
         {turn === 1 && '箭頭從開場位置畫起，第 2 回合時機體多半已經移動。'}
       </p>
     </div>
