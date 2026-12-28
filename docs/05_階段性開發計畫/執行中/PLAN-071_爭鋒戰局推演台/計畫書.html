@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PLAN-071 爭鋒戰局推演台 — 計畫書 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../../_shared/style.css">
+<style>
+.plan-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.meta-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.meta-label {
+  font-size: 10px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 3px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+.meta-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.meta-value.orange { color: var(--accent-orange); }
+.meta-value.green  { color: var(--accent-green); }
+.meta-value.yellow { color: var(--accent-yellow); }
+.meta-value.purple { color: var(--accent-purple); }
+.meta-value.cyan   { color: var(--accent-cyan); }
+.meta-value.red    { color: var(--accent-red); }
+
+.problem-block {
+  background: rgba(239,68,68,0.06);
+  border: 1px solid rgba(239,68,68,0.25);
+  border-left: 3px solid var(--accent-red);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.decision-block {
+  background: rgba(34,197,94,0.06);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-left: 3px solid var(--accent-green);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.warning-block {
+  background: rgba(234,179,8,0.06);
+  border: 1px solid rgba(234,179,8,0.2);
+  border-left: 3px solid var(--accent-yellow);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.info-block {
+  background: rgba(34,211,238,0.06);
+  border: 1px solid rgba(34,211,238,0.2);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 0 10px 10px 0;
+  padding: 16px 20px;
+  margin: 12px 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.code-block {
+  background: #0d1117;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  margin: 14px 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  line-height: 1.9;
+  overflow-x: auto;
+  color: #e6edf3;
+}
+.code-block .kw  { color: #ff7b72; }
+.code-block .ty  { color: #79c0ff; }
+.code-block .st  { color: #a5d6ff; }
+.code-block .cm  { color: #8b949e; }
+.code-block .nm  { color: #e3b341; }
+.code-block .fn  { color: #d2a8ff; }
+
+.impact-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin: 16px 0;
+}
+.impact-table th {
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-family: 'Orbitron', sans-serif;
+  letter-spacing: 1px;
+  color: var(--text-dim);
+}
+.impact-table td {
+  border: 1px solid var(--border);
+  padding: 10px 14px;
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+.impact-table tr:hover td { background: rgba(255,255,255,0.02); }
+.badge-high   { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-med    { background: rgba(234,179,8,0.15);  color: #fbbf24; border: 1px solid rgba(234,179,8,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-low    { background: rgba(107,114,128,0.15);color: #9ca3af; border: 1px solid rgba(107,114,128,0.3);border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+.badge-good   { background: rgba(34,197,94,0.15);  color: #4ade80; border: 1px solid rgba(34,197,94,0.3);  border-radius: 4px; padding: 2px 8px; font-size: 11px; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../../index.html">📋 文件首頁</a>
+    <span>›</span>
+    <a href="../../index.html">階段性開發計畫</a>
+    <span>›</span>
+    <a href="../index.html">執行中</a>
+    <span>›</span>
+    <span class="current">PLAN-071 計畫書</span>
+  </div>
+</nav>
+
+<header class="hero" style="background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(249,115,22,0.12) 0%, transparent 60%), var(--bg-dark);">
+  <div class="hero-badge orange">◆ PLAN-071</div>
+  <h1 style="background:linear-gradient(135deg,#fff 0%,var(--accent-orange) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+    爭鋒戰局推演台<span style="-webkit-text-fill-color:var(--text-secondary);">AI 選人規則 · 佈陣 · 前兩回合預測</span>
+  </h1>
+  <p class="hero-sub">把「AI 會打誰」做成公開頁：讓玩家用羈絆快速排陣、粗略看前兩回合誰打誰，並理解 AI 的規則。不放勝率。</p>
+</header>
+
+<main class="container">
+
+<!-- 計畫概要 -->
+<section class="section">
+  <div class="section-label orange">Overview</div>
+  <div class="section-title">計畫概要</div>
+
+  <div class="plan-meta">
+    <div class="meta-item">
+      <div class="meta-label">計畫編號</div>
+      <div class="meta-value orange">PLAN-071</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">建立日期</div>
+      <div class="meta-value">2026-12-28</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">影響範圍</div>
+      <div class="meta-value purple">工具頁 · 新頁 /tools/autochess · src/lib/autochess · src/data/autochess</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">優先級</div>
+      <div class="meta-value yellow">HIGH（活動到 2027-01-14）</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">狀態</div>
+      <div class="meta-value orange">已上線，活動結束後收尾</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">前置依賴</div>
+      <div class="meta-value cyan">無</div>
+    </div>
+  </div>
+</section>
+
+<!-- 問題背景 -->
+<section class="section">
+  <div class="section-label red">Problem</div>
+  <div class="section-title">問題背景</div>
+  <div class="problem-block">
+    <strong>玩家看不出機體為什麼打那個人</strong><br>
+    爭鋒戰局雙方都由 AI 操作，玩家能決定的只有陣容和站位。遊戲沒有說明 AI 怎麼挑目標，排陣只能靠反覆試。
+  </div>
+  <div class="info-block">
+    <strong>已經有能用的原型</strong><br>
+    規則已整理完成，並拿站長 170 場實戰紀錄的 7,387 次出手核對：以當下局面判斷目標，99.4% 正確。原型是站長本機的單一網頁，2026-12-28 已搬進網站。
+  </div>
+  <div class="warning-block">
+    <strong>活動有期限</strong><br>
+    本期活動在 2027-01-14 05:00 結束，之後會不會再開目前沒有資料可以確認。頁面越晚上線，用得到的人越少。
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label orange">Evidence</div>
+  <div class="section-title">玩家手動排陣，會準到什麼程度</div>
+  <div class="info-block">
+    <strong>怎麼量的</strong><br>
+    拿 170 場的開局站位各推演 120 次，取最可能的行動和實際比對：每台每回合算一題，「打不到人、只移動」也要猜對，範圍攻擊要波及的對象完全相同才算對（共 3,166 題）。敵方先動的場次只留下第一台移動後的位置，所以那台第 1 回合不計，並讓它留在原地。用起點完整的 82 場檢查過，這個補法不會讓數字變好看。紀錄來自站長自己的對局，是參考值，不是對所有玩家的保證。
+  </div>
+  <table class="impact-table">
+    <tr><th>玩家提供的資訊</th><th>第 1 回合</th><th>第 2 回合</th></tr>
+    <tr><td><b>全部 170 場</b></td><td><b>98.6%</b></td><td><b>90.1%</b></td></tr>
+    <tr><td>　站長煉獄全破那一輪（40 場，最低的一場 82%）</td><td>97.9%</td><td>87.8%</td></tr>
+    <tr><td>同速時的先後順序不確定</td><td>97.1%</td><td>87.5%</td></tr>
+    <tr><td>左右方向畫反</td><td>79.3%</td><td>65.1%</td></tr>
+  </table>
+  <div class="decision-block">
+    <strong>從這張表得到的結論</strong><br>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>玩家只填機師、星級、站位就夠用，不必抄面板。耐久由羈絆自動算，和實際面板的誤差中位數不到 1%。</li><li><b>準不準看的是耐久與羈絆，不是各招傷害。</b>第 2 回合從 83.5% 升到 90.1%，靠的是把羈絆的耐久、護盾、增傷、減傷算進去；所有招式共用同一組通用數字，和逐招量測的結果一樣準。</li><li>左右方向畫反，第 1 回合會掉約 20 個百分點。<b>2026-12-28 已用佈陣截圖對過戰鬥紀錄，方向和遊戲畫面相同。</b>同一場也拿來考預測：另一個帳號、2 對 2，前兩回合 8 次出手的目標、移動、招式全部吻合。</li></ul>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label orange">Design</div>
+  <div class="section-title">設計決策</div>
+  <div class="decision-block">
+    <strong>決策一：網址用 <code>/tools/autochess</code></strong><br>
+    2026-12-28 實測正式站 <code>/tools</code> 底下的新路徑回 200，已經在 Cloudflare 白名單的前綴內，不必改 Dashboard。頁內分「推演」與「AI 怎麼選人」兩個分頁，用網址參數切換，可以直接分享其中一頁。
+  </div>
+  <div class="decision-block">
+    <strong>決策二：只預測前兩回合的目標</strong><br>
+    顯示每台機體最可能打誰與比例。<b>不放勝率、不顯示勝負、不顯示傷害數字</b>；逐步播放也停在第 2 回合結束。第 3 回合以後約七成，放出來容易被當真，第一版不放。
+  </div>
+  <div class="decision-block">
+    <strong>決策三：全部在瀏覽器裡算</strong><br>
+    一個佈陣推演 120 次，電腦上平均不到 0.1 秒。放後端會佔用每日免費額度，單次運算量也超過免費方案的限制。計算切成小段執行，手機上畫面不會卡住。
+  </div>
+  <div class="decision-block">
+    <strong>決策四：用羈絆找機師，點一下就加星</strong><br>
+    2026-12-28 站長指定。選角畫面照遊戲的「單位圖鑑 › 羈絆」：20 個羈絆的順序、成員與底色都相同，玩家對著遊戲畫面找最快。點機師放上場，再點同一位（或棋盤上的那台）就加一星，3 星後回到 1 星；也可以先選「放上時 2 星／3 星」。角標顯示目前湊了幾人、有沒有生效。
+  </div>
+  <div class="decision-block">
+    <strong>決策五：準確率寫在結果旁邊</strong><br>
+    標示的是「玩家手動排陣」的數字，不是最好看的那一組。比例低的目標用較淡的線條，並註明第 2 回合受傷害高低影響。
+  </div>
+  <div class="decision-block">
+    <strong>決策六：公開的資料只放頁面用得到的</strong><br>
+    靜態檔只含機體、技能、羈絆，沒有各招的傷害數字，由站長本機的腳本產生，<b>不要手改</b>。實戰紀錄、原始樣本與產生腳本都不進公開版控，也不寫進本文件。
+  </div>
+  <div class="decision-block">
+    <strong>決策七：只求粗略，不準就讓玩家回報</strong><br>
+    2026-12-28 站長決定：這個工具是給人粗略模擬、理解規則用的，不再等進遊戲核對才開放。頁面寫明是粗略估計、有哪些已知近似，並附回報入口：一鍵複製帶陣型連結的範本，貼到 Discord 或 LINE 社群。
+  </div>
+  <div class="decision-block">
+    <strong>決策八：活動結束後頁面保留</strong><br>
+    改標「活動已結束」，工具頁卡片往後排，不刪頁。之後若再開而且機體有調整，重跑資料與核對再恢復。
+  </div>
+  <div class="info-block">
+    <strong>傷害不分招式，只用一組通用值</strong><br>
+    要知道「誰可能先倒下」得估傷害。原本每招放 3 組代表值，核對後發現和全部共用一組通用值一樣準，所以<b>公開資料裡沒有任何招式的傷害數字</b>，只有機體的耐久與攻擊力。
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label orange">Finding</div>
+  <div class="section-title">西塞羅的火箭怎麼選落點</div>
+  <div class="info-block">
+    <strong>關鍵是落點那一格有沒有站人</strong><br>
+    站長反映 3×3 的選擇很難懂，單獨抽出他的 714 次出手核對，<b>落點全部吻合</b>。<ul style="margin:8px 0 0 16px;line-height:1.9;"><li>沒有鎖定（520 次）：挑能打到最多台的落點，可以是空格。落在空格就不鎖定任何人，下次再重新挑。</li><li>落點剛好有敵人：從此鎖定那台，之後都以它為中心（194 次），直到它倒下。其中 83 次本來可以打到更多台。</li><li>同樣好的落點不只一個時（330 次），選最左、再最下面的那一格。</li></ul>
+  </div>
+  <div class="info-block">
+    <strong>選定後打到倒為止</strong><br>
+    站長的觀察和規則一致：手上有目標的 5,009 次攻擊，對方還活著卻換人的只有 41 次。規則頁把這點放在最前面。
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label orange">Schedule</div>
+  <div class="section-title">時程</div>
+  <div class="decision-block">
+    <strong>越早上線越有用</strong><br>
+    活動到 2027-01-14 05:00。2026-12-28 立案當天上線。
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label orange">Scope</div>
+  <div class="section-title">實作範圍與不在範圍內</div>
+  <div class="decision-block">
+    <strong>在範圍內：</strong><br>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>AI 規則說明頁：三種選人方式、鎖定、出手順序</li><li>推演頁：羈絆選角、佈陣、前兩回合預測、逐步看理由、分享連結、回報入口</li><li>規則核心的單元測試與回歸案例</li><li>工具頁入口、頁名、sitemap、使用統計頁名、頁面規劃文件</li></ul>
+  </div>
+  <div class="warning-block">
+    <strong>不在範圍內：</strong><br>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>勝率、勝負與傷害數字（多數被動還沒算，另案再議）</li><li>第 3 回合以後的預測</li><li>選關卡自動帶入敵方名單（各關名單是固定的一批，技術上做得到；目標改為粗略模擬後先不做，看回報再說）</li><li>自動推薦陣容或站位</li><li>填寫耐久面板（能讓第 2 回合再準約 4 個百分點，看使用情況再加）</li><li>後台編輯、上傳紀錄、雲端儲存</li><li>傷害模擬（PLAN-065）的任何公式或資料；兩者互不引用</li></ul>
+  </div>
+  <div class="warning-block">
+    <strong>已知的近似，頁面上要寫明</strong><br>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>維娜拉拽後的落點是近似值</li><li>白月的擊退與安德森召喚的波奇沒有納入</li><li>征服領袖（上一場傷害最高的那台）玩家不會填，沒有算進去</li><li>導彈機體被封技時的後退還沒整理出規則</li></ul>
+  </div>
+</section>
+
+<!-- 關聯文件 -->
+<section class="section">
+  <div class="section-label orange">相關文件</div>
+  <div class="section-title">關聯資料</div>
+  <div class="doc-grid">
+    <a class="doc-item" href="進度表.html">
+      <div class="doc-tag">Progress</div>
+      <h4>◆ PLAN-071 進度表</h4>
+      <p>各工作項目狀態追蹤</p>
+    </a>
+    <a class="doc-item" href="../PLAN-065_傷害模擬_總綱/計畫書.html">
+      <div class="doc-tag">Related</div>
+      <h4>◆ PLAN-065 傷害模擬</h4>
+      <p>各自獨立；勝率若要做，再評估能不能借用</p>
+    </a>
+    <a class="doc-item" href="../PLAN-069_武裝討伐通關重播/計畫書.html">
+      <div class="doc-tag">Related</div>
+      <h4>◆ PLAN-069 武裝討伐通關重播</h4>
+      <p>棋盤與逐步播放的作法可以參考</p>
+    </a>
+  </div>
+</section>
+
+</main>
+
+<footer class="footer">
+  米赫瑪超吉情豹站 · 階段性開發計畫 · PLAN-071 — <a href="../index.html" style="color:var(--accent-orange);text-decoration:none;">← 執行中</a>
+</footer>
+
+</body>
+</html>
