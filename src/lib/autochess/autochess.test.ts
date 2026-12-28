@@ -42,6 +42,12 @@ test('每一屆：引擎都會算、技能與羈絆成員都有資料、圖示�
         assert.ok(s.hp.every((n) => n > 0) && s.atk > 0, u.name)
         for (const id of [...s.weapons.map((w) => w[1]), ...s.mains.map((m) => m[0])]) assert.ok(data.skills[id], `${name} ${u.name} 的技能 ${id} 沒有資料`)
       }
+      // 升一星，耐久和攻擊力都固定 ×1.5；對不上就是把羈絆或關卡的加成也算進底值了
+      u.stars.forEach((s, i) => {
+        for (const [label, now, base] of [['耐久', s.hp[0], u.stars[0].hp[0]], ['攻擊力', s.atk, u.stars[0].atk]] as const) {
+          assert.ok(Math.abs(now / (base * 1.5 ** i) - 1) < 0.01, `${name} ${u.name} ${i + 1} 星的${label} ${now} 不合升星倍率`)
+        }
+      })
     }
     for (const b of data.bonds) {
       for (const id of b.members) assert.ok(pilots.has(id), `${name} ${b.name} 的成員 ${id} 沒有資料`)
