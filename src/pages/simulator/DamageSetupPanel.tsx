@@ -5,6 +5,7 @@ import { SimPanelEditor } from '../../components/sim/SimPanelEditor'
 import { SimSituationEditor } from '../../components/sim/SimSituationEditor'
 import { SimSwitchList } from '../../components/sim/SimSwitchList'
 import { chipTotals } from '../../lib/sim/chips'
+import { DEFAULT_LUCK, LUCK_TEXT, type Luck } from '../../lib/sim/damageResult'
 import { REFIT_MAX, type ChipInput } from '../../lib/sim/growthMemory'
 import { parseSwitch, switchGroup } from '../../lib/sim/situation'
 import { Panel } from './LoadoutWidgets'
@@ -44,7 +45,7 @@ export function DamageSetupPanel({ damage, calc: { situation, panel, names, weap
 
   const chances = view.asked.filter((s) => switchGroup(s) === 'luck')
   const advanced = [
-    ...(luck === 'always' ? ['靠運氣的都發生'] : chances.some((s) => parseSwitch(s, view.values[s.id]) != null) ? ['有指定靠運氣的'] : []),
+    ...(luck !== DEFAULT_LUCK ? [`靠運氣的${LUCK_TEXT[luck]}`] : chances.some((s) => parseSwitch(s, view.values[s.id]) != null) ? ['有指定靠運氣的'] : []),
     ...(chipTotals(chips) ? ['晶片'] : []),
     ...(Object.values(panel.values).some((v) => v.trim() !== '') ? ['面板覆寫'] : []),
   ]
@@ -91,9 +92,8 @@ export function DamageSetupPanel({ damage, calc: { situation, panel, names, weap
         <div className="@container mt-2 space-y-3 text-[12px] text-text-secondary">
           <div className="space-y-1.5">
             <Row label="靠運氣的效果">
-              <select className={SELECT} value={luck} onChange={(e) => setLuck(e.target.value === 'always' ? 'always' : 'never')}>
-                <option value="never">當作不發生</option>
-                <option value="always">當作發生</option>
+              <select className={SELECT} value={luck} onChange={(e) => setLuck(e.target.value as Luck)}>
+                {(Object.keys(LUCK_TEXT) as Luck[]).map((k) => <option key={k} value={k}>{LUCK_TEXT[k]}</option>)}
               </select>
             </Row>
             {chances.length > 0

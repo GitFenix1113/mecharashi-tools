@@ -399,7 +399,7 @@ export default function AdminSimVerifyPage() {
           </label>
           <label className="flex items-center gap-1">機率效果
             <select value={s.probability} onChange={(e) => patch({ probability: e.target.value as Persisted['probability'] })} className={INPUT}>
-              <option value="expected">期望值（目前同不發生）</option><option value="always">必定發生</option><option value="never">不發生</option>
+              <option value="expected">照機率平均</option><option value="always">必定發生</option><option value="never">不發生</option>
             </select>
           </label>
           <label className="flex items-center gap-1">結果層級

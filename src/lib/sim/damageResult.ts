@@ -3,7 +3,7 @@
 // 把引擎的回應整理成玩家看得懂的幾格：一次行動、每一下、命中、暴擊、和上一次差多少、為什麼算不了。
 // 只挑欄位與換說法，不做任何傷害計算。純函式，可單測（npm test）。
 
-import type { SimResultV1 } from './contract.ts'
+import type { SimResultV1, SimScenarioV1 } from './contract.ts'
 import { REFIT_MAX, type GrowthMemory } from './growthMemory.ts'
 import type { WeaponDamage } from './weaponDamage.ts'
 
@@ -12,6 +12,7 @@ export interface DamageFigures {
   total: number
   /** 打中時每一下的傷害 */
   perHit: number
+  /** 打幾下；有靠運氣才多打的，平均下來會有小數（到 0.1） */
   hits: number
   /** 0–1 */
   hitRate: number
@@ -24,7 +25,7 @@ export function figuresOf(result: SimResultV1 | undefined): DamageFigures | null
   const L0 = result?.L0
   const seg = L0?.segments[0]
   if (!L0 || !seg) return null
-  return { total: Math.round(L0.perAction.mean), perHit: Math.round(seg.perHitMean), hits: seg.hits, hitRate: seg.hitRate, critRate: seg.critRate }
+  return { total: Math.round(L0.perAction.mean), perHit: Math.round(seg.perHitMean), hits: Math.round(seg.hits * 10) / 10, hitRate: seg.hitRate, critRate: seg.critRate }
 }
 
 /** 疊滿那一欄用哪個結果：沒有東西可以疊時，疊滿就是開場。還在算就是 undefined。 */
@@ -83,11 +84,17 @@ export interface Assumptions {
   luck: Luck
 }
 
+/** 靠運氣才發生的效果，沒有逐項指定時怎麼算：照機率平均、都當作不發生、都當作發生。 */
+export type Luck = SimScenarioV1['probability']
+export const DEFAULT_LUCK: Luck = 'expected'
+export const LUCK_TEXT: Readonly<Record<Luck, string>> = { expected: '照機率平均', never: '當作不發生', always: '當作發生' }
+
 /**
- * 靠運氣才發生的效果，沒有逐項指定時當作發生還是不發生。
- * 契約還有 'expected'（取平均），但引擎目前把它當成不發生（PLAN-065-F 才會真的取平均），畫面不能寫成「取平均」。
+ * 後端實際上怎麼算的：0.14 以前還不會取平均，收到 'expected' 是當作不發生，並附上 probabilityAssumed。
+ * 網站和後端分開更新，畫面照這個寫才不會說錯。
  */
-export type Luck = 'never' | 'always'
+export const luckUsed = (asked: Luck, results: readonly SimResultV1[]): Luck =>
+  asked === 'expected' && results.some((r) => r.warnings.some((w) => w.code === 'probabilityAssumed')) ? 'never' : asked
 
 /** 這些數字是在什麼假設下算的；固定寫在結果旁邊。 */
 export function assumptionText({ growth: { research, refit }, chips, panel, luck }: Assumptions): string {
@@ -99,5 +106,5 @@ export function assumptionText({ growth: { research, refit }, chips, panel, luck
     chips > 0 ? `晶片已填 ${chips} 項` : '沒有晶片',
     ...(panel > 0 ? [`面板改用你填的 ${panel} 項`] : []),
   ].join('、')
-  return `只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以${text}計算；靠運氣的效果沒有指定的當作${luck === 'always' ? '發生' : '不發生'}。`
+  return `只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以${text}計算；靠運氣的效果沒有指定的${LUCK_TEXT[luck]}。`
 }

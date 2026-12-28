@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { assumptionText } from '../../lib/sim/damageResult'
+import { assumptionText, luckUsed } from '../../lib/sim/damageResult'
 import { createDamageScheduler, type DamagePlan } from '../../lib/sim/damageScheduler'
 import { growthAssumptions } from '../../lib/sim/growthMemory'
 import { panelOverridesOf, type PanelInput } from '../../lib/sim/panelInput'
@@ -185,7 +185,7 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
 
   /** 這些數字是在什麼養成假設下算的，固定寫在結果旁邊 */
   const assumptions = assumptionText({
-    growth, luck, chips: Object.keys(loadout?.growth.chips ?? {}).length, panel: overriding ? Object.keys(overrides).length : 0,
+    growth, luck: luckUsed(luck, latest), chips: Object.keys(loadout?.growth.chips ?? {}).length, panel: overriding ? Object.keys(overrides).length : 0,
   })
 
   const conditions = filledCount(mine)

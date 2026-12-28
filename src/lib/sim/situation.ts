@@ -262,9 +262,11 @@ export function splitWarnings(result: SimResultV1, values: Readonly<Record<strin
 export const yesNo = (s: ScenarioSwitch): readonly [yes: string, no: string] =>
   s.tier === 'T1b' ? ['發生', '不發生'] : s.tier === 'num' ? ['是', '否'] : ['有', '沒有']
 
+const AVERAGED = '照機率平均'
+
 /** 沒填時引擎採用什麼。 */
 export function defaultText(s: ScenarioSwitch): string {
-  if (s.kind === 'bool') return yesNo(s)[s.default ? 0 : 1]
+  if (s.kind === 'bool') return s.default === 'expected' ? AVERAGED : yesNo(s)[s.default ? 0 : 1]
   if (s.default === -1) return '不計入'
   return s.kind === 'percent' ? `${s.default}%` : s.kind === 'stacks' ? `${s.default} 層` : String(s.default)
 }
@@ -277,7 +279,7 @@ export function currentText(s: ScenarioSwitch, text: string | undefined): string
 
 /** 請求裡實際送的值；沒送的寫「沒填，當作…」。 */
 export function givenText(s: ScenarioSwitch, v: boolean | number | string | undefined): string {
-  if (v === undefined) return s.default === -1 ? '沒填，不計入' : `沒填，當作${/^\d/.test(defaultText(s)) ? ' ' : ''}${defaultText(s)}`
+  if (v === undefined) return s.default === -1 ? '沒填，不計入' : s.default === 'expected' ? `沒填，${AVERAGED}` : `沒填，當作${/^\d/.test(defaultText(s)) ? ' ' : ''}${defaultText(s)}`
   if (typeof v === 'boolean') return yesNo(s)[v ? 0 : 1]
   if (s.kind === 'percent') return `${v}%`
   return s.kind === 'stacks' ? `${Math.min(Number(v), s.max ?? Infinity)} 層` : String(v)

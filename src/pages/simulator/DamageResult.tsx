@@ -58,7 +58,7 @@ export function DamageResult({ entry, busy, assumptions, custom }: { entry: Dama
           <tbody>
             {row('一次行動', (f, c) => <About><span className={`${HUD.numMd} ${c.accent}`}>{whole(f.total)}</span></About>, 'h-[30px]')}
             {row('和上一次比', (_, c) => (old ? waiting : <Change change={c.change} />), 'h-[22px] max-sm:h-[42px]')}
-            {row('單擊', (f) => <><About><span className={HUD.num}>{whole(f.perHit)}</span></About>{f.hits > 1 && <>，<span className="whitespace-nowrap">共 <span className={HUD.num}>{f.hits}</span> 下</span></>}</>)}
+            {row('單擊', (f) => <><About><span className={HUD.num}>{whole(f.perHit)}</span></About>{f.hits > 1 && <>，<span className="whitespace-nowrap">{Number.isInteger(f.hits) ? '共' : '平均'} <span className={HUD.num}>{f.hits}</span> 下</span></>}</>)}
             {row('命中率', (f) => <span className={HUD.num}>{percent(f.hitRate)}</span>)}
             {row('暴擊率', (f) => <span className={HUD.num}>{percent(f.critRate)}</span>)}
           </tbody>

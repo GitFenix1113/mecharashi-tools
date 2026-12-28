@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { SimResultV1 } from './contract.ts'
-import { assumptionText, changeOf, figuresOf, fullResult, skillBlockText, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
+import { assumptionText, changeOf, DEFAULT_LUCK, figuresOf, fullResult, luckUsed, skillBlockText, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
 import { DEFAULT_GROWTH } from './growthMemory.ts'
 
 const ok = (mean: number): SimResultV1 => ({
@@ -57,8 +57,18 @@ test('武器旁的短說法與技能按鈕的提示', () => {
 })
 
 test('assumptionText：預設、自訂改裝、沒有科研與改裝、填了晶片與面板、靠運氣的都發生', () => {
-  const base = { growth: DEFAULT_GROWTH, chips: 0, panel: 0, luck: 'never' } as const
-  assert.equal(assumptionText(base), '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以科研全滿、改裝全滿、沒有晶片計算；靠運氣的效果沒有指定的當作不發生。')
-  assert.equal(assumptionText({ ...base, growth: { ...DEFAULT_GROWTH, refit: { normal: 8, advanced: 2 } }, chips: 3, panel: 2 }), '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以科研全滿、一般改裝 8 階、進階改裝 2 階、晶片已填 3 項、面板改用你填的 2 項計算；靠運氣的效果沒有指定的當作不發生。')
+  const base = { growth: DEFAULT_GROWTH, chips: 0, panel: 0, luck: DEFAULT_LUCK } as const
+  assert.equal(assumptionText(base), '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以科研全滿、改裝全滿、沒有晶片計算；靠運氣的效果沒有指定的照機率平均。')
+  assert.equal(assumptionText({ ...base, growth: { ...DEFAULT_GROWTH, refit: { normal: 8, advanced: 2 } }, chips: 3, panel: 2, luck: 'never' }), '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以科研全滿、一般改裝 8 階、進階改裝 2 階、晶片已填 3 項、面板改用你填的 2 項計算；靠運氣的效果沒有指定的當作不發生。')
   assert.equal(assumptionText({ ...base, growth: { research: 'none', refit: { normal: 0, advanced: 0 } }, luck: 'always' }), '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以沒有科研、沒有改裝、沒有晶片計算；靠運氣的效果沒有指定的當作發生。')
+})
+
+test('luckUsed：後端說它當作不發生，就照它說的寫；自己選的不改', () => {
+  const old = none('probabilityAssumed')
+  assert.deepEqual([luckUsed('expected', [none(), old]), luckUsed('expected', [none()]), luckUsed('always', [old]), luckUsed('never', [])], ['never', 'expected', 'always', 'never'])
+})
+
+test('figuresOf：平均下來的擊數留一位小數', () => {
+  const r = { L0: { perAction: { mean: 100.4 }, segments: [{ hits: 10.3567, perHitMean: 9.6, hitRate: 0.5, critRate: 0.1 }] }, warnings: [] } as unknown as SimResultV1
+  assert.deepEqual([figuresOf(r)?.hits, figuresOf(r)?.total], [10.4, 100])
 })

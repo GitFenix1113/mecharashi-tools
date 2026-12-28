@@ -4,7 +4,7 @@ import { useGameData } from '../../contexts/GameDataContext'
 import { useDamageAccess } from '../../hooks/useDamageAccess'
 import type { CollectionKey } from '../../lib/collectionKeys'
 import type { DetailTab } from '../../lib/sim/damageDetail'
-import type { Luck } from '../../lib/sim/damageResult'
+import { DEFAULT_LUCK, type Luck } from '../../lib/sim/damageResult'
 import { damageQuery, readMode, readTarget, withMode, withTarget, type SimulatorMode } from '../../lib/sim/damageParams'
 import { readGrowth, writeGrowth, type GrowthMemory } from '../../lib/sim/growthMemory'
 import type { PanelInput } from '../../lib/sim/panelInput'
@@ -71,7 +71,7 @@ export function useDamageMode() {
 
   // ── 戰況、機率與面板覆寫（只留在這一頁）──
   const [situation, setSituation] = useState<SituationInput & { before?: AskedBefore }>(EMPTY_SITUATION)
-  const [luck, setLuck] = useState<Luck>('never')
+  const [luck, setLuck] = useState<Luck>(DEFAULT_LUCK)
   const [panel, setPanel] = useState<PanelFill>({ values: {}, base: '' })
   /** 這兩塊有沒有展開：放這裡切換模式才不會收回去 */
   const [setupOpen, setSetupOpen] = useState(false)
