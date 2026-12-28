@@ -1,0 +1,1 @@
+var e=e=>e===`ADMIN`||e===`OWNER`,t=t=>e(t)||t===`LORE_EDITOR`,n={USER:`一般用戶`,LORE_EDITOR:`故事館協作編輯`,ADMIN:`管理者`,OWNER:`網站擁有者`},r=[`USER`,`LORE_EDITOR`,`ADMIN`];export{e as i,n,t as r,r as t};

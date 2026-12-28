@@ -42,6 +42,8 @@
       · 傷害模式的版面（C-1）：頁首右側 <code>DamageModeSwitch</code> 切換；三欄上方多一列 <code>DamageTargetBar</code>（目標＋目前武器的結果）；
       左欄的機師卡換成 <code>DamageSetupPanel</code>（戰況與養成，兩欄與單欄版疊在槽位圖上方）；右欄沒開挑選器與裝備面板時放 <code>DamageDetailPanel</code>。
       其餘畫面兩個模式共用同一棵，切換時開著的面板與打到一半的內容才不會被洗掉，<strong>不要拆成兩份版面</strong><br>
+      · 目標挑選（C-2）：<code>components/sim/SimTargetPicker</code>，首領排成卡片、點一下同時選好關卡與首領。算得出來的難度與期數由 <code>src/lib/sim/target.ts</code>
+      的 <code>DAMAGE_DIFFICULTIES</code>、<code>damageCatalog</code>、<code>resolveDamageTarget</code> 決定，算不了的不送出去並寫明原因；武裝討伐頁的入口用 <code>bossDamageLink</code> 組網址<br>
       · <code>LoadoutHud</code>／<code>LoadoutPilotColumn</code>／<code>LoadoutRigColumn</code>／<code>LoadoutContextColumn</code>：抬頭與左、中、右三欄<br>
       · <code>LoadoutPickers</code>＋<code>pickerConfig</code>：四種挑選器與它們的列、篩選晶片<br>
       · <code>LoadoutToolbar</code>／<code>LoadoutOverlays</code>／<code>LoadoutWidgets</code>：動作鍵、對話框與提示、共用小元件
