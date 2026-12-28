@@ -32,6 +32,7 @@ icons/                圖示圖庫（PLAN-055／056）：扁平、一張圖一�
   backpack/           Icon_backpack_<gameId>.webp  340²（DB: backpacks.gameId；2 個官方檔名是 Icon_BackPack_）
   class/              Icon_pilotclass_<3 碼>_<l|s>.webp   機師職業（PLAN-059；不進 DB，對照寫在 src/data/pilotClasses.ts）
   license/            Icon_wanzertype_<3 碼>_<l|s>.webp   駕照＝機甲類型（PLAN-059；對照寫在 src/data/mechWeightClasses.ts）
+  autochess/          Icon_AutoChess_<1001～1020>.webp   爭鋒戰局的羈絆圖示（PLAN-071；編號＝1000＋羈絆 ID，不進 DB）
   camp/               Icon_logo_<4 碼>_<00|01>.webp       陣營徽章（PLAN-059；DB: pilotLore.factionLogos）
   index.json  features.bin   選圖器索引與以圖搜圖特徵（build 產生）
 ```

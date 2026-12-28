@@ -10,6 +10,15 @@ const TOOLS = [
     gradient: 'linear-gradient(135deg, rgba(239,68,68,0.08), rgba(234,179,8,0.08), rgba(34,197,94,0.08), rgba(6,182,212,0.08), rgba(168,85,247,0.08))',
     border: 'linear-gradient(135deg, #ef4444, #eab308, #22c55e, #06b6d4, #a855f7)',
   },
+  {
+    to:    '/tools/autochess',
+    label: '爭鋒戰局推演台',
+    desc:  '排好雙方站位，看 AI 前兩回合會先打誰，以及它怎麼選人',
+    tag:   'Tool',
+    tagColor: 'text-accent-cyan border-accent-cyan/40 bg-accent-cyan/10',
+    gradient: 'linear-gradient(135deg, rgba(6,182,212,0.1), rgba(239,68,68,0.1))',
+    border: 'linear-gradient(135deg, #06b6d4, #ef4444)',
+  },
 ]
 
 export default function ToolsPage() {

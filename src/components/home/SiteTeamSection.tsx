@@ -1,6 +1,7 @@
 import AvatarDisplay from '../profile/AvatarDisplay'
 import { useSiteTeam } from '../../hooks/useSiteTeam'
 import type { SiteTeamMember } from '../../types'
+import { DISCORD_URL, LINE_URL } from '../../data/communityLinks'
 
 function TeamCard({ profile }: { profile: SiteTeamMember }) {
   return (
@@ -31,7 +32,7 @@ interface CommunityLink {
 const COMMUNITY_LINKS: CommunityLink[] = [
   {
     label: 'LINE 社群',
-    href: 'https://line.me/ti/g2/OMBj5aaclFFXMmhsj-XWRWg25QmrUX28WvnznQ?utm_source=invitation&utm_medium=link_copy&utm_campaign=default',
+    href: LINE_URL,
     qrSrc: `${import.meta.env.BASE_URL}line-qr.png`,
     accentColor: '#06C755',
     icon: (
@@ -43,7 +44,7 @@ const COMMUNITY_LINKS: CommunityLink[] = [
   },
   {
     label: 'Discord 社群',
-    href: 'https://discord.gg/bgQP4RDrKC',
+    href: DISCORD_URL,
     accentColor: '#5865F2',
     icon: (
       <svg viewBox="0 0 20 20" className="w-5 h-5 shrink-0" fill="none">

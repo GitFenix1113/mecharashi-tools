@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>爭鋒戰局推演台頁面規劃 — 米赫瑪超吉情豹站</title>
+<link rel="stylesheet" href="../../_shared/style.css">
+</head>
+<body>
+
+<nav class="breadcrumb">
+  <div class="container">
+    <a href="../../01_規劃書/米赫瑪超吉情豹站_規劃書.html">📋 概要總覽</a>
+    <span>›</span>
+    <a href="../index.html">頁面規劃</a>
+    <span>›</span>
+    <span class="current">爭鋒戰局推演台</span>
+  </div>
+</nav>
+
+<header class="hero orange">
+  <div class="hero-badge orange">◆ Page Design</div>
+  <h1>爭鋒戰局推演台<span>AUTO CHESS · /tools/autochess</span></h1>
+  <p class="hero-sub">用羈絆快速排陣，粗略看 AI 前兩回合會先打誰，並說明它怎麼選人（PLAN-071）</p>
+</header>
+
+<main class="container">
+
+<section class="section">
+  <div class="section-label orange">頁面規格</div>
+  <div class="section-title">/tools/autochess</div>
+
+  <table class="spec-table">
+    <tr><th>路由</th><td><code>/tools/autochess</code>；<code>?tab=rules</code> 直接開規則分頁，<code>?f=陣型碼</code> 開分享的陣型（讀完就從網址拿掉）</td></tr>
+    <tr><th>登入需求</th><td>不需要</td></tr>
+    <tr><th>資料來源</th><td>靜態檔 <code>src/data/autochess/data.json</code>（0 次資料庫讀取），由本機腳本產生、不要手改</td></tr>
+    <tr><th>運算</th><td>全部在瀏覽器：同一個佈陣推演 120 次，分段執行</td></tr>
+    <tr><th>本機儲存</th><td><code>mecharashi_autochess_formation</code>：最近一次的佈陣（陣型碼）</td></tr>
+  </table>
+</section>
+
+<section class="section">
+  <div class="section-label orange">版面設計</div>
+  <div class="section-title">UI 區塊規劃</div>
+
+  <div class="card-grid">
+    <div class="card orange">
+      <h3>棋盤</h3>
+      <p>8×10，上方敵方（方框紅）、下方我方（圓框藍）。電腦版固定在左側，手機版在最上面。點機體選取，再點一次加一星；選取後點佈陣區的空格搬動。</p>
+    </div>
+    <div class="card yellow">
+      <h3>排陣</h3>
+      <p>20 個羈絆照遊戲「單位圖鑑」的順序，點羈絆列出成員；點機師放上場，再點加星。角標是目前湊到的人數，生效時變黃。</p>
+    </div>
+    <div class="card cyan">
+      <h3>預測</h3>
+      <p>第 1、2 回合分開看，依出手順序列出每台最可能打誰與比例。點一台只看它的箭頭。準確率寫在清單下方。</p>
+    </div>
+    <div class="card blue">
+      <h3>逐步看</h3>
+      <p>一次走一台，寫出打誰與理由；範圍攻擊塗出作用格。停在第 2 回合結束。</p>
+    </div>
+    <div class="card purple">
+      <h3>AI 怎麼選人</h3>
+      <p>判斷流程、火箭落點對照圖（由規則核心當場算出）、三種選人方式、出手順序、排陣利用、已知近似。</p>
+    </div>
+    <div class="card green">
+      <h3>回報</h3>
+      <p>複製帶陣型連結的範本，附 Discord 與 LINE 社群連結。</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label orange">界線</div>
+  <div class="section-title">刻意不做的</div>
+  <div class="info-block">
+    不顯示勝率、勝負與傷害數字；不預測第 3 回合以後。規則核心是純函式（<code>src/lib/autochess/engine.ts</code>），
+    範圍的列舉順序會影響結果，改完一定要跑 <code>autochess.test.ts</code>。和傷害模擬（PLAN-065）互不引用。
+  </div>
+</section>
+
+</main>
+
+</body>
+</html>

@@ -60,6 +60,7 @@ export const PAGE_TITLES: Record<string, TitleSpec> = {
   '/tools':                       '工具',
   '/documents':                   '開發文件',
   '/tools/rainbow-planner':       '彩虹機規劃器',
+  '/tools/autochess':             '爭鋒戰局推演台',
   '/guides/component-drops':      '元件掉落查詢',
   '/debug/storage':               '儲存空間診斷',
   '/connectivity':                '連線診斷',
@@ -112,6 +113,7 @@ export const SITEMAP_STATIC_PATHS: readonly string[] = [
   '/guides',
   '/tools',
   '/tools/rainbow-planner',
+  '/tools/autochess',
   '/guides/component-drops',
 ]
 

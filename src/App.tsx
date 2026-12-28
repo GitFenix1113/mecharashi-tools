@@ -55,6 +55,7 @@ const RaidsPage                = lazy(() => import('./pages/raids/RaidsPage'))
 const RaidSeasonPage           = lazy(() => import('./pages/raids/RaidSeasonPage'))
 const RaidGuidePage            = lazy(() => import('./pages/raids/RaidGuidePage'))
 const RainbowMechPlannerPage   = lazy(() => import('./pages/guides/tools/RainbowMechPlannerPage'))
+const AutoChessPage            = lazy(() => import('./pages/tools/AutoChessPage'))
 const ComponentDropsPage       = lazy(() => import('./pages/guides/tools/ComponentDropsPage'))
 const StorageDebugPage         = lazy(() => import('./pages/debug/StorageDebugPage'))
 const ConnectivityPage         = lazy(() => import('./pages/debug/ConnectivityPage'))
@@ -136,6 +137,7 @@ function App() {
             <Route path="tools" element={<ToolsPage />} />
             <Route path="documents" element={<DocumentsPage />} />
             <Route path="tools/rainbow-planner" element={<Suspense fallback={null}><RainbowMechPlannerPage /></Suspense>} />
+            <Route path="tools/autochess" element={<Suspense fallback={null}><AutoChessPage /></Suspense>} />
             <Route path="guides/component-drops" element={<Suspense fallback={null}><ComponentDropsPage /></Suspense>} />
             <Route path="debug/storage" element={<Suspense fallback={null}><StorageDebugPage /></Suspense>} />
             {/* 頂層短路徑（非 /debug/ 之下）：要發給中國測試者，網址越好念好打越好 */}

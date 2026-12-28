@@ -1,0 +1,225 @@
+// 爭鋒戰局規則的回歸測試（PLAN-071 A-3）：每條規則至少一個手排的小盤面。
+// 規則的順序就是結果（見 engine.ts 檔頭），這裡任何一條變紅都代表選人行為變了。
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { BOND, cellOf, createEngine, distance, inZone, seeded, type Battle } from './engine.ts'
+import { explain } from './explain.ts'
+import { decodeFormation, encodeFormation } from './formationCode.ts'
+import { FORECAST_TURNS, canStep, createForecast } from './predict.ts'
+import type { ChessData, Placement, Side, Star, Unit } from './types.ts'
+
+const data = JSON.parse(readFileSync(new URL('../../data/autochess/data.json', import.meta.url), 'utf8')) as ChessData
+const engine = createEngine(data)
+const byName = (name: string) => {
+  const u = data.units.find((x) => x.name === name)
+  assert.ok(u, `資料裡沒有 ${name}`)
+  return u
+}
+/** 盤面：'a 名字 x y'／'e 名字 x y [星級]'；key 就是「陣營+名字」 */
+function board(...lines: string[]): Battle {
+  return engine.start(lines.map<Placement>((line) => {
+    const [s, name, x, y, star = '1'] = line.split(' '), side: Side = s === 'a' ? 'ally' : 'enemy'
+    return { key: s + name, side, pilot: byName(name).id, star: Number(star) as Star, cell: cellOf(Number(x), Number(y)) }
+  }))
+}
+const unit = (b: Battle, key: string): Unit => b.units.find((u) => u.key === key)!
+const decide = (b: Battle, key: string) => engine.decide(b.units, unit(b, key))
+const nameOf = (u: Unit) => engine.pilots.get(u.pilot)!.name
+
+test('資料檔：技能都存在、每位機師至少屬於一個羈絆、羈絆成員都有資料', () => {
+  assert.equal(data.units.length, 49)
+  assert.equal(data.bonds.length, 20)
+  for (const u of data.units) {
+    assert.equal(u.stars.length, 3, u.name)
+    assert.ok(data.bonds.some((b) => b.members.includes(u.id)), `${u.name} 沒有羈絆，選角時會找不到`)
+    for (const s of u.stars) {
+      assert.ok(s.hp.every((n) => n > 0) && s.atk > 0, u.name)
+      for (const id of [...s.weapons.map((w) => w[1]), ...s.mains.map((m) => m[0])]) assert.ok(data.skills[id], `${u.name} 的技能 ${id} 沒有資料`)
+    }
+  }
+  for (const b of data.bonds) for (const id of b.members) assert.ok(engine.pilots.has(id), `${b.name} 的成員 ${id} 沒有資料`)
+  // 各招的傷害刻意不進公開資料：分招式不會比較準（見 engine.ts 的 HITS）
+  for (const [id, s] of Object.entries(data.skills)) assert.ok(!('dmg' in s) && !('heal' in s), `技能 ${id} 帶了傷害數字`)
+  assert.deepEqual(Object.values(BOND).map((id) => data.bonds.find((b) => b.id === id)?.name), ['遠火', '先機模組', '集結者'])
+})
+
+test('選人方式：打最遠的有 8 位，不鎖定的只有亞瑟', () => {
+  assert.deepEqual(data.units.filter((u) => u.ai === 0).map((u) => u.name), ['亞瑟'])
+  assert.equal(data.units.filter((u) => u.ai === 2).length, 8)
+})
+
+test('打最近：打得到兩台時選近的', () => {
+  const d = decide(board('a 奈奧米 4 4', 'e 泰歐 4 8', 'e 格蘭特 4 7'), 'a奈奧米')
+  assert.equal(d.kind, 'near')
+  assert.equal(d.target?.key, 'e格蘭特')
+  assert.match(explain(d, nameOf), /選最近的/)
+})
+
+test('打最遠：狙擊手跳過前排', () => {
+  const d = decide(board('a 西爾維婭 4 4', 'e 泰歐 4 8', 'e 格蘭特 4 7'), 'a西爾維婭')
+  assert.equal(d.kind, 'far')
+  assert.equal(d.target?.key, 'e泰歐')
+})
+
+test('一樣遠時選左邊的，和放上場的順序無關', () => {
+  for (const order of [['e 格蘭特 5 7', 'e 泰歐 3 7'], ['e 泰歐 3 7', 'e 格蘭特 5 7']]) {
+    const d = decide(board('a 奈奧米 4 4', ...order), 'a奈奧米')
+    assert.equal(d.target?.key, 'e泰歐')
+    assert.equal(d.tie, 2)
+    assert.match(explain(d, nameOf), /一樣遠時選左邊/)
+  }
+})
+
+test('鎖定：有更近的敵人也繼續打原本的目標；目標倒下才重選', () => {
+  const b = board('a 奈奧米 4 4', 'e 泰歐 4 8', 'e 格蘭特 4 7')
+  unit(b, 'a奈奧米').lock = 'e泰歐'
+  assert.deepEqual([decide(b, 'a奈奧米').kind, decide(b, 'a奈奧米').target?.key], ['lock', 'e泰歐'])
+  unit(b, 'e泰歐').hp = [0, 0, 0, 0]
+  assert.equal(decide(b, 'a奈奧米').target?.key, 'e格蘭特')
+})
+
+test('亞瑟：先挑反擊射程最長的', () => {
+  const d = decide(board('a 亞瑟 4 3', 'e 格蘭特 4 7', 'e 西爾維婭 0 9'), 'a亞瑟')
+  assert.equal(d.kind, 'weak')
+  assert.equal(d.target?.key, 'e西爾維婭')
+})
+
+test('範圍攻擊：挑能打到最多台的位置，不管距離', () => {
+  const user = data.units.find((u) => u.stars[0].weapons.some((w) => data.skills[w[1]].cat === 4 && data.skills[w[1]].eff !== 'All'))!
+  const d = decide(board(`a ${user.name} 4 4`, 'e 泰歐 1 7', 'e 格蘭特 5 8', 'e 虹 6 8'), `a${user.name}`)
+  assert.equal(d.kind, 'aoe')
+  assert.ok(d.affected.length >= 2)
+})
+
+test('西塞羅的火箭：沒鎖定挑最多台，同樣多時選最左再最下；落在空格就不鎖定', () => {
+  const b = board('a 西塞羅 3 3', 'e 泰歐 2 7', 'e 格蘭特 4 7', 'e 虹 3 9'), d = decide(b, 'a西塞羅')
+  assert.deepEqual([d.kind, d.affected.length, d.grid, d.target], ['aoe', 3, cellOf(3, 8), undefined])
+  assert.equal(engine.impactCells(d).length, 9)
+  assert.match(explain(d, nameOf), /沒有鎖定任何人/)
+  // 單獨一台：周圍 3×3 都打得到它，選最左、最下面那一格
+  assert.equal(decide(board('a 西塞羅 3 3', 'e 泰歐 3 7'), 'a西塞羅').grid, cellOf(2, 6))
+})
+
+test('西塞羅的火箭：有鎖定就以鎖定的那台為中心，旁邊人比較多也不換', () => {
+  const b = board('a 西塞羅 3 3', 'e 泰歐 2 7', 'e 格蘭特 4 7', 'e 虹 3 9')
+  unit(b, 'a西塞羅').lock = 'e泰歐'
+  const d = decide(b, 'a西塞羅')
+  assert.deepEqual([d.kind, d.grid, d.affected.length], ['lock', cellOf(2, 7), 1])
+})
+
+test('修理：隊友部位損毀時，修理優先於攻擊', () => {
+  const b = board('a 克洛伊 4 4', 'a 泰歐 4 3', 'e 格蘭特 4 7'), me = unit(b, 'a克洛伊')
+  me.ap = engine.pilots.get(me.pilot)!.ap
+  assert.notEqual(decide(b, 'a克洛伊').kind, 'heal')
+  unit(b, 'a泰歐').hp[3] = 0
+  assert.equal(decide(b, 'a克洛伊').kind, 'heal')
+})
+
+test('隱形的機體不能被選為目標', () => {
+  const b = board('a 奈奧米 4 4', 'e 貝拉 4 7', 'e 泰歐 4 8')
+  unit(b, 'e貝拉').hidden = true
+  assert.equal(decide(b, 'a奈奧米').target?.key, 'e泰歐')
+})
+
+test('誰都打不到時往前靠近', () => {
+  const d = decide(board('a 泰歐 0 2', 'e 格蘭特 7 9'), 'a泰歐')
+  assert.equal(d.kind, 'walk')
+  assert.ok(distance(d.move, cellOf(7, 9)) < distance(cellOf(0, 2), cellOf(7, 9)))
+})
+
+test('出手順序：速度高的先，同速我方先，再來是先放的先', () => {
+  const b = board('e 泰歐 0 9', 'a 泰歐 0 2', 'e 虹 7 9')
+  assert.ok(byName('虹').speed > byName('泰歐').speed)
+  const order: string[] = []
+  for (let i = 0; i < 3; i++) order.push(engine.step(b, seeded(1))[0].actor.key)
+  assert.deepEqual(order, ['e虹', 'a泰歐', 'e泰歐'])
+})
+
+test('羈絆：遠火 2 人射程 +1；同一位放兩台只算一位', () => {
+  const [p, q] = data.bonds.find((b) => b.id === BOND.far)!.members.map((id) => engine.pilots.get(id)!.name)
+  assert.ok(board(`a ${p} 1 2`, `a ${q} 2 2`).units.every((u) => u.far))
+  assert.ok(board(`a ${p} 1 2`, `a ${p} 2 2`).units.every((u) => !u.far))
+  assert.ok(board(`a ${p} 1 2`, `e ${q} 2 8`).units.every((u) => !u.far))
+})
+
+test('羈絆：耐久與減傷依人數生效', () => {
+  const members = (id: number) => data.bonds.find((b) => b.id === id)!.members.map((p) => engine.pilots.get(p)!.name)
+  const hpUp = (b: Battle, i: number) => b.units[i].maxHp[0] / engine.pilots.get(b.units[i].pilot)!.stars[b.units[i].star - 1].hp[0]
+  // 集結者 6 人：每位 +6%，3 星再各 +15%
+  const rally = members(15).slice(0, 6)
+  const all1 = board(...rally.map((n, i) => `a ${n} ${i} 2`)), all3 = board(...rally.map((n, i) => `a ${n} ${i} 2 3`))
+  assert.ok(Math.abs(hpUp(all1, 0) - (1 + 0.36 / 1.08)) < 0.01, `${hpUp(all1, 0)}`)
+  assert.ok(Math.abs(hpUp(all3, 0) - (1 + 1.26 / 1.08)) < 0.01, `${hpUp(all3, 0)}`)
+  assert.equal(hpUp(board(...rally.slice(0, 3).map((n, i) => `a ${n} ${i} 2`)), 0), 1)
+  // 鋼陣 2 人：全隊 +6%，成員雙倍
+  const steel = members(1).slice(0, 2), outsider = data.units.find((u) => !members(1).includes(u.name) && !members(15).includes(u.name))!.name
+  const b = board(`a ${steel[0]} 0 2`, `a ${steel[1]} 1 2`, `a ${outsider} 2 2`)
+  assert.ok(hpUp(b, 0) > hpUp(b, 2) && hpUp(b, 2) > 1)
+  // 韌甲 2 人：全隊少受 8%；覆盾 2 人：開場有護盾
+  assert.ok(board(...members(8).slice(0, 2).map((n, i) => `a ${n} ${i} 2`)).units.every((u) => u.bond!.take <= 0.92))
+  assert.ok(board(...members(6).slice(0, 2).map((n, i) => `a ${n} ${i} 2`)).units.every((u) => u.shield![0] > 0))
+})
+
+test('多向殲擊：挑一台當目標，射程內的其他敵人也會挨打，最多 4 台', () => {
+  const foes = ['泰歐 3 7', '格蘭特 4 7', '虹 2 7', '黛娜 3 8', '雷文 5 7', '馬庫斯 7 9'].map((s) => `e ${s}`)
+  const d = decide(board('a 洛莎·審判 3 4', ...foes), 'a洛莎·審判')
+  assert.equal(d.affected.length, 4)
+  assert.equal(d.affected[0], d.target)
+  assert.ok(d.affected.every((u) => distance(u.cell, d.move) <= 4))
+})
+
+test('預測：只到第二回合、比例加總是 1、同一個佈陣每次結果都一樣', () => {
+  const list: Placement[] = [
+    { key: 'x', side: 'ally', pilot: byName('奈奧米').id, star: 2, cell: cellOf(4, 4) },
+    { key: 'y', side: 'ally', pilot: byName('貝拉').id, star: 1, cell: cellOf(3, 2) },
+    { key: 'z', side: 'enemy', pilot: byName('格蘭特').id, star: 3, cell: cellOf(4, 7) },
+  ]
+  const make = () => {
+    const f = createForecast(engine, list)
+    for (let i = 0; i < 20; i++) f.run()
+    return f.result()
+  }
+  const turns = make()
+  assert.equal(turns.length, FORECAST_TURNS)
+  for (const row of turns.flat()) assert.ok(Math.abs(row.targets.reduce((n, t) => n + t.rate, 0) - 1) < 1e-9)
+  assert.deepEqual(make(), turns)
+  const battle = engine.start(list), random = seeded(5)
+  while (canStep(engine, battle)) engine.step(battle, random)
+  assert.ok(battle.turn <= FORECAST_TURNS)
+})
+
+test('預測：有打到人就不會寫成「打不到人」（維娜的拉拽落點是空格）', () => {
+  const b = board('a 維娜 4 4', 'e 泰歐 3 7', 'e 格蘭特 5 7', 'e 虹 4 9')
+  const list = b.units.map<Placement>(({ key, side, pilot, star, cell }) => ({ key, side, pilot, star, cell }))
+  const f = createForecast(engine, list)
+  for (let i = 0; i < 20; i++) f.run()
+  for (const row of f.result().flat()) for (const t of row.targets) assert.equal(t.kind === 'none', t.keys.length === 0)
+  const vina = f.result()[0].find((r) => r.key === 'a維娜')!
+  assert.ok(vina.targets.every((t) => t.kind !== 'none'), JSON.stringify(vina.targets))
+})
+
+test('實戰對照：一場 2 對 2 的前兩回合，移動、招式、目標都和遊戲相同', () => {
+  const b = board('a 芬里爾 1 4', 'a 皮普 0 4', 'e 葛里高利 1 7', 'e 凱倫 5 8')
+  const real: [who: string, x: number, y: number, skill: number, target: string][] = [
+    ['芬里爾', 1, 6, 7051, '葛里高利'], ['皮普', 0, 7, 7051, '葛里高利'], ['葛里高利', 1, 7, 7141, '皮普'], ['凱倫', 5, 6, 7171, '芬里爾'],
+    ['芬里爾', 1, 6, 7051, '葛里高利'], ['皮普', 0, 7, 7051, '葛里高利'], ['葛里高利', 1, 7, 73611, '皮普'], ['凱倫', 5, 6, 7171, '芬里爾'],
+  ]
+  for (const [who, x, y, skill, target] of real) {
+    const [{ actor, to, decision }] = engine.step(b, seeded(1))
+    assert.deepEqual([nameOf(actor), to, decision.skill, nameOf(decision.target!)], [who, cellOf(x, y), skill, target])
+  }
+})
+
+test('陣型碼：來回不變；壞掉的碼回 null', () => {
+  const list: Placement[] = data.units.slice(0, 10).map((u, i) => ({ key: `u${i}`, side: i < 5 ? 'ally' : 'enemy', pilot: u.id, star: ((i % 3) + 1) as Star, cell: cellOf(i % 5, i < 5 ? 3 : 8) }))
+  const code = encodeFormation(list)
+  assert.match(code, /^[0-9a-z.]+$/)
+  assert.deepEqual(decodeFormation(code, engine.pilots), list)
+  const cell = (x: number, y: number) => cellOf(x, y).toString(36).padStart(2, '0'), who = (list[0].pilot - 11100000).toString(36)
+  for (const bad of ['', '1', `2.a1${cell(0, 3)}${who}`, `1.a4${cell(0, 3)}${who}`, `1.a1${cell(0, 8)}${who}`, `1.a1${cell(0, 3)}zzzzz`, `1.a1${cell(0, 3)}${who}.a1${cell(0, 3)}${who}`, 'hello']) {
+    assert.equal(decodeFormation(bad, engine.pilots), null, bad)
+  }
+  assert.ok(inZone('ally', cellOf(0, 2)) && !inZone('ally', cellOf(0, 5)) && inZone('enemy', cellOf(7, 9)))
+})
