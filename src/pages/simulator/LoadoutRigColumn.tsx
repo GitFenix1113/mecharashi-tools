@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import type { LayoutBreakpoint } from '../../hooks/useLayoutBreakpoint'
 import { slotKey, type WeaponSlotRef } from '../../types/slots'
 import { slotOccupant } from '../../utils/loadoutRules'
@@ -24,9 +24,9 @@ import type { LoadoutController } from './useLoadoutController'
 
 /**
  * 中欄：槽位圖，兩個模式共用。兩欄／單欄版把機師卡疊在它上面，傷害模式換成 `lead`（同 `LoadoutPilotColumn`）。
- * `calc`：傷害模式才傳，每把武器下方會多一條自己的傷害。
+ * `calc`：傷害模式才傳，每把武器下方會多一條自己的傷害。`rigRef`＝「裝備與模組」那一塊，手機從傷害模式回來換裝備時捲到這裡。
  */
-export function LoadoutRigColumn({ c, bp, isMobile, lead, calc }: { c: LoadoutController; bp: LayoutBreakpoint; isMobile: boolean; lead?: ReactNode; calc?: DamageCalc }) {
+export function LoadoutRigColumn({ c, bp, isMobile, lead, calc, rigRef }: { c: LoadoutController; bp: LayoutBreakpoint; isMobile: boolean; lead?: ReactNode; calc?: DamageCalc; rigRef?: Ref<HTMLElement> }) {
   const {
     ctx, data, world, state, send, setKeys, activeKey, budget, previewBudget, lockedForms, lockedCards,
     effectivePicker, setPicker, hovered, hoverSegment, openSlot, clearSlot, openComponents, openModule, openModulePos,
@@ -77,6 +77,7 @@ export function LoadoutRigColumn({ c, bp, isMobile, lead, calc }: { c: LoadoutCo
       {/* ⚠ 抬頭與機師卡的「更換機師」對稱：兩個主要選擇都在**自己的區塊裡**
           各有一顆換裝鍵，而不是只有機師有、機甲得回頂上的 HUD 找（PLAN-052-I 驗收） */}
       <Panel
+        ref={rigRef}
         // ⚠ 不叫「槽位」（使用者要求 2026-08-28）：這張面板從 052-G 起就同時裝著
         //   武器槽位圖與四部位模組卡，而「槽位」只講到了上半部 —— 找模組的人
         //   會略過這個抬頭。抬頭要蓋住裡面實際有的兩件事。

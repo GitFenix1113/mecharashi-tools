@@ -1,9 +1,8 @@
 import { useMemo, type ReactNode } from 'react'
 import type { Boss } from '../../types/boss'
 import { RAID_DIFFICULTY_ORDER, type RaidDifficulty } from '../../types/enums'
-import type { AimPart } from '../../lib/sim/contract'
 import { highestRaidDifficulty } from '../../lib/sim/requestBuilder'
-import { TRAINING_DUMMIES, type RaidCatalogSeason, type TargetSelection } from '../../lib/sim/target'
+import { AIM_PARTS, TRAINING_DUMMIES, type RaidCatalogSeason, type TargetSelection } from '../../lib/sim/target'
 import { DIFFICULTY_TONE } from '../../utils/raidView'
 import { BossPortrait } from '../raids/RaidBossCard'
 import { Segments } from './Segments'
@@ -31,9 +30,6 @@ interface Props {
   extraMode?: { label: string; active: boolean; onSelect: () => void; fields: ReactNode }
 }
 
-const AIM: { value: AimPart; label: string }[] = [
-  { value: 'auto', label: '不指定' }, { value: 'body', label: '軀幹' }, { value: 'larm', label: '左臂' }, { value: 'rarm', label: '右臂' }, { value: 'leg', label: '腿部' },
-]
 /** 首領卡一排放得下幾張就幾張，不足一排時撐滿 */
 const CARDS = 'grid gap-1.5 grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]'
 
@@ -72,7 +68,7 @@ export function SimTargetPicker({ catalog, value, onChange, difficulties, reason
           <>
             <select
               aria-label="期數"
-              className="max-w-full border border-border bg-bg-dark px-2 py-1 text-[12.5px] text-text-primary"
+              className="max-w-full border border-border bg-bg-dark px-2 py-1 text-[12.5px] pointer-coarse:text-[16px] text-text-primary"
               value={season?.season.id ?? ''}
               onChange={(e) => onChange({ seasonId: e.target.value || undefined, stageId: undefined, difficulty: undefined, bossId: undefined })}
             >
@@ -133,7 +129,7 @@ export function SimTargetPicker({ catalog, value, onChange, difficulties, reason
 
       <div className="flex flex-wrap items-center gap-2 text-[12px]">
         <span className="text-text-secondary">瞄準部位</span>
-        <Segments label="瞄準部位" choices={AIM.map((a) => ({ key: a.value, label: a.label, on: (value.part ?? 'auto') === a.value, onSelect: () => onChange({ part: a.value }) }))} />
+        <Segments label="瞄準部位" choices={AIM_PARTS.map((a) => ({ key: a.value, label: a.label, on: (value.part ?? 'auto') === a.value, onSelect: () => onChange({ part: a.value }) }))} />
         {detail}
       </div>
       {reason && <p className="text-[12px] text-accent-yellow">{reason}</p>}

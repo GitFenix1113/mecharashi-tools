@@ -9,7 +9,7 @@ import {
 // ─── 配裝頁自己的小元件：面板框、抬頭卡、名稱與備註欄 ─────────────────────────
 
 export function Panel({
-  title, titleExtra, action, preview, expanded, children,
+  title, titleExtra, action, preview, expanded, ref, children,
 }: {
   title: string
   /** 標題右側的補充（機甲名、裝甲徽章…） */
@@ -29,6 +29,7 @@ export function Panel({
   preview?: React.ReactNode
   /** 展開與否由外面記住：給會被整塊拆掉的面板用（換模式再回來要維持原樣）；省略＝自己記 */
   expanded?: [open: boolean, setOpen: (open: boolean) => void]
+  ref?: React.Ref<HTMLElement>
   children: React.ReactNode
 }) {
   const collapsible = preview !== undefined
@@ -36,7 +37,7 @@ export function Panel({
   const [open, setOpen] = expanded ?? own
 
   return (
-    <section className={`${HUD_PANEL} p-3.5 space-y-2`}>
+    <section ref={ref} className={`${HUD_PANEL} p-3.5 space-y-2`}>
       {/* ⚠ `flex-wrap`：`titleExtra` 自 PLAN-052-F 起可能帶著形態分頁列（3 顆按鈕 ＋ 1 個唯讀標記），
           不換行的話 360px 上會把「彌造者」壓成一個字再加省略號。換行讓分頁自己掉到第二列，
           `action` 的 `ml-auto` 在第一列照舊靠右。 */}

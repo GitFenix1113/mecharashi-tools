@@ -64,8 +64,16 @@ export interface ResolvedTarget {
   target: SimRaidTargetV1 | SimTrainingTargetV1 | null
   /** 顯示名稱 */
   label: string
+  /** label 拆成首領與「哪一期哪一關」；木樁沒有 */
+  boss?: { id: string; name: string }
+  where?: string
   reason?: string
 }
+
+/** 瞄準部位的名稱 */
+export const AIM_PARTS: readonly { value: AimPart; label: string }[] = [
+  { value: 'auto', label: '不指定' }, { value: 'body', label: '軀幹' }, { value: 'larm', label: '左臂' }, { value: 'rarm', label: '右臂' }, { value: 'leg', label: '腿部' },
+]
 
 /** 選擇 → 請求目標與顯示名稱。 */
 export function resolveTarget(catalog: readonly RaidCatalogSeason[], sel: TargetSelection): ResolvedTarget {
@@ -83,8 +91,9 @@ export function resolveTarget(catalog: readonly RaidCatalogSeason[], sel: Target
   const variant = d ? stage.raid?.variants[d] : undefined
   const bossId = sel.bossId ?? variant?.bossIds[0]
   const boss = s.bosses.find((b) => b.id === bossId)
-  const label = `#${s.season.seq} ${s.season.name}・${stage.raid?.group ?? '?'} ${variant?.name ?? stage.name}・${(d && s.season.difficultyNames[d]) || d || ''}・${boss?.name ?? ''}`
-  return built.target ? { target: built.target, label } : { target: null, label, reason: built.reason }
+  const where = `#${s.season.seq} ${s.season.name}・${stage.raid?.group ?? '?'} ${variant?.name ?? stage.name}・${(d && s.season.difficultyNames[d]) || d || ''}`
+  const named = { label: `${where}・${boss?.name ?? ''}`, where, ...(boss && { boss: { id: boss.id, name: boss.name } }) }
+  return built.target ? { target: built.target, ...named } : { target: null, ...named, reason: built.reason }
 }
 
 /** 傷害模式用：網址是別人給的，算不出來的期與難度先擋下、寫明原因，不送出去白算。 */

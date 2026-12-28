@@ -28,11 +28,11 @@ interface Props {
   damage: DamageMode
   calc: DamageCalc
   pilotId: string | undefined
-  /** 不是三欄版時先收合，只留一行摘要 */
-  collapsible: boolean
+  /** panel＝一直展開；collapsible＝先收合，只留一行摘要；bare＝不要外框與標題（手機的底部面板自己有） */
+  layout: 'panel' | 'collapsible' | 'bare'
 }
 
-export function DamageSetupPanel({ damage, calc: { situation, panel, names, weapons, assumptions }, pilotId, collapsible }: Props) {
+export function DamageSetupPanel({ damage, calc: { situation, panel, names, weapons, assumptions }, pilotId, layout }: Props) {
   const { growth, updateGrowth, luck, setLuck, setupOpen, setSetupOpen, advancedOpen, setAdvancedOpen } = damage
   const { view, update } = situation
   const chips = (pilotId && growth.chips[pilotId]) || {}
@@ -53,11 +53,8 @@ export function DamageSetupPanel({ damage, calc: { situation, panel, names, weap
     ...(view.allies.length > 0 ? [`隊友效果 ${view.allies.length} 種`] : []),
   ]
 
-  return (
-    <Panel
-      title="戰況與養成" expanded={[setupOpen, setSetupOpen]}
-      preview={collapsible ? <p className="text-[12px] text-text-dim">{assumptions}{filled.length > 0 ? `已填${filled.join('、')}。` : '還沒有填戰況。'}</p> : undefined}
-    >
+  const body = (
+    <>
       <Row label="科研">
         <select className={SELECT} value={growth.research} onChange={(e) => updateGrowth({ research: e.target.value === 'none' ? 'none' : 'full' })}>
           <option value="full">全滿</option>
@@ -121,6 +118,15 @@ export function DamageSetupPanel({ damage, calc: { situation, panel, names, weap
       </details>
 
       <p className="text-[11px] text-text-dim leading-relaxed">科研、改裝與晶片只記在這個瀏覽器；戰況重新整理就會清掉。都不會跟著分享連結。</p>
+    </>
+  )
+  if (layout === 'bare') return <div className="space-y-2.5">{body}</div>
+  return (
+    <Panel
+      title="戰況與養成" expanded={[setupOpen, setSetupOpen]}
+      preview={layout === 'collapsible' ? <p className="text-[12px] text-text-dim">{assumptions}{filled.length > 0 ? `已填${filled.join('、')}。` : '還沒有填戰況。'}</p> : undefined}
+    >
+      {body}
     </Panel>
   )
 }

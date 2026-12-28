@@ -370,9 +370,11 @@ export default function Layout() {
             </div>
           </div>
         ) : (
-          <div className="max-w-7xl mx-auto px-4 h-12 flex items-center justify-between gap-4">
-            <Link to="/" className="flex items-center gap-2 no-underline shrink-0">
-              <span className="text-accent-orange font-bold text-xl tracking-wider font-[Orbitron,sans-serif]">
+          <div className="max-w-7xl mx-auto px-4 h-12 flex items-center justify-between gap-2 sm:gap-4">
+            {/* 手機上站名照剩下的寬度縮小（八個字，一個字 12.3cqw）：以前固定字級，
+                字級設成「大」或 360px 的手機會把頁首撐得比螢幕寬，整頁就能左右晃 */}
+            <Link to="/" className="flex items-center gap-2 no-underline sm:shrink-0 max-sm:@container max-sm:min-w-0 max-sm:flex-1">
+              <span className="text-accent-orange font-bold text-xl tracking-wider whitespace-nowrap max-sm:text-[min(1.25rem,12.3cqw)] max-sm:tracking-normal font-[Orbitron,sans-serif]">
                 {SITE_NAME}
               </span>
             </Link>

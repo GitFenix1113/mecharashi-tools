@@ -11,7 +11,7 @@ const whole = (n: number): string => n.toLocaleString('zh-TW')
 const percent = (rate: number): string => `${Math.round(rate * 100)}%`
 
 /** 「約」留在等寬字型外面：那個字型沒有中文，會退成點陣字 */
-const About = ({ children }: { children: ReactNode }) => <><span className="text-[12px] text-text-dim">約</span> {children}</>
+const About = ({ children }: { children: ReactNode }) => <span className="whitespace-nowrap"><span className="text-[12px] text-text-dim">約</span> {children}</span>
 
 function Change({ change }: { change: DamageChange | null }) {
   if (!change) return <span className="text-text-dim">—</span>
@@ -38,27 +38,27 @@ export function DamageResult({ entry, busy, assumptions, custom }: { entry: Dama
   const waiting = busy ? '計算中…' : '—'
   const row = (label: string, cell: (f: DamageFigures, c: (typeof columns)[number]) => ReactNode, height = 'h-[22px]') => (
     <tr className={height}>
-      <th scope="row" className="pr-3 font-normal text-left text-text-dim whitespace-nowrap">{label}</th>
-      {columns.map((c) => <td key={c.key} className="pr-3 text-text-secondary">{c.figures ? cell(c.figures, c) : waiting}</td>)}
+      <th scope="row" className="pr-2 sm:pr-3 font-normal text-left text-text-dim whitespace-nowrap">{label}</th>
+      {columns.map((c) => <td key={c.key} className="pr-2 sm:pr-3 text-text-secondary">{c.figures ? cell(c.figures, c) : waiting}</td>)}
     </tr>
   )
   // 算不了時表格留著佔位、不顯示：換出手方式常會在兩種之間切換，下面的槽位圖不能跟著跳
   return (
     <div className="grid">
       {none && <p className="col-start-1 row-start-1 text-[12px] text-text-secondary">算不了：{none}</p>}
-      <div className={`col-start-1 row-start-1 w-fit max-w-full rounded border px-3 py-2 ${HUD_READONLY} ${none ? 'invisible' : ''}`}>
+      <div className={`col-start-1 row-start-1 w-fit max-w-full rounded border px-2 sm:px-3 py-2 ${HUD_READONLY} ${none ? 'invisible' : ''}`}>
         <table className={`text-[12px] leading-relaxed ${old ? 'opacity-60' : ''}`}>
           <thead>
             <tr className="h-[22px] text-left text-text-dim">
-              <td className="pr-3">{old && <span className="px-1 rounded border border-border text-[11px]">換之前的</span>}</td>
-              <th scope="col" className="pr-3 font-normal">{custom ? '目前戰況' : '開場'}</th>
-              <th scope="col" className="pr-3 font-normal">疊滿（上限）</th>
+              <td className="pr-2 sm:pr-3">{old && <span className="px-1 rounded border border-border text-[11px]">換之前的</span>}</td>
+              <th scope="col" className="pr-2 sm:pr-3 font-normal">{custom ? '目前戰況' : '開場'}</th>
+              <th scope="col" className="pr-2 sm:pr-3 font-normal">疊滿（上限）</th>
             </tr>
           </thead>
           <tbody>
             {row('一次行動', (f, c) => <About><span className={`${HUD.numMd} ${c.accent}`}>{whole(f.total)}</span></About>, 'h-[30px]')}
             {row('和上一次比', (_, c) => (old ? waiting : <Change change={c.change} />), 'h-[22px] max-sm:h-[42px]')}
-            {row('單擊', (f) => <About><span className={HUD.num}>{whole(f.perHit)}</span>{f.hits > 1 && <>，共 <span className={HUD.num}>{f.hits}</span> 下</>}</About>)}
+            {row('單擊', (f) => <><About><span className={HUD.num}>{whole(f.perHit)}</span></About>{f.hits > 1 && <>，<span className="whitespace-nowrap">共 <span className={HUD.num}>{f.hits}</span> 下</span></>}</>)}
             {row('命中率', (f) => <span className={HUD.num}>{percent(f.hitRate)}</span>)}
             {row('暴擊率', (f) => <span className={HUD.num}>{percent(f.critRate)}</span>)}
           </tbody>

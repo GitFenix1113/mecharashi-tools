@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useIsMobile } from '../../hooks/useIsMobile'
 import { useLayoutBreakpoint } from '../../hooks/useLayoutBreakpoint'
 import { hasIndependentLoadouts } from '../../utils/forms'
 import { HUD } from '../../components/loadout/loadoutTheme'
+import type { SimulatorMode } from '../../lib/sim/damageParams'
 import { useLoadoutController } from './useLoadoutController'
 import { useDamageMode } from './useDamageMode'
 import { useDamageCalc } from './useDamageCalc'
@@ -10,6 +11,7 @@ import { DamageModeSwitch } from './DamageModeSwitch'
 import { DamageTargetBar } from './DamageTargetBar'
 import { DamageSetupPanel } from './DamageSetupPanel'
 import { DamageDetailPanel } from './DamageDetailPanel'
+import { DamagePhone, DamagePhoneActions, type DamageSheet } from './DamagePhone'
 import { LoadoutHud } from './LoadoutHud'
 import { ActionButtons } from './LoadoutToolbar'
 import { LoadoutPilotColumn } from './LoadoutPilotColumn'
@@ -34,6 +36,7 @@ import { LoadoutOverlays } from './LoadoutOverlays'
 //
 // ⚠ 兩個模式**共用同一棵畫面**（C-1）：傷害模式只多一列目標與結果，並換掉左欄的機師卡、右欄沒開面板時的內容。
 //   不要拆成兩份版面來切換 —— 那會把開著的挑選器、打到一半的搜尋字、展開的面板一起洗掉。
+//   單欄版面的傷害模式另有精簡版（D-1，DamagePhone）；這時槽位圖那棵只是不顯示，沒有拆掉。
 
 export default function LoadoutPage() {
   const bp = useLayoutBreakpoint()
@@ -70,8 +73,43 @@ export default function LoadoutPage() {
 
   const showBanner = state.draft.pilotId ? hasIndependentLoadouts(state.draft.pilotId, data.forms) : false
 
-  /** 傷害模式的戰況與養成：三欄版放左欄，其餘疊在槽位圖上方（先收合，不然槽位圖會被推得很下面）—— 都是原本放機師卡的位置 */
-  const setup = damage.active ? <DamageSetupPanel damage={damage} calc={calc} pilotId={state.draft.pilotId} collapsible={bp !== 'wide'} /> : undefined
+  /** 單欄版面的傷害模式：用精簡版，抬頭與三欄先不顯示 */
+  const phone = damage.active && bp === 'narrow'
+  /** 三欄／兩欄版面的傷害模式 */
+  const beside = damage.active && !phone
+  const [sheet, setSheet] = useState<DamageSheet | null>(null)
+
+  /** 傷害模式的戰況與養成：三欄版放左欄，兩欄版疊在槽位圖上方（先收合，不然槽位圖會被推得很下面）—— 都是原本放機師卡的位置 */
+  const setup = beside ? <DamageSetupPanel damage={damage} calc={calc} pilotId={state.draft.pilotId} layout={bp === 'wide' ? 'panel' : 'collapsible'} /> : undefined
+
+  // ── 單欄版面切換模式要自己決定捲到哪裡：兩邊長度差很多，瀏覽器留下的位置對不上 ──
+  //    看傷害從最上面開始；回到配裝則回到離開時的地方，按「換裝備」的話至少捲到裝備那一塊
+  const rigRef = useRef<HTMLElement>(null)
+  const loadoutY = useRef(0)
+  const arriving = useRef<'gear' | 'back' | null>(null)
+  const switchMode = (next: SimulatorMode, how: 'gear' | 'back' = 'back') => {
+    if (bp === 'narrow' && next !== damage.mode) {
+      if (damage.mode === 'loadout') loadoutY.current = window.scrollY
+      arriving.current = how
+    }
+    damage.setMode(next)
+  }
+  useLayoutEffect(() => {
+    const how = arriving.current
+    arriving.current = null
+    if (!how) return
+    /** 58px 是站上固定在頂端的抬頭，再留一點空隙 */
+    const gear = how === 'gear' && rigRef.current ? rigRef.current.getBoundingClientRect().top + window.scrollY - 70 : 0
+    window.scrollTo({ top: damage.mode === 'damage' ? 0 : Math.max(loadoutY.current, gear), behavior: 'instant' })
+  }, [damage.mode])
+
+  /** 這些傷害是怎麼來的、還有什麼沒算；放在最上面，手機版放最後面 */
+  const damageNote = (
+    <>
+      傷害是依遊戲資料<strong className="text-text-primary">推算</strong>的，還沒有逐項實測。
+      目前只算一次主動攻擊；<strong className="text-text-primary">追擊、連續攻擊、反擊與整場總傷害</strong>還沒算進去。
+    </>
+  )
 
   // ── 版面：三欄／兩欄／單欄 ──
   //
@@ -121,24 +159,19 @@ export default function LoadoutPage() {
         <div>
           <div className={`${HUD.label} text-accent-orange`}>Loadout Simulator</div>
           <h1 className={`${HUD.sectionTitle} text-text-primary`}>配裝模擬器</h1>
-          <p className={`${HUD.body} text-text-dim mt-0.5`}>
+          <p hidden={phone} className={`${HUD.body} text-text-dim mt-0.5`}>
             {damage.active
               ? '選一個目標，看這套配裝的每把武器打多痛；換裝備會馬上重算。'
               : '選機師與機甲，在槽位上配武器與背包，即時看到與遊戲一致的重量／出力。'}
           </p>
         </div>
-        {damage.allowed && <DamageModeSwitch damage={damage} />}
+        {damage.allowed && <DamageModeSwitch mode={damage.mode} onSwitch={(next) => switchMode(next)} />}
       </header>
 
       {/* ⚠ 常駐橫幅，不是「暫時的公告」：這一版明確不做的東西必須講清楚，
           否則玩家會把「找不到」當成 bug（決策四）。 */}
-      <div className="hud-cut mb-3 border border-accent-cyan/25 bg-accent-cyan/5 px-3.5 py-2.5 text-[12px] text-text-secondary leading-relaxed">
-        {damage.active ? (
-          <>
-            傷害是依遊戲資料<strong className="text-text-primary">推算</strong>的，還沒有逐項實測。
-            目前只算一次主動攻擊；<strong className="text-text-primary">追擊、連續攻擊、反擊與整場總傷害</strong>還沒算進去。
-          </>
-        ) : (
+      <div hidden={phone} className="hud-cut mb-3 border border-accent-cyan/25 bg-accent-cyan/5 px-3.5 py-2.5 text-[12px] text-text-secondary leading-relaxed">
+        {damage.active ? damageNote : (
           <>
             本版提供<strong className="text-text-primary">槽位配裝、重量／出力計算、元件、模組槽、部件混搭、形態分頁、分享碼與雲端存檔</strong>。
             武器改裝<strong className="text-text-primary">尚在後續階段</strong>；
@@ -165,18 +198,25 @@ export default function LoadoutPage() {
         )}
       </div>
 
-      <LoadoutHud c={c} bp={bp} />
+      <LoadoutHud c={c} bp={bp} hidden={phone} />
 
-      {damage.active && <DamageTargetBar damage={damage} calc={calc} />}
+      {beside && <DamageTargetBar damage={damage} calc={calc} />}
 
       {loading && (
         <p className="text-[13px] text-text-dim py-8 text-center">載入遊戲資料中…</p>
       )}
 
-      <div className={gridClass}>
+      {phone && (
+        <>
+          <DamagePhone c={c} damage={damage} calc={calc} sheet={sheet} setSheet={setSheet} onEdit={() => switchMode('loadout', 'gear')} />
+          <p className="mt-3 px-1 text-[11.5px] text-text-dim leading-relaxed">{damageNote}</p>
+        </>
+      )}
+
+      <div hidden={phone} className={gridClass}>
         {bp === 'wide' && <LoadoutPilotColumn c={c} lead={setup} />}
-        <LoadoutRigColumn c={c} bp={bp} isMobile={isMobile} lead={setup} calc={damage.active ? calc : undefined} />
-        <LoadoutContextColumn c={c} isMobile={isMobile} detail={damage.active ? <DamageDetailPanel calc={calc} damage={damage} /> : undefined} />
+        <LoadoutRigColumn c={c} bp={bp} isMobile={isMobile} lead={setup} calc={beside ? calc : undefined} rigRef={rigRef} />
+        <LoadoutContextColumn c={c} isMobile={isMobile} detail={beside ? <DamageDetailPanel calc={calc} damage={damage} /> : undefined} />
       </div>
 
       {isMobile && <LoadoutPickers c={c} useSheet />}
@@ -196,7 +236,17 @@ export default function LoadoutPage() {
               卸至符合／清裝備／全清空）排不進一列。不換行的代價不是難看，是最右邊那顆
               **整顆看不見也按不到**（本列沒有橫向捲軸）。換行造成的高度變化由上面的
               `barH` 量測吸收 —— 這是那個寫死常數退場的原因。 */}
-          <div className="flex flex-wrap items-center gap-1.5"><ActionButtons c={c} bp={bp} /></div>
+          {phone ? <DamagePhoneActions c={c} calc={calc} setSheet={setSheet} onEdit={() => switchMode('loadout', 'gear')} /> : (
+            // 看得到傷害模式的人多一顆「看傷害」：換完裝備不用捲回最上面切換。內距收窄，六顆才排得進一列
+            <div className={`flex flex-wrap items-center gap-1.5${damage.allowed ? ' [&>button]:px-1.5' : ''}`}>
+              {damage.allowed && (
+                <button type="button" onClick={() => switchMode('damage')} className="hud-cut-sm border border-accent-orange bg-accent-orange/15 py-1.5 text-[12px] font-bold text-accent-orange whitespace-nowrap cursor-pointer">
+                  看傷害
+                </button>
+              )}
+              <ActionButtons c={c} bp={bp} />
+            </div>
+          )}
         </div>
       )}
 

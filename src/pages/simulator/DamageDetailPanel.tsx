@@ -8,8 +8,9 @@ import type { DamageMode } from './useDamageMode'
 /**
  * 傷害模式右欄沒開挑選器或裝備面板時的內容（PLAN-065-D C-1、C-6），取代配裝模式的武器清單與部位表。
  * 說明上方結果列那兩個數字是怎麼來的：目前看的那把武器、目前的出手方式。
+ * `bare`＝不要外框與標題（手機的底部面板自己有）。
  */
-export function DamageDetailPanel({ calc, damage: mode }: { calc: DamageCalc; damage: DamageMode }) {
+export function DamageDetailPanel({ calc, damage: mode, bare }: { calc: DamageCalc; damage: DamageMode; bare?: boolean }) {
   const { weapons, entries, focus, busy, skills, skill, names, situation } = calc
   const { detailTab, setDetailTab, detailFull, setDetailFull } = mode
   const weapon = weapons.find((w) => w.key === focus?.weaponKey)
@@ -18,8 +19,8 @@ export function DamageDetailPanel({ calc, damage: mode }: { calc: DamageCalc; da
   const full = damage && fullResult(damage)
   const first = situation.custom ? '目前' : '開場'
   const shown = detailFull ? full : damage?.opening
-  return (
-    <Panel title="傷害明細">
+  const body = (
+    <>
       {!weapon && <p className="text-[12px] text-text-dim">還沒有可以算的武器。</p>}
       {weapon && (
         <p className="text-[12px] text-text-secondary">
@@ -27,7 +28,7 @@ export function DamageDetailPanel({ calc, damage: mode }: { calc: DamageCalc; da
           {old && <span className="ml-1.5 px-1 rounded border border-border text-[11px] text-text-dim">換之前的</span>}
         </p>
       )}
-      {weapons.length > 1 && <p className="text-[11px] text-text-dim">點武器下方的傷害數字，就會改看那一把。</p>}
+      {!bare && weapons.length > 1 && <p className="text-[11px] text-text-dim">點武器下方的傷害數字，就會改看那一把。</p>}
       {weapon && !damage && <p className="text-[12px] text-text-dim">{busy ? '計算中…' : '選好目標，算出傷害後會列在這裡。'}</p>}
       {none && <p className="text-[12px] text-text-secondary">算不了：{none}</p>}
       {damage && !none && (
@@ -51,6 +52,7 @@ export function DamageDetailPanel({ calc, damage: mode }: { calc: DamageCalc; da
           </div>
         </div>
       )}
-    </Panel>
+    </>
   )
+  return bare ? <div className="space-y-2">{body}</div> : <Panel title="傷害明細">{body}</Panel>
 }

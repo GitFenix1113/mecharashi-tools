@@ -8,11 +8,11 @@ import { HudCard, LoadoutNameField } from './LoadoutWidgets'
 import { ActionButtons, PasteCodeButton, ShelfButton } from './LoadoutToolbar'
 import type { LoadoutController } from './useLoadoutController'
 
-/** 機師／機甲／動作／重量條。sticky top-12 讓開 Layout 的 h-12 sticky header */
-export function LoadoutHud({ c, bp }: { c: LoadoutController; bp: LayoutBreakpoint }) {
+/** 機師／機甲／動作／重量條。sticky top-12 讓開 Layout 的 h-12 sticky header。`hidden`＝手機版傷害模式用不到，先不顯示 */
+export function LoadoutHud({ c, bp, hidden }: { c: LoadoutController; bp: LayoutBreakpoint; hidden?: boolean }) {
   const { ctx, data, state, send, effectivePicker, setPicker, setKeys, activeKey, budget, previewBudget, setHoverSegment } = c
   return (
-    <div className="sticky top-12 z-30 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2.5 mb-3 bg-bg-dark/95 backdrop-blur border-b border-border">
+    <div hidden={hidden} className="sticky top-12 z-30 -mx-3 sm:-mx-4 px-3 sm:px-4 py-2.5 mb-3 bg-bg-dark/95 backdrop-blur border-b border-border">
       <div className="flex flex-wrap items-stretch gap-2">
         <HudCard
           label="機師"
