@@ -9,6 +9,11 @@ import type { ChessData, ChessSkill, Decision, Hp, Placement, Side, Unit } from 
 
 export const BOARD_W = 8
 export const BOARD_H = 10
+/**
+ * 站得到的最下面一列。遊戲的場地是 8×8，但座標從 2 開始：0、1 是場邊與備戰席，機體走不進去
+ * （170 場紀錄沒有任何一台進去過）。範圍攻擊的落點可以落在那裡，所以 area() 不擋、只擋移動。
+ */
+export const FLOOR = 2
 /** 可以佈陣的列（含頭尾） */
 export const ZONE: Record<Side, [number, number]> = { ally: [2, 4], enemy: [7, 9] }
 
@@ -101,7 +106,7 @@ function reach(start: number, move: number, block: Set<number>, occupied: Set<nu
     if (n + 1 > move) continue
     for (const [a, b] of STEPS) {
       const x = xOf(c) + a, y = yOf(c) + b, next = cellOf(x, y)
-      if (inside(x, y) && !steps.has(next) && !block.has(next)) steps.set(next, n + 1)
+      if (inside(x, y) && y >= FLOOR && !steps.has(next) && !block.has(next)) steps.set(next, n + 1)
     }
   }
   return [...steps].filter(([c]) => c === start || !occupied.has(c))
@@ -341,7 +346,7 @@ export function createEngine(data: ChessData, tiers: BondTiers) {
   function pull(units: Unit[], grid: number, targets: Unit[]) {
     for (const u of targets) {
       const taken = new Set(units.filter((v) => alive(v) && v !== u).map((v) => v.cell))
-      for (let c = 0, best = distance(u.cell, grid); c < BOARD_W * BOARD_H; c++) {
+      for (let c = FLOOR * BOARD_W, best = distance(u.cell, grid); c < BOARD_W * BOARD_H; c++) {
         if (!taken.has(c) && distance(c, grid) < best) {
           best = distance(c, grid)
           u.cell = c

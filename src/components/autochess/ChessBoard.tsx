@@ -1,9 +1,9 @@
 import { useId } from 'react'
-import { BOARD_H, BOARD_W, cellOf, inZone, xOf, yOf } from '../../lib/autochess/engine'
+import { BOARD_H, BOARD_W, FLOOR, cellOf, inZone, xOf, yOf } from '../../lib/autochess/engine'
 import type { ChessPilot, Side, Star } from '../../lib/autochess/types'
 import { ChessFace } from './ChessArt'
 
-// 爭鋒戰局的 8×10 棋盤（PLAN-071）。資料的 y 往上、畫面的 y 往下，換算只在這個檔案。
+// 爭鋒戰局的 8×8 棋盤（PLAN-071）。資料的 y 往上、從 FLOOR 開始，畫面的 y 往下，換算只在這個檔案。
 
 export interface BoardToken {
   key: string
@@ -24,7 +24,8 @@ export interface BoardArrow {
 }
 
 const TONE = { ally: 'var(--color-accent-cyan)', enemy: 'var(--color-accent-red)', heal: 'var(--color-accent-green)', move: 'var(--color-accent-orange)' } as const
-const ROWS = Array.from({ length: BOARD_H }, (_, i) => BOARD_H - 1 - i)
+const HEIGHT = BOARD_H - FLOOR
+const ROWS = Array.from({ length: HEIGHT }, (_, i) => BOARD_H - 1 - i)
 const COLS = Array.from({ length: BOARD_W }, (_, i) => i)
 const center = (cell: number) => ({ x: xOf(cell) + 0.5, y: BOARD_H - yOf(cell) - 0.5 })
 
@@ -82,12 +83,12 @@ export function ChessBoard({ tokens, nameOf, pilots, selected, placing, onToken,
                   <span aria-hidden className="absolute inset-x-0 bottom-0 text-center text-[10px] sm:text-[12px] leading-none text-accent-yellow [text-shadow:0_0_2px_#000,0_0_3px_#000,0_1px_2px_#000]">{'★'.repeat(token.star)}</span>
                 </button>
               )}
-              {open && <button type="button" aria-label={`放到第 ${x + 1} 行、第 ${y + 1} 列`} onClick={() => onCell(cell)} className="absolute inset-0 cursor-pointer hover:bg-accent-orange/20" />}
+              {open && <button type="button" aria-label={`放到第 ${x + 1} 行、第 ${y - FLOOR + 1} 列`} onClick={() => onCell(cell)} className="absolute inset-0 cursor-pointer hover:bg-accent-orange/20" />}
             </div>
           )
         }))}
       </div>
-      <svg viewBox={`0 0 ${BOARD_W} ${BOARD_H}`} aria-hidden className="pointer-events-none absolute inset-0 size-full">
+      <svg viewBox={`0 0 ${BOARD_W} ${HEIGHT}`} aria-hidden className="pointer-events-none absolute inset-0 size-full">
         <defs>
           {Object.entries(TONE).map(([tone, color]) => (
             <marker key={tone} id={uid + tone} viewBox="0 0 10 10" refX={7} refY={5} markerWidth={0.24} markerHeight={0.24} markerUnits="userSpaceOnUse" orient="auto">

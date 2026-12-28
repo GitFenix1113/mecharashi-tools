@@ -3,6 +3,7 @@ import type { ChangelogMonth } from './types'
 const dec2026: ChangelogMonth = {
   month: '2026-12',
   entries: [
+    { date: '2026-12-29', type: 'fix', summary: '爭鋒戰局推演台的棋盤<b>改成和遊戲一樣的 8×8</b>，拿掉最下面多出來的兩排；推演時機體也不會再退到場外。' },
     { date: '2026-12-29', type: 'feat', summary: '配裝模擬器的傷害模式（開發中，管理員限定）<b>可以填武器進階改裝抽到的隨機詞條</b>，例如攻堅強襲、會心一擊；'
       + '每把最多兩條，記在這台裝置，沒填就不計，結果旁會寫明。' },
     { date: '2026-12-29', type: 'feat', summary: '配裝模擬器的傷害模式（開發中，管理員限定）<b>靠運氣的效果可以照機率平均來算</b>，並改成預設；'

@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
-import { BOND, cellOf, createEngine, distance, inZone, seeded, type Battle } from './engine.ts'
+import { BOND, FLOOR, cellOf, createEngine, distance, inZone, seeded, yOf, type Battle } from './engine.ts'
 import { explain } from './explain.ts'
 import { decodeFormation, encodeFormation, formationSeason } from './formationCode.ts'
 import { FORECAST_TURNS, canStep, createForecast } from './predict.ts'
@@ -197,6 +197,16 @@ test('羈絆：耐久與減傷依人數生效', () => {
   // 韌甲 2 人：全隊少受 8%；覆盾 2 人：開場有護盾
   assert.ok(board(...members(8).slice(0, 2).map((n, i) => `a ${n} ${i} 2`)).units.every((u) => u.bond!.take <= 0.92))
   assert.ok(board(...members(6).slice(0, 2).map((n, i) => `a ${n} ${i} 2`)).units.every((u) => u.shield![0] > 0))
+})
+
+test('場地只有 8×8：不會退到佈陣區下面的場邊', () => {
+  // 莉莉想拉開距離，下面若還有格子就會往下退；第二組把整場打完，全程都不能有人掉到場外
+  assert.ok(yOf(decide(board('a 莉莉 3 2', 'e 泰歐 4 3'), 'a莉莉').move) >= FLOOR)
+  const b = board('a 莉莉 3 2 3', 'a 維娜 2 2 3', 'a 奈奧米 5 2 3', 'e 泰歐 4 7 3', 'e 維娜 3 7 3', 'e 莉莉 5 8 3'), random = seeded(3)
+  for (let i = 0; i < 60; i++) {
+    engine.step(b, random)
+    assert.ok(b.units.every((u) => yOf(u.cell) >= FLOOR), `第 ${b.turn} 回合有人站到場外`)
+  }
 })
 
 test('多向殲擊：挑一台當目標，射程內的其他敵人也會挨打，最多 4 台', () => {
