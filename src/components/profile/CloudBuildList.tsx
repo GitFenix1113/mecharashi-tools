@@ -16,7 +16,7 @@
 //
 // ⚠ 「載入配裝」帶的是**代碼**（`/simulator?b=…`），與書架、分享碼同一條路徑。
 //   v1 那條 `navigate('/simulator', { state: { build } })` 已刪 —— 它是第二種進場方式，
-//   而第二種進場方式意味著 LoadoutPage 要維護兩套還原邏輯。
+//   而第二種進場方式意味著配裝頁（`useLoadoutController`）要維護兩套還原邏輯。
 
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -64,7 +64,7 @@ export default function CloudBuildList({ uid }: { uid: string }) {
     // ⚠ 第三個參數（別名表）不可省：41 顆模組的號碼是**手工指派**的，推導不出來。
     //   少了它，那些模組一律解不出 docId ⇒ 每一套帶模組的存檔都會被誤判成
     //   「有 N 項裝備已下架」——實機跑 052-E C-6 時就是這樣紅了兩張卡。
-    //   （LoadoutPage 的 shareIndexes 一直有帶，這裡是接線層漏抄。）
+    //   （useLoadoutController 的 shareIndexes 一直有帶，這裡是接線層漏抄。）
     module: buildShareIndex('module', data.modules.map((x) => x.id), shareIdAliases('module')),
     // ⚠ 技能的來源是**登錄簿而不是集合**（PLAN-052-L D-2）：這一頁根本沒載 `pilotSkills`
     //   （`useLoadoutGameData('equip')` 不含它），傳空陣列就會讓每一套帶技能的存檔

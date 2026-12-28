@@ -186,7 +186,7 @@ export interface LoadoutExportCardProps {
    * 同 `name` / `note` / `ndAbilityMap`：`LoadoutContext` 是「這一套裝了什麼」的解析
    * 結果，而技能不隨形態分頁變動，不在裡面。
    *
-   * ⚠ 呼叫端要在 `pilotSkills` **載入完成之後**才開拍（見 `LoadoutPage` 的匯出閘門）：
+   * ⚠ 呼叫端要在 `pilotSkills` **載入完成之後**才開拍（見 `useLoadoutController` 的匯出閘門）：
    *   `waitForRenderReady()` 只等圖與字體、不等集合，拍到一張「技能區空白」的圖
    *   是看不出來的 —— 沒帶技能與還沒載入在這張圖上長得一模一樣。
    *

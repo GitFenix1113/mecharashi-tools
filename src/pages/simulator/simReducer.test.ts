@@ -1299,7 +1299,7 @@ test('052-F B-2：神經驅動算力四套共用（掛在機師身上，不隨�
 test('052-F B-2：切到不存在的分頁鍵不動作 —— 不留一個畫面看不到、卻收得下裝備的幽靈鍵', () => {
   const s = step(兩分頁起點(), { type: 'setActiveSet', key: 'form_不存在' })
   assert.equal(s.draft.activeSetKey, 先鋒形態.id)
-  // 若這裡沒擋，畫面會退回第一個分頁（LoadoutPage 的 fallback），
+  // 若這裡沒擋，畫面會退回第一個分頁（useLoadoutController 的 fallback），
   // 但 equipWeapon 讀的是 draft.activeSetKey 本人 ⇒ 武器寫進幽靈鍵、看起來憑空消失
   const t = step(s, { type: 'equipWeapon', ref: DUAL, weaponId: 群山之力.id })
   assert.deepEqual(Object.keys(t.draft.sets), [先鋒形態.id])

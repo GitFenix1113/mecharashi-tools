@@ -117,7 +117,7 @@ export default function AdminSimVerifyPage() {
   const gd = useGameData()
   useEffect(() => { void gd.ensureLoaded(['pilotSkills', 'buffs', 'raidSeasons', 'stages', 'bosses']) }, [gd])
   const world = useMemo(() => buildWorld({ ...data, pilotSkills: gd.pilotSkills, exSkills: EX_SKILLS, trainings: TRAININGS }), [data, gd.pilotSkills])
-  // 分享碼索引：與 LoadoutPage／CloudBuildList 同一組（理由見 LoadoutPage 的 shareIndexes 註解）
+  // 分享碼索引：與 useLoadoutController／CloudBuildList 同一組（理由見 useLoadoutController 的 shareIndexes 註解）
   const shareIndexes = useMemo<ShareIndexes>(() => ({
     pilot: buildShareIndex('pilot', data.pilots.map((x) => x.id)),
     mech: buildShareIndex('mech', data.mechs.map((x) => x.id)),

@@ -33,7 +33,13 @@
 
   <table class="spec-table">
     <tr><th>路由</th><td><code>/simulator</code>（保留舊路徑：分享碼要用它，且不必動 Cloudflare Transform Rule）</td></tr>
-    <tr><th>元件</th><td><code>src/pages/simulator/LoadoutPage.tsx</code>（舊 <code>SimulatorPage.tsx</code> 已下線刪除）</td></tr>
+    <tr><th>元件</th><td>
+      <code>src/pages/simulator/LoadoutPage.tsx</code>：只負責排版（欄數、底部固定列）。舊 <code>SimulatorPage.tsx</code> 已下線刪除<br>
+      · <code>useLoadoutController.ts</code>：狀態、草稿與分享連結的還原、所有動作<br>
+      · <code>LoadoutHud</code>／<code>LoadoutPilotColumn</code>／<code>LoadoutRigColumn</code>／<code>LoadoutContextColumn</code>：抬頭與左、中、右三欄<br>
+      · <code>LoadoutPickers</code>＋<code>pickerConfig</code>：四種挑選器與它們的列、篩選晶片<br>
+      · <code>LoadoutToolbar</code>／<code>LoadoutOverlays</code>／<code>LoadoutWidgets</code>：動作鍵、對話框與提示、共用小元件
+    </td></tr>
     <tr><th>登入需求</th><td><strong>不需要，且導覽列不再有 ADMIN gate</strong>（總綱決策九：完全公開，未登入也能用）</td></tr>
     <tr><th>資料來源</th><td>
       分階段 <code>ensureLoaded</code>（<code>useLoadoutGameData(stage)</code>）：<br>

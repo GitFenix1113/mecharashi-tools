@@ -11,7 +11,7 @@
 // ── 復原 ────────────────────────────────────────────────────────────────────
 // 每次級聯移除推一筆 undo（**只留最近 1 筆**）：多層 undo 在這種「邊試邊改」的介面裡
 // 幾乎沒有人用，卻要求使用者理解一個堆疊。toast 上的 [復原] 還原**整批**，不是逐件。
-// 第二層保險是頁面把 draft 寫進 localStorage（見 LoadoutPage 的 useLoadoutDraftCache）。
+// 第二層保險是頁面把 draft 寫進 localStorage（見 useLoadoutController 的 writeDraftCache）。
 //
 // 純函式、無 React 依賴，可單測（npm test）。
 
@@ -355,7 +355,7 @@ export function reconcile(draft: LoadoutDraft, world: LoadoutWorld): { draft: Lo
   //   不進 `removed`（丟棄發生在鍵的過濾、不在逐件掃描），因此不跳 toast、不留 [復原]，
   //   玩家看到的是「貼了碼，三套只剩一套」而畫面一個字都不說。
   //
-  //   今天 `LoadoutPage` 的還原守衛（`if (pending && !loading)`）擋得住這條路，
+  //   今天 `useLoadoutController` 的還原守衛（`if (pending && !loading)`）擋得住這條路，
   //   但那是**另一個檔案裡的時序**，而 `reconcile()` 每個動作都會跑。
   //   同一種「集合比草稿晚到」的坑，元件（052-D 決策六）與模組（052-G 決策六）
   //   各自都在這支函式裡留了一行 gate，本行是形態的那一份。
@@ -1043,7 +1043,7 @@ export function simReduce(state: SimState, action: LoadoutAction, world: Loadout
 
     // 切分頁：**只換一個字串**，不動任何一套裝備、不跑 reconcile、不留 undo 紀錄。
     //
-    // ⚠ key 一定要驗過再收（PLAN-052-F B-2）。UI 那一側（`LoadoutPage`）在渲染時
+    // ⚠ key 一定要驗過再收（PLAN-052-F B-2）。UI 那一側（`useLoadoutController`）在渲染時
     //   已經把不合法的 activeSetKey 退回 `setKeys[0]`，但那只修了**畫面**——
     //   `equipWeapon` 之類的動作讀的是 `state.draft.activeSetKey` 本人。
     //   兩邊各修各的，症狀會是「畫面停在先鋒分頁，裝上的武器卻寫進一個不存在的鍵」：

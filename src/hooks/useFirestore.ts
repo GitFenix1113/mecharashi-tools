@@ -376,7 +376,7 @@ export type LoadoutStage = 'pilot' | 'mech' | 'equip'
  *
  * ⚠ `modules`（241 筆）自 `equip` 階段起載入（PLAN-052-G A-1）：四個模組接口掛在機甲上，
  *   選完機甲之前一筆都用不到。它同時是**分享碼的第六個索引**的資料來源 ——
- *   加集合與接索引是兩件事，兩件都做完才算數（見 `LoadoutPage` 的 `shareIndexes`）。
+ *   加集合與接索引是兩件事，兩件都做完才算數（見 `useLoadoutController` 的 `shareIndexes`）。
  *   052-D 的 A-3 只做了前半、後半漏了三個 Phase，元件因此被靜默濾出分享碼。
  */
 const LOADOUT_STAGE_KEYS: Record<LoadoutStage, CollectionKey[]> = {

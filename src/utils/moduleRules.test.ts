@@ -253,7 +253,7 @@ test('B-1：四個部位各自的等級 —— 同一顆模組在不同接口是
 // 走完整條 encode → decode，補上那個從沒被走過的路徑。
 //
 // ⚠ 這仍然**取代不了瀏覽器實地驗收**（進度表 C-5 逐字）：壞掉的可能是頁面那一層的接線，
-//   而測試自己建索引。它守的是「索引與 codec 對得起來」，不是「LoadoutPage 傳對了東西」。
+//   而測試自己建索引。它守的是「索引與 codec 對得起來」，不是「配裝頁傳對了東西」。
 
 test('C-5：四個接口的模組全部進得了分享碼、也解得回來（真實 doc id ＋ 真實別名表）', async () => {
   const { encodeLoadout, decodeLoadout } = await import('./loadoutCode/codec.ts')
