@@ -75,14 +75,29 @@ export const whyNoDamageShort = (result: SimResultV1): string =>
 /** 整個技能都不能用時，寫在技能按鈕上的提示 */
 export const skillBlockText = (code: string): string => UNAVAILABLE[code] ?? '這個技能目前還算不出來。'
 
+export interface Assumptions {
+  growth: Pick<GrowthMemory, 'research' | 'refit'>
+  /** 晶片、面板各填了幾項 */
+  chips: number
+  panel: number
+  luck: Luck
+}
+
+/**
+ * 靠運氣才發生的效果，沒有逐項指定時當作發生還是不發生。
+ * 契約還有 'expected'（取平均），但引擎目前把它當成不發生（PLAN-065-F 才會真的取平均），畫面不能寫成「取平均」。
+ */
+export type Luck = 'never' | 'always'
+
 /** 這些數字是在什麼假設下算的；固定寫在結果旁邊。 */
-export function assumptionText({ research, refit }: GrowthMemory, chipCount: number): string {
+export function assumptionText({ growth: { research, refit }, chips, panel, luck }: Assumptions): string {
   const { normal, advanced } = refit
   const maxed = normal === REFIT_MAX.normal && advanced === REFIT_MAX.advanced
-  return [
+  const text = [
     research === 'full' ? '科研全滿' : '沒有科研',
     maxed ? '改裝全滿' : normal === 0 && advanced === 0 ? '沒有改裝' : `一般改裝 ${normal} 階、進階改裝 ${advanced} 階`,
-    chipCount > 0 ? `晶片已填 ${chipCount} 項` : '沒有晶片',
-    '機率效果取平均',
+    chips > 0 ? `晶片已填 ${chips} 項` : '沒有晶片',
+    ...(panel > 0 ? [`面板改用你填的 ${panel} 項`] : []),
   ].join('、')
+  return `以${text}計算；靠運氣的效果沒有指定的當作${luck === 'always' ? '發生' : '不發生'}。`
 }

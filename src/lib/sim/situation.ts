@@ -43,7 +43,7 @@ export const openSwitches = (r: SimResultV1): ScenarioSwitch[] =>
 
 /**
  * 一次計算之後更新要問的清單：這次問到的全部列出，之前問過、已經填值的也留著（否則會變成看不見卻仍送出）。
- * 同一個鍵在不同動作的範圍可能不同，取最寬的。
+ * 同一個鍵在不同動作的範圍可能不同，取最寬的。之前就列過的照原本的順序，正在填的那一格才不會跳走。
  */
 export function mergeAsked(prev: SituationInput, results: readonly SimResultV1[]): AskedSwitch[] {
   const out = new Map<string, AskedSwitch>()
@@ -61,7 +61,9 @@ export function mergeAsked(prev: SituationInput, results: readonly SimResultV1[]
   for (const s of prev.asked) {
     if (!out.has(s.id) && isFilled(prev.values[s.id])) out.set(s.id, { ...s, jobs: [] })
   }
-  return [...out.values()]
+  const before = new Map(prev.asked.map((s, i) => [s.id, i]))
+  const place = (s: AskedSwitch) => before.get(s.id) ?? before.size
+  return [...out.values()].sort((a, b) => place(a) - place(b))
 }
 
 const sameSource = (a: ScenarioSwitch['sources'][number], b: ScenarioSwitch['sources'][number]) =>
@@ -82,14 +84,23 @@ export function parsePct(text: string): number | null | undefined {
   return Number.isFinite(n) && n >= 0 && n <= 100 ? n : undefined
 }
 
-/** 一個開關填的內容 → 要送的值；空的回 null，填錯（不是整數、超出範圍）回 undefined。 */
+/**
+ * 一個開關填的內容 → 要送的值；空的回 null，填錯（不是整數、超出範圍）回 undefined。
+ * 層數超過上限不算填錯，照原樣送：上限會隨裝備變，由引擎夾回（畫面見 overMax）。
+ */
 export function parseSwitch(spec: ScenarioSwitch, text: string | undefined): boolean | number | string | null | undefined {
   if (!isFilled(text)) return null
   if (spec.kind === 'bool') return text === 'yes' ? true : text === 'no' ? false : undefined
   if (spec.kind === 'enum') return spec.options?.includes(text) ? text : undefined
   const n = Number(text)
   if (!Number.isFinite(n) || (spec.kind !== 'percent' && !Number.isInteger(n))) return undefined
-  return n >= (spec.min ?? 0) && n <= (spec.max ?? Infinity) ? n : undefined
+  return n >= (spec.min ?? 0) && (spec.kind === 'stacks' || n <= (spec.max ?? Infinity)) ? n : undefined
+}
+
+/** 層數填得比上限多：會以上限計。 */
+export function overMax(spec: ScenarioSwitch, text: string | undefined): boolean {
+  const v = parseSwitch(spec, text)
+  return spec.kind === 'stacks' && spec.max !== undefined && typeof v === 'number' && v > spec.max
 }
 
 /** 畫面輸入 → 情境裡的 switches、declared 與 numeric。填錯的不送（畫面會標紅）。 */
@@ -104,6 +115,12 @@ export function situationScenario(input: SituationInput): Pick<SimScenarioV1, 's
   if (typeof target === 'number') numeric.targetHpPct = target
   if (typeof self === 'number') numeric.selfHpPct = self
   return { switches, declared: declaredOf(input.allies), numeric }
+}
+
+/** 填了幾項戰況（不含隊友效果），填錯沒送的不算。 */
+export function filledCount(input: SituationInput): number {
+  const { switches, numeric } = situationScenario(input)
+  return Object.keys(switches).length + Object.keys(numeric).length
 }
 
 /** 會疊的層數、狀態有沒有在身上，全部填成上限（看「疊滿」時是多少）。距離、耐久、靠運氣的不動。 */
@@ -232,7 +249,7 @@ export function currentText(s: ScenarioSwitch, text: string | undefined): string
   if (v === undefined) return '填錯，沒有送出'
   if (v === null) return `沒填，以${defaultText(s)}計`
   if (typeof v === 'boolean') return s.tier === 'T1b' ? (v ? '發生' : '不發生') : v ? '有' : '沒有'
-  return s.kind === 'percent' ? `${v}%` : s.kind === 'stacks' ? `${v} 層` : String(v)
+  return s.kind === 'percent' ? `${v}%` : s.kind === 'stacks' ? `${overMax(s, text) ? s.max : v} 層` : String(v)
 }
 
 export type SwitchGroup = 'num' | 'self' | 'target' | 'luck'

@@ -9,7 +9,7 @@ import {
 // ─── 配裝頁自己的小元件：面板框、抬頭卡、名稱與備註欄 ─────────────────────────
 
 export function Panel({
-  title, titleExtra, action, preview, children,
+  title, titleExtra, action, preview, expanded, children,
 }: {
   title: string
   /** 標題右側的補充（機甲名、裝甲徽章…） */
@@ -27,10 +27,13 @@ export function Panel({
    *   四部位卡推出首屏 —— 而那是配裝的主操作區。
    */
   preview?: React.ReactNode
+  /** 展開與否由外面記住：給會被整塊拆掉的面板用（換模式再回來要維持原樣）；省略＝自己記 */
+  expanded?: [open: boolean, setOpen: (open: boolean) => void]
   children: React.ReactNode
 }) {
   const collapsible = preview !== undefined
-  const [open, setOpen] = useState(false)
+  const own = useState(false)
+  const [open, setOpen] = expanded ?? own
 
   return (
     <section className={`${HUD_PANEL} p-3.5 space-y-2`}>
@@ -56,7 +59,7 @@ export function Panel({
           // 長得不一樣，會讓人以為它們做的是不同的事
           <button
             type="button"
-            onClick={() => setOpen((v) => !v)}
+            onClick={() => setOpen(!open)}
             aria-expanded={open}
             className={`hud-cut-sm ml-auto shrink-0 px-2 py-0.5 text-[11px] border transition-colors cursor-pointer ${
               open

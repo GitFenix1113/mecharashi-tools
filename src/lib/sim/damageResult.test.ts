@@ -55,8 +55,9 @@ test('武器旁的短說法與技能按鈕的提示', () => {
   assert.doesNotMatch(skillBlockText('somethingNew'), /somethingNew/)
 })
 
-test('assumptionText：預設、自訂改裝、沒有科研與改裝、填了晶片', () => {
-  assert.equal(assumptionText(DEFAULT_GROWTH, 0), '科研全滿、改裝全滿、沒有晶片、機率效果取平均')
-  assert.equal(assumptionText({ ...DEFAULT_GROWTH, refit: { normal: 8, advanced: 2 } }, 3), '科研全滿、一般改裝 8 階、進階改裝 2 階、晶片已填 3 項、機率效果取平均')
-  assert.equal(assumptionText({ ...DEFAULT_GROWTH, research: 'none', refit: { normal: 0, advanced: 0 } }, 0), '沒有科研、沒有改裝、沒有晶片、機率效果取平均')
+test('assumptionText：預設、自訂改裝、沒有科研與改裝、填了晶片與面板、靠運氣的都發生', () => {
+  const base = { growth: DEFAULT_GROWTH, chips: 0, panel: 0, luck: 'never' } as const
+  assert.equal(assumptionText(base), '以科研全滿、改裝全滿、沒有晶片計算；靠運氣的效果沒有指定的當作不發生。')
+  assert.equal(assumptionText({ ...base, growth: { ...DEFAULT_GROWTH, refit: { normal: 8, advanced: 2 } }, chips: 3, panel: 2 }), '以科研全滿、一般改裝 8 階、進階改裝 2 階、晶片已填 3 項、面板改用你填的 2 項計算；靠運氣的效果沒有指定的當作不發生。')
+  assert.equal(assumptionText({ ...base, growth: { research: 'none', refit: { normal: 0, advanced: 0 } }, luck: 'always' }), '以沒有科研、沒有改裝、沒有晶片計算；靠運氣的效果沒有指定的當作發生。')
 })

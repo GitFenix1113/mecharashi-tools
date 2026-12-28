@@ -132,6 +132,11 @@ export function sourceLabel(
   return pick ? `${kind}〈${pick.name}〉${lv}${at}` : `${kind}${showCodes ? ` #${ref.id}` : ''}${lv}${at}`
 }
 
+/** 來源的槽位代號 → 說法；武器 key 與神經驅動分區要看配裝，由畫面自己補。 */
+export const SOURCE_SLOT_LABEL: Readonly<Record<string, string>> = {
+  body: '軀幹', larm: '左臂', rarm: '右臂', leg: '腿部', profession: '職業', size: '尺寸', weaponType: '武器種類',
+}
+
 /** 一套配裝只有一份、或靠槽位就認得出來的來源：查不到名稱時不必寫編號。 */
 const NAMED_BY_SLOT: ReadonlySet<SourceRef['kind']> = new Set(['part', 'research', 'pilotTpl', 'talent'])
 

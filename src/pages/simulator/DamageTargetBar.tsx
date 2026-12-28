@@ -55,7 +55,7 @@ export function DamageTargetBar({ damage, calc }: { damage: DamageMode; calc: Da
             <p className={`${HUD.bodyStrong} text-text-primary`}>
               {weapon.name}<span className="text-[12px] font-normal text-text-dim">（{weapon.where}）</span>
             </p>
-            <DamageResult entry={entries.get(weapon.key)} busy={busy} assumptions={assumptions} />
+            <DamageResult entry={entries.get(weapon.key)} busy={busy} assumptions={assumptions} custom={calc.situation.custom} />
           </>
         )}
         {error != null && (

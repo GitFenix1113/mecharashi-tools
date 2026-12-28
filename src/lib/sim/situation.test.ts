@@ -4,7 +4,7 @@ import type { GameBuff } from '../../types/index.ts'
 import type { ScenarioSwitch, SimResultV1, SourceRef } from './contract.ts'
 import { buildLedger, byReason, effectNames } from './ledger.ts'
 import {
-  buildBuffNames, currentText, defaultText, EMPTY_SITUATION, fillStacks, mergeAsked, parseSwitch, situationFor, situationScenario, splitWarnings, switchGroup, switchLabel, switchLabels,
+  buildBuffNames, currentText, defaultText, EMPTY_SITUATION, filledCount, fillStacks, mergeAsked, overMax, parseSwitch, situationFor, situationScenario, splitWarnings, switchGroup, switchLabel, switchLabels,
   type AskedSwitch, type SituationInput,
 } from './situation.ts'
 
@@ -33,7 +33,26 @@ test('mergeAsked：同一個鍵只列一次，記下哪幾個動作用得到，�
 test('mergeAsked：這次沒問到的，填過值的留著、沒填的拿掉（不會有看不見卻送出的值）', () => {
   const prev: SituationInput = { ...EMPTY_SITUATION, asked: [asked(sw('stack:1')), asked(sw('stack:2'))], values: { 'stack:1': '4' } }
   const out = mergeAsked(prev, [result(0, [DISTANCE])])
-  assert.deepEqual(out.map((s) => [s.id, s.jobs]), [['distance', [0]], ['stack:1', []]])
+  assert.deepEqual(out.map((s) => [s.id, s.jobs]), [['stack:1', []], ['distance', [0]]])
+})
+
+test('mergeAsked：列過的照原本的順序，新問的接在後面（正在填的那一格不會跳走）', () => {
+  const prev: SituationInput = { ...EMPTY_SITUATION, asked: [asked(HAS), asked(sw('stack:1')), asked(DISTANCE)], values: { 'stack:1': '4' } }
+  const out = mergeAsked(prev, [result(0, [sw('stack:9'), DISTANCE]), result(1, [HAS, sw('stack:8')])])
+  assert.deepEqual(out.map((s) => s.id), ['layers:7100109', 'stack:1', 'distance', 'stack:9', 'stack:8'])
+})
+
+test('層數超過上限：照原樣送、由引擎夾回，畫面寫以上限計；其他種類超過就是填錯', () => {
+  const s = sw('stack:1')
+  assert.deepEqual([parseSwitch(s, '9'), overMax(s, '9'), currentText(s, '9')], [9, true, '5 層'])
+  assert.deepEqual([overMax(s, '5'), overMax(s, ''), overMax(s, 'x'), overMax(DISTANCE, '99'), overMax(HAS, 'yes')], [false, false, false, false, false])
+  assert.deepEqual([parseSwitch(s, '-1'), parseSwitch(s, '1.5'), parseSwitch(PART, '101')], [undefined, undefined, undefined])
+  assert.deepEqual(situationScenario({ ...EMPTY_SITUATION, asked: [asked(s)], values: { 'stack:1': '9' } }).switches, { 'stack:1': 9 })
+})
+
+test('filledCount：耐久與戰況都算，填錯的與隊友效果不算', () => {
+  assert.equal(filledCount(EMPTY_SITUATION), 0)
+  assert.equal(filledCount({ ...EMPTY_SITUATION, targetHp: '50', selfHp: '120', asked: [asked(DISTANCE), asked(HAS)], values: { distance: '99', 'layers:7100109': 'no' }, allies: [ALLY] }), 2)
 })
 
 test('選了隊友效果後引擎重複列出的那一格不問、不算沒填；自己也掛得上的照問', () => {
@@ -68,7 +87,7 @@ test('parseSwitch：空的不送、範圍外與格式不對算填錯', () => {
 test('situationScenario：鍵原樣送回；沒填與填錯的不送；隊友效果走 declared、耐久走 numeric', () => {
   const input: SituationInput = {
     targetHp: '62.5', selfHp: '101', asked: [asked(DISTANCE), asked(HAS), asked(sw('stack:1')), asked(PROC)],
-    values: { distance: '3', 'layers:7100109': 'no', 'stack:1': '6', '沒問過的鍵': '1' }, allies: [ALLY],
+    values: { distance: '3', 'layers:7100109': 'no', 'stack:1': '1.5', '沒問過的鍵': '1' }, allies: [ALLY],
   }
   assert.deepEqual(situationScenario(input), { switches: { distance: 3, 'layers:7100109': false }, declared: { 'layers:7100304': { present: true } }, numeric: { targetHpPct: 62.5 } })
   assert.deepEqual(situationScenario(EMPTY_SITUATION), { switches: {}, declared: {}, numeric: {} })

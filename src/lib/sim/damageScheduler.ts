@@ -40,6 +40,11 @@ export interface DamageEntry {
   old: boolean
   /** 換條件之前算完的那一次，用來比差多少；同一格第一次算、或換過機師或目標時沒有 */
   previous?: WeaponDamage
+  /**
+   * 同一位機師拿這把武器最近一次的結果，不管技能、目標與條件；疊滿還在算時先沿用上一次的疊滿。
+   * 戰況欄靠它列要問什麼：換目標或技能時 damage 會先變空的，欄位不能跟著消失又出現。
+   */
+  latest?: Pick<WeaponDamage, 'opening' | 'stacked'>
 }
 
 /** 整個技能都不能用（和拿哪把武器無關）的原因代碼 */
@@ -103,6 +108,8 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
   const shown = new Map<string, { key: string; damage: WeaponDamage }>()
   /** 每一格最近兩次「算完」的結果，新的在前；取消的、還缺疊滿的不算，才不會拿半套數字來比 */
   const finished = new Map<string, Array<{ key: string; damage: WeaponDamage }>>()
+  /** 武器 → 最近一次的結果；換機師才清掉 */
+  const latest = new Map<string, NonNullable<DamageEntry['latest']>>()
   const guesses = new Map<string, Stacks>()
   /** 不能這樣出手的回應；鍵見 blockKeys */
   const blocks = new Map<string, { skill: WeaponAction['skill']; pilot: number; damage: WeaponDamage }>()
@@ -110,6 +117,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
 
   let current: { plan: DamagePlan; items: Item[] } | null = null
   let subject = ''
+  let pilot: number | undefined
   let version = ''
   let running: { key: string; ctrl: AbortController } | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -133,7 +141,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
           entries: new Map(current.items.map((i) => {
             const last = shown.get(i.slot)
             const previous = last && finished.get(i.slot)?.find((f) => f.key !== last.key)?.damage
-            return [i.action.weaponKey, { action: i.action, damage: last?.damage, old: last !== undefined && last.key !== i.key, previous }]
+            return [i.action.weaponKey, { action: i.action, damage: last?.damage, old: last !== undefined && last.key !== i.key, previous, latest: latest.get(i.action.weaponKey) }]
           })),
           busy: running !== null || (timer !== undefined && blockedUntil <= Date.now()),
           error,
@@ -169,10 +177,16 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
     if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!)
   }
 
-  /** 這一格算完了：顯示它，並記下來給下一次比 */
-  function finish({ slot, key }: Item, damage: WeaponDamage) {
-    remember(key, damage)
+  function show({ action, slot, key }: Item, damage: WeaponDamage) {
     shown.set(slot, { key, damage })
+    latest.set(action.weaponKey, { opening: damage.opening, stacked: damage.complete ? damage.stacked : latest.get(action.weaponKey)?.stacked })
+  }
+
+  /** 這一格算完了：顯示它，並記下來給下一次比 */
+  function finish(item: Item, damage: WeaponDamage) {
+    const { slot, key } = item
+    remember(key, damage)
+    show(item, damage)
     const was = finished.get(slot) ?? []
     if (was[0]?.key !== key) finished.set(slot, [{ key, damage }, ...was.slice(0, 1)])
   }
@@ -213,7 +227,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
         guess: guesses.get(item.guess),
         onOpening: (partial) => {
           if (ctrl.signal.aborted) return
-          shown.set(item.slot, { key: item.key, damage: partial })
+          show(item, partial)
           publish()
         },
         send: async (req) => {
@@ -262,6 +276,8 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
 
       const nextSubject = subjectOf(plan)
       if (nextSubject !== subject) { shown.clear(); finished.clear() }
+      if (pilotOf(plan) !== pilot) latest.clear()
+      pilot = pilotOf(plan)
       subject = nextSubject
       settle(items, plan)
       current = { plan, items }

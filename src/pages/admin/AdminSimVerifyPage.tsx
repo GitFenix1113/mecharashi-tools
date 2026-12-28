@@ -15,27 +15,29 @@ import { TRAININGS } from '../../lib/trainings'
 import { buildNdAbilityMap } from '../../utils/neuralDriveAbilities'
 import { getRaidDrafts, getRaidOverrides, getRaidTerms } from '../../lib/api/raids'
 import { buildRaidDocs, indexTerms } from '../../utils/raidDraft'
-import type { ActionSpecV1, ChipStatKey, PanelSnapshotV1, SimRequestV1, SimResponseV1, SimScenarioV1, SourceRef, WeaponSlot } from '../../lib/sim/contract'
+import type { ActionSpecV1, ChipStatKey, SimRequestV1, SimResponseV1, SimScenarioV1, SourceRef, WeaponSlot } from '../../lib/sim/contract'
 import { buildSimLoadout, buildSingleRequest, defaultScenario, type BuiltSimLoadout, type GrowthAssumptions } from '../../lib/sim/requestBuilder'
 import { chipTotals } from '../../lib/sim/chips'
+import { panelOverridesOf } from '../../lib/sim/panelInput'
 import { pingSim, runSim, SimApiError } from '../../lib/sim/simClient'
 import { buildCaseFile, caseFileName, emptyMeasure, type JobMeasure } from '../../lib/sim/verifyCase'
-import { buildSourceNameIndex, sourceLabel } from '../../lib/sim/sourceNames'
+import { buildSourceNameIndex, SOURCE_SLOT_LABEL, sourceLabel } from '../../lib/sim/sourceNames'
 import { buildBuffNames, EMPTY_SITUATION, mergeAsked, situationFor, situationScenario, type SituationInput } from '../../lib/sim/situation'
 import { buildBuffTexts } from '../../lib/sim/allyEffects'
 import type { RaidCatalogSeason } from '../../lib/sim/target'
+import { SimChipEditor } from '../../components/sim/SimChipEditor'
+import { SimPanelEditor } from '../../components/sim/SimPanelEditor'
 import { SimSituationEditor } from '../../components/sim/SimSituationEditor'
 import { SimVerifyTargetPicker } from '../../components/admin/sim/SimVerifyTargetPicker'
 import { resolveVerifyTarget, type VerifyTargetSelection } from '../../components/admin/sim/verifyTarget'
 import { SimJobCard } from '../../components/admin/sim/SimJobCard'
-import { SimChipEditor } from '../../components/admin/sim/SimChipEditor'
 
 // ─── 傷害模擬驗證台（PLAN-065-C Phase C）───────────────────────────────────────
 //
 // 站長對帳用：載入配裝 → 養成假設 → 選首領 → 送 /sim/v1/run（管理者帶登入憑證，拿完整拆解）
 //   → 輸入遊戲內實測 → 逐項看誤差 → 匯出案例檔（放進私有 repo 成為回歸測試）。
 // 頁面只負責輸入與排版；所有數字由 Worker 算（決策 C1／C3），完整拆解用通用的 JSON 樹呈現（決策三）。
-// 目標、戰況、隊友效果、效果去處用 components/sim 的共用元件，遊戲編號與動作序號由這裡打開（showCodes、jobText）。
+// 目標、戰況、隊友效果、效果去處用 components/sim 的共用元件，遊戲編號與動作序號由這裡打開（showCodes、note）。
 // 管理者身分由 Worker 驗證；Worker 還沒設定允許名單時照常可用，只是結果停在 L1。
 //
 // 輸入（配裝代碼、假設、目標、實測、案例標題）存在本機 localStorage，重新整理不會丟；不寫 Firestore。
@@ -86,16 +88,6 @@ function loadPersisted(): Persisted {
 
 const SLOT_LABEL: Record<WeaponSlot, string> = { lh: '左手', rh: '右手', dual: '雙手', ls: '左肩', rs: '右肩', back: '背部' }
 /** 效果來源的槽位代號（武器 key 與神經驅動分區另外處理） */
-const SOURCE_SLOT: Readonly<Record<string, string>> = {
-  body: '軀幹', larm: '左臂', rarm: '右臂', leg: '腿部', profession: '職業', size: '尺寸', weaponType: '武器種類',
-}
-const PILOT_PANEL: { key: string; label: string }[] = [
-  { key: 'melee', label: '格鬥' }, { key: 'assault', label: '突擊' }, { key: 'shooting', label: '射擊' },
-  { key: 'tactics', label: '戰術' }, { key: 'engineering', label: '工程' }, { key: 'defense', label: '防禦' }, { key: 'fire', label: '火力' },
-]
-const WEAPON_PANEL: { prefix: string; label: string }[] = [
-  { prefix: 'weaponAttack', label: '攻擊' }, { prefix: 'weaponHit', label: '命中' }, { prefix: 'weaponCrit', label: '暴擊' },
-]
 
 const CARD = 'rounded border border-border bg-bg-card p-3'
 const INPUT = 'px-1.5 py-0.5 rounded border border-border bg-bg-dark text-text-primary text-[12px]'
@@ -232,15 +224,7 @@ export default function AdminSimVerifyPage() {
   const target = useMemo(() => resolveVerifyTarget(catalog, s.target), [catalog, s.target])
 
   // ── 面板覆寫 ──
-  const panelOverrides = useMemo<PanelSnapshotV1 | undefined>(() => {
-    const out: Record<string, number> = {}
-    for (const [k, v] of Object.entries(s.panel)) {
-      if (v.trim() === '') continue
-      const n = Number(v)
-      if (Number.isFinite(n)) out[k] = n
-    }
-    return Object.keys(out).length > 0 ? (out as PanelSnapshotV1) : undefined
-  }, [s.panel])
+  const panelOverrides = useMemo(() => panelOverridesOf(s.panel, (built?.weaponKeys ?? []).map((w) => w.key)), [s.panel, built])
 
   // ── 戰況 ──
   const situation = useMemo(() => situationFor(s.situation, draft?.pilotId), [s.situation, draft?.pilotId])
@@ -300,7 +284,7 @@ export default function AdminSimVerifyPage() {
   const sourceText = useCallback((src: SourceRef) => sourceLabel(src, names, (slot) => {
     const zone = /^zone(\d+)$/.exec(slot)
     if (zone) return world.pilots.get(draft?.pilotId ?? '')?.neuralDrive?.[Number(zone[1])]?.name
-    return SOURCE_SLOT[slot] ?? (built?.weaponKeys.some((w) => w.key === slot) ? weaponName(slot) : undefined)
+    return SOURCE_SLOT_LABEL[slot] ?? (built?.weaponKeys.some((w) => w.key === slot) ? weaponName(slot) : undefined)
   }, { showCodes: true }), [names, world, draft?.pilotId, built, weaponName])
 
   /** 回應裡各結果的引擎面板合併（填入面板覆寫的起點） */
@@ -415,7 +399,7 @@ export default function AdminSimVerifyPage() {
           </label>
           <label className="flex items-center gap-1">機率效果
             <select value={s.probability} onChange={(e) => patch({ probability: e.target.value as Persisted['probability'] })} className={INPUT}>
-              <option value="expected">期望值</option><option value="always">必定發生</option><option value="never">不發生</option>
+              <option value="expected">期望值（目前同不發生）</option><option value="always">必定發生</option><option value="never">不發生</option>
             </select>
           </label>
           <label className="flex items-center gap-1">結果層級
@@ -427,7 +411,7 @@ export default function AdminSimVerifyPage() {
             <label className="flex items-center gap-1"><input type="checkbox" checked={s.perHit} onChange={(e) => patch({ perHit: e.target.checked })} />逐擊明細</label>
           )}
         </div>
-        <SimChipEditor value={s.chips} onChange={(chips) => patch({ chips })} />
+        <div className="mt-3"><SimChipEditor value={s.chips} onChange={(chips) => patch({ chips })} /></div>
       </section>
 
       {/* ── 3. 目標 ── */}
@@ -468,37 +452,14 @@ export default function AdminSimVerifyPage() {
           )}
         </div>
 
-        <details className="mt-3" open={Object.keys(s.panel).length > 0}>
-          <summary className="cursor-pointer text-[12px] text-text-secondary">
-            面板覆寫（填遊戲內面板，排除面板差異；留空＝用引擎算的）{panelOverrides && <span className="text-accent-cyan ml-2">已填 {Object.keys(panelOverrides).length} 項</span>}
-          </summary>
-          <div className="mt-2 space-y-2 text-[12px] text-text-secondary">
-            <div className="flex flex-wrap gap-2">
-              {PILOT_PANEL.map((f) => (
-                <label key={f.key} className="flex items-center gap-1">{f.label}
-                  <input type="number" value={s.panel[f.key] ?? ''} placeholder={enginePanel[f.key] !== undefined ? String(enginePanel[f.key]) : ''} onChange={(e) => patch({ panel: { ...s.panel, [f.key]: e.target.value } })} className={`${INPUT} w-20`} />
-                </label>
-              ))}
-            </div>
-            {(built?.weaponKeys ?? []).map((w) => (
-              <div key={w.key} className="flex flex-wrap items-center gap-2">
-                <span className="text-text-dim min-w-[10rem]">{weaponName(w.key)}</span>
-                {WEAPON_PANEL.map((f) => {
-                  const k = `${f.prefix}:${w.key}`
-                  return (
-                    <label key={k} className="flex items-center gap-1">{f.label}
-                      <input type="number" value={s.panel[k] ?? ''} placeholder={enginePanel[k] !== undefined ? String(enginePanel[k]) : ''} onChange={(e) => patch({ panel: { ...s.panel, [k]: e.target.value } })} className={`${INPUT} w-20`} />
-                    </label>
-                  )
-                })}
-              </div>
-            ))}
-            <div className="flex gap-2">
-              <button type="button" className={BTN} disabled={Object.keys(enginePanel).length === 0} onClick={() => patch({ panel: Object.fromEntries(Object.entries(enginePanel).map(([k, v]) => [k, String(v)])) })}>以引擎面板填入</button>
-              <button type="button" className={BTN} onClick={() => patch({ panel: {} })}>清空</button>
-            </div>
-          </div>
-        </details>
+        <div className="mt-3">
+          <SimPanelEditor
+            value={s.panel}
+            onChange={(panel) => patch({ panel })}
+            weapons={(built?.weaponKeys ?? []).map((w) => ({ key: w.key, name: weaponName(w.key) }))}
+            engine={enginePanel}
+          />
+        </div>
 
         <details className="mt-3" open>
           <summary className="cursor-pointer text-[12px] text-text-secondary">戰況（出手前的狀態；沒填的由引擎採預設）</summary>
@@ -510,7 +471,7 @@ export default function AdminSimVerifyPage() {
               buffTexts={buffTexts}
               sourceText={sourceText}
               showCodes
-              jobText={(j) => `#${j + 1}`}
+              note={(s) => s.jobs.map((j) => `#${j + 1}`).join(' ')}
               emptyText="先按一次「計算」，這裡會列出這套配裝還要知道的戰況（層數、距離、狀態…）；填好再算一次。"
             />
           </div>

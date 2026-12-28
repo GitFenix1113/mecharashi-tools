@@ -337,3 +337,22 @@ test('別的原因算不出來：不記住，條件變了要重問；引擎換�
   b.s.update(plan(4, ['a'], { skill: 7 })); await advance(10_000)
   assert.deepEqual(b.sent, ['a1', 'a2', 'a3', 'a3', 'a4'])
 })
+
+test('latest：換目標、換技能、重算時都留著最近一次的結果，換機師才清掉', async () => {
+  const b = backend({ stack: true })
+  const latest = () => { const x = b.s.getSnapshot().entries.get('a')?.latest; return x && [x.opening, x.stacked].flatMap((r) => r?.switches.map((s) => s.id) ?? ['沒有']) }
+  b.s.update(plan(1))
+  assert.equal(latest(), undefined)
+  await advance(3000)
+  assert.deepEqual(latest(), ['stack:1', 'stack:1'])
+  for (const next of [plan(2), plan(2, ['a'], { boss: 9 }), plan(2, ['a'], { boss: 9, skill: 7 })]) {
+    b.s.update(next)
+    assert.deepEqual(latest(), ['stack:1', 'stack:1'])
+  }
+  await advance(3000)
+  b.s.update(null)
+  b.s.update(plan(2, ['a'], { boss: 9, skill: 7 }))
+  assert.deepEqual(latest(), ['stack:1', 'stack:1'])
+  b.s.update(plan(2, ['a'], { pilot: 2 }))
+  assert.equal(latest(), undefined)
+})

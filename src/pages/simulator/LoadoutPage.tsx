@@ -70,8 +70,8 @@ export default function LoadoutPage() {
 
   const showBanner = state.draft.pilotId ? hasIndependentLoadouts(state.draft.pilotId, data.forms) : false
 
-  /** 傷害模式的戰況與養成：三欄版放左欄，其餘疊在槽位圖上方 —— 都是原本放機師卡的位置 */
-  const setup = damage.active ? <DamageSetupPanel damage={damage} pilotId={state.draft.pilotId} /> : undefined
+  /** 傷害模式的戰況與養成：三欄版放左欄，其餘疊在槽位圖上方（先收合，不然槽位圖會被推得很下面）—— 都是原本放機師卡的位置 */
+  const setup = damage.active ? <DamageSetupPanel damage={damage} calc={calc} pilotId={state.draft.pilotId} collapsible={bp !== 'wide'} /> : undefined
 
   // ── 版面：三欄／兩欄／單欄 ──
   //

@@ -6,7 +6,7 @@ import type { DamageCalc, DamageWeapon } from './useDamageCalc'
 const amount = (n: number): string => n.toLocaleString('zh-TW')
 
 /**
- * 接在武器正下方的一條：這把的「開場」與「疊滿」（PLAN-065-D C-4）。
+ * 接在武器正下方的一條：這把的「開場」（填過戰況就是「目前」）與「疊滿」（PLAN-065-D C-4）。
  * 點它＝上方結果列改看這一把；要換武器仍然點武器本身。
  * 高度固定，重算時整張槽位圖才不會跳動。`narrow`＝這一格很窄，兩個數字改成上下排。
  */
@@ -18,8 +18,9 @@ export function DamageWeaponRow({ weapon, calc, narrow }: { weapon: DamageWeapon
   const full = figuresOf(damage && fullResult(damage))
   const none = damage && !damage.opening.L0 ? damage.opening : undefined
   const waiting = busy ? '…' : '—'
+  const first = calc.situation.custom ? '目前' : '開場'
   const label = none ? `算不了，${whyNoDamage(none)}`
-    : opening ? `${old ? '換之前的數字，' : ''}開場約 ${amount(opening.total)}${full ? `，疊滿約 ${amount(full.total)}` : ''}`
+    : opening ? `${old ? '換之前的數字，' : ''}${first}約 ${amount(opening.total)}${full ? `，疊滿約 ${amount(full.total)}` : ''}`
     : busy ? '計算中' : '還沒有數字'
   const figure = (name: string, value: number | undefined, tone: string) => (
     <span className="flex items-center justify-between gap-1 whitespace-nowrap leading-[18px]">
@@ -35,7 +36,7 @@ export function DamageWeaponRow({ weapon, calc, narrow }: { weapon: DamageWeapon
     >
       {none ? <span className="block text-[12px] leading-[18px] text-text-dim">{whyNoDamageShort(none)}</span> : (
         <span className={`${narrow ? 'flex flex-col' : 'grid grid-cols-2 gap-x-3'} ${old ? 'opacity-60' : ''}`}>
-          {figure('開場', opening?.total, 'text-text-primary')}
+          {figure(first, opening?.total, 'text-text-primary')}
           {figure('疊滿', full?.total, 'text-accent-orange')}
         </span>
       )}

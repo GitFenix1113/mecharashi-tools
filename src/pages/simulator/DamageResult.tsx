@@ -25,8 +25,8 @@ function Change({ change }: { change: DamageChange | null }) {
   )
 }
 
-/** assumptions＝這些數字是在什麼養成假設下算的 */
-export function DamageResult({ entry, busy, assumptions }: { entry: DamageEntry | undefined; busy: boolean; assumptions: string }) {
+/** assumptions＝這些數字是在什麼假設下算的；custom＝填過戰況，左邊那欄就不是剛開場了 */
+export function DamageResult({ entry, busy, assumptions, custom }: { entry: DamageEntry | undefined; busy: boolean; assumptions: string; custom: boolean }) {
   const d = entry?.damage
   const none = d && !d.opening.L0 ? whyNoDamage(d.opening) : undefined
   const { old = false, previous } = entry ?? {}
@@ -51,7 +51,7 @@ export function DamageResult({ entry, busy, assumptions }: { entry: DamageEntry 
           <thead>
             <tr className="h-[22px] text-left text-text-dim">
               <td className="pr-3">{old && <span className="px-1 rounded border border-border text-[11px]">換之前的</span>}</td>
-              <th scope="col" className="pr-3 font-normal">開場</th>
+              <th scope="col" className="pr-3 font-normal">{custom ? '目前戰況' : '開場'}</th>
               <th scope="col" className="pr-3 font-normal">疊滿（上限）</th>
             </tr>
           </thead>
@@ -63,7 +63,8 @@ export function DamageResult({ entry, busy, assumptions }: { entry: DamageEntry 
             {row('暴擊率', (f) => <span className={HUD.num}>{percent(f.critRate)}</span>)}
           </tbody>
         </table>
-        <p className="mt-1 text-[11px] text-text-dim leading-relaxed">以{assumptions}計算。單擊是打中時每一下的平均。</p>
+        {/* 固定留兩行：換改裝、填晶片會讓這段變長，下面的東西不能跟著跳 */}
+        <p className="mt-1 min-h-[2lh] text-[11px] text-text-dim leading-relaxed">{assumptions}單擊是打中時每一下的平均。</p>
       </div>
     </div>
   )
