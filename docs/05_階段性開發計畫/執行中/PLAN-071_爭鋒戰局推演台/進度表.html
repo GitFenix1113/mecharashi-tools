@@ -167,7 +167,7 @@
 
   <div class="summary-row">
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-green)">15</div>
+      <div class="summary-num" style="color:var(--accent-green)">17</div>
       <div class="summary-lbl">已完成</div>
     </div>
     <div class="summary-card">
@@ -175,11 +175,11 @@
       <div class="summary-lbl">進行中</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-dim)">1</div>
+      <div class="summary-num" style="color:var(--text-dim)">3</div>
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-primary)">15</div>
+      <div class="summary-num" style="color:var(--text-primary)">19</div>
       <div class="summary-lbl">開發者任務</div>
     </div>
   </div>
@@ -187,10 +187,10 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-orange);">15 / 16</span>
+      <span style="color:var(--accent-orange);">17 / 20</span>
     </div>
     <div class="progress-bar-bg">
-      <div class="progress-bar-fill" style="width: 94%"></div>
+      <div class="progress-bar-fill" style="width: 85%"></div>
     </div>
   </div>
 
@@ -229,7 +229,7 @@
     <div class="task-row">
       <div>
         <div class="task-desc">49 台機體、技能與 20 個羈絆（含官方說明），只在進頁面時載入；20 張羈絆圖示。由本機腳本產生，不要手改。</div>
-        <div class="task-file">src/data/autochess/data.json、public/images/game/icons/autochess/</div>
+        <div class="task-file">src/data/autochess/season1.json、public/images/game/icons/autochess/</div>
       </div>
     </div>
   </div>
@@ -242,7 +242,7 @@
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc">21 項：最近、最遠、不鎖定、同距離、鎖定、範圍攻擊、西塞羅兩種落點、修理、隱形、出手順序、羈絆的射程與耐久、多向殲擊、預測、一場實戰對照、陣型碼。案例都是手排的小盤面。</div>
+        <div class="task-desc">24 項：最近、最遠、不鎖定、同距離、鎖定、範圍攻擊、西塞羅兩種落點、修理、隱形、出手順序、羈絆的射程與耐久、多向殲擊、預測、一場實戰對照、陣型碼、屆別；資料、圖示、範例陣型則每一屆都檢查。規則案例都是手排的小盤面。</div>
         <div class="task-file">src/lib/autochess/autochess.test.ts</div>
       </div>
     </div>
@@ -256,7 +256,7 @@
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc">用官方編號加版本號，之後資料增減時舊連結仍能開；格式錯誤會提示，不會蓋掉自己上次的佈陣。</div>
+        <div class="task-desc">開頭是第幾屆，後面用官方編號，之後資料增減時舊連結仍能開；格式錯誤會提示，不會蓋掉自己上次的佈陣。</div>
         <div class="task-file">src/lib/autochess/formationCode.ts</div>
       </div>
     </div>
@@ -439,7 +439,71 @@
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc">2027-01-14 後改標「活動已結束」、調整卡片順序；看回報與使用量決定要不要繼續投入，然後歸檔。</div>
+        <div class="task-desc">2027-01-14 起頁面會自動標「活動已結束」。看回報與使用量，把計畫移到「觀察維護中」等第二屆。</div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- Phase D -->
+<section class="section">
+  <div class="section-label orange">Phase D</div>
+  <div class="section-title">分屆與第二屆</div>
+  <div class="section-desc">第一屆的內容和連結不能因為第二屆上線而改變。</div>
+
+  <div class="task-group" id="D-1">
+    <div class="task-group-header">
+      <div class="task-group-title">D-1 &nbsp; 改成分屆</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">資料、羈絆門檻、開放期間、準確率、範例陣型都歸到各屆；陣型碼與本機儲存帶屆別；兩屆以上出現切換鈕。改完重跑核對：單步 99.44%、170 場 94.3%，和改之前相同。</div>
+        <div class="task-file">src/lib/autochess/seasons.ts、src/pages/tools/AutoChessPage.tsx</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="D-2">
+    <div class="task-group-header">
+      <div class="task-group-title">D-2 &nbsp; 擋下引擎不會算的內容</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">不認得的範圍形狀或招式類別直接報錯並列出招式名；沒有頭像的機師顯示名字第一個字。</div>
+        <div class="task-file">src/lib/autochess/engine.ts、src/components/autochess/ChessArt.tsx</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="D-3">
+    <div class="task-group-header">
+      <div class="task-group-title">D-3 &nbsp; 第二屆規則</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">三種新範圍形狀、壓制模組與擾破者、裝備欄位。等台版時間確定再做。</div>
+        <div class="task-file">src/lib/autochess/</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="task-group" id="D-4">
+    <div class="task-group-header">
+      <div class="task-group-title">D-4 &nbsp; 第二屆資料與核對</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status pending">待開始</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">產生第二屆資料檔與圖示，用實戰紀錄核對後填上準確率。</div>
+        <div class="task-file">src/data/autochess/season2.json</div>
       </div>
     </div>
   </div>

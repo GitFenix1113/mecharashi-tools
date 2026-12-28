@@ -37,7 +37,7 @@ export function BondPicker({ data, side, team, star, onStar, onPick }: {
               onClick={() => setBondId(id)}
               className={`relative flex min-w-0 cursor-pointer flex-col items-center gap-0.5 rounded-md border px-0.5 py-1 ${bondId === id ? 'border-accent-orange bg-accent-orange/15' : 'border-border bg-bg-card hover:border-border-accent'}`}
             >
-              {b ? <BondIcon bond={b} className="size-7" /> : <span aria-hidden className="flex size-7 items-center justify-center text-[13px] font-bold text-text-secondary">49</span>}
+              {b ? <BondIcon bond={b} className="size-7" /> : <span aria-hidden className="flex size-7 items-center justify-center text-[13px] font-bold text-text-secondary">{data.units.length}</span>}
               <span className="text-[11px] leading-tight whitespace-nowrap text-text-primary">{b ? b.name.replace('模組', '') : '全部'}</span>
               {n > 0 && <span className={`absolute top-0.5 right-0.5 rounded px-1 text-[10px] leading-[1.4] font-bold ${active ? 'bg-accent-yellow text-bg-dark' : 'bg-border-accent text-text-primary'}`}>{n}</span>}
             </button>
@@ -69,7 +69,7 @@ export function BondPicker({ data, side, team, star, onStar, onPick }: {
               aria-label={placed ? `${p.name}，目前 ${placed.star} 星，點一下加星` : `放上${side === 'ally' ? '我方' : '敵方'}${p.name}，花費 ${p.cost}`}
               className={`relative flex min-w-0 cursor-pointer flex-col items-center gap-0.5 rounded-md border p-1 ${placed ? 'border-accent-yellow bg-accent-yellow/10' : 'border-border bg-bg-card hover:border-border-accent'}`}
             >
-              <ChessFace pilot={p.id} cost={p.cost} className="size-11" />
+              <ChessFace pilot={p.id} name={p.name} cost={p.cost} className="size-11" />
               <span className="w-full truncate text-center text-[11px] leading-tight">{p.name}</span>
               <span className={`text-[11px] leading-none ${placed ? 'text-accent-yellow' : 'text-text-dim'}`}>{placed ? '★'.repeat(placed.star) : p.cost}</span>
             </button>

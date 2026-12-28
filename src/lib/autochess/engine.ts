@@ -1,10 +1,10 @@
 // 爭鋒戰局的 AI 規則（PLAN-071）：可到達範圍、選人、鎖定、出手順序。純函式，不碰畫面。
 //
 // ⚠ 順序就是規則：範圍一律「x 小到大、再 y 小到大」列舉，同分時留先列到的那一個，
-//   所以同距離會選左邊的。改寫迴圈順序會改變結果，改完要跑 engine.test.ts。
+//   所以同距離會選左邊的。改寫迴圈順序會改變結果，改完要跑 autochess.test.ts。
 // 傷害只用簡化代表值推估「誰可能先倒下」，不是遊戲公式，也不拿來顯示。
 
-import { bondEffects } from './bondEffects.ts'
+import { bondEffects, type BondTiers } from './bondEffects.ts'
 import type { ChessData, ChessSkill, Decision, Hp, Placement, Side, Unit } from './types'
 
 export const BOARD_W = 8
@@ -26,7 +26,6 @@ const COUNTER: Record<number, number> = { 1: 1, 2: 1, 4: 1, 16: 3, 32: 3, 64: 2,
 const FOLLOW: Record<number, [skill: number, times: number]> = { 76211: [76212, 1], 76311: [76312, 1], 76411: [76412, 2] }
 const ATTACK = new Set([1, 4, 5, 8, 9, 13])
 const REPAIR = new Set([2, 3])
-/** 衝撞：兩隻手都斷了才用 */
 /**
  * 一次攻擊打掉多少耐久（攻擊力的倍數，軀幹、左臂、右臂、腿部），每次隨機抽一組。
  * 刻意不分招式：拿實戰核對過，分招式不會比較準，準不準看的是耐久與羈絆。
@@ -36,7 +35,12 @@ const HITS = [[0.6, 0.2, 0.2, 0.2], [0.9, 0.2, 0.2, 0.2], [1.3, 0.3, 0.3, 0.3]]
 const REPAIRS = [0.5, 0.8, 1]
 /** 洛莎·審判的多向殲擊 */
 const SCATTER = 7031
+/** 衝撞：兩隻手都斷了才用 */
 const RAM = 7111
+/** 有特殊規則的機師（官方編號，各屆相同） */
+const NAOMI = 11103106, ARTHUR = 11103127, BELLA = 11102110, HONG = 11103110
+/** area() 與 line() 會算的範圍形狀 */
+const KNOWN_FORM = /^(SingleGridOrSelf|Dir|All|(Rhombus|Square|Cross|Line)\d+|RingRhombus\d+to\d+)$/
 
 type Loadout = [skill: number, slot: number, cost: number]
 interface Candidate { cell: number; steps: number; skill: number; slot: number; cost: number; grid: number; on?: Unit; affected: Unit[] }
@@ -116,11 +120,13 @@ export function seeded(seed: number): () => number {
 
 export type ChessEngine = ReturnType<typeof createEngine>
 
-export function createEngine(data: ChessData) {
+export function createEngine(data: ChessData, tiers: BondTiers) {
+  // 新一屆常有新的範圍形狀。算不出來的招式會變成「打不到人」、畫面上看不出錯，所以在這裡直接擋下
+  const odd = Object.values(data.skills).filter((s) => !KNOWN_FORM.test(s.sel) || !KNOWN_FORM.test(s.eff) || !(ATTACK.has(s.cat) || REPAIR.has(s.cat)))
+  if (odd.length) throw new Error(`引擎還不會算這些招式：${odd.map((s) => `${s.name}（類別 ${s.cat}、${s.sel} → ${s.eff}）`).join('、')}`)
   const pilots = new Map(data.units.map((u) => [u.id, u]))
   const skills = new Map<number, ChessSkill>(Object.entries(data.skills).map(([id, s]) => [Number(id), s]))
-  const idOf = (name: string) => data.units.find((u) => u.name === name)?.id
-  const NAOMI = idOf('奈奧米'), ARTHUR = idOf('亞瑟'), BELLA = idOf('貝拉'), HONG = idOf('虹')
+  const membersOf = (bondId: number) => data.bonds.find((b) => b.id === bondId)?.members ?? []
 
   const pilotOf = (u: Unit) => pilots.get(u.pilot)!
   const statOf = (u: Unit) => pilotOf(u).stars[u.star - 1]
@@ -405,7 +411,7 @@ export function createEngine(data: ChessData) {
   /** 陣中有幾位不同的成員（同一位放兩台只算一位） */
   const bondCount = (bondId: number, team: { pilot: number }[]) => {
     const has = new Set(team.map((u) => u.pilot))
-    return data.bonds.find((b) => b.id === bondId)!.members.filter((p) => has.has(p)).length
+    return membersOf(bondId).filter((p) => has.has(p)).length
   }
 
   /** 從佈陣開局：滿耐久、AP 0、套用會影響選人的羈絆 */
@@ -416,9 +422,9 @@ export function createEngine(data: ChessData) {
     })
     for (const side of ['ally', 'enemy'] as const) {
       const team = units.filter((u) => u.side === side), haste = bondCount(BOND.haste, team)
-      const in_ = (bondId: number, u: Unit) => data.bonds.find((b) => b.id === bondId)!.members.includes(u.pilot)
+      const in_ = (bondId: number, u: Unit) => membersOf(bondId).includes(u.pilot)
       const far = bondCount(BOND.far, team) >= 2, cheap = bondCount(BOND.cheap, team) >= 6
-      const effects = bondEffects(data.bonds, team, (p) => pilots.get(p)!.name)
+      const effects = bondEffects(data.bonds, tiers, team)
       for (const [i, u] of team.entries()) {
         const bond = u.bond = effects[i]
         u.maxHp = u.maxHp.map((v) => Math.round(v * bond.hp)) as Hp

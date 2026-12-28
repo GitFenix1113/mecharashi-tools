@@ -3,15 +3,17 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { BOND, cellOf, createEngine, distance, inZone, seeded, type Battle } from './engine.ts'
 import { explain } from './explain.ts'
-import { decodeFormation, encodeFormation } from './formationCode.ts'
+import { decodeFormation, encodeFormation, formationSeason } from './formationCode.ts'
 import { FORECAST_TURNS, canStep, createForecast } from './predict.ts'
-import type { ChessData, Placement, Side, Star, Unit } from './types.ts'
+import { SEASONS, currentSeason, seasonStatus } from './seasons.ts'
+import type { Placement, Side, Star, Unit } from './types.ts'
 
-const data = JSON.parse(readFileSync(new URL('../../data/autochess/data.json', import.meta.url), 'utf8')) as ChessData
-const engine = createEngine(data)
+// 規則的案例都用第一屆的資料：之後各屆的成員與數值會不同，預期結果才不會跟著變
+const first = SEASONS.find((s) => s.id === 1)!
+const data = first.data, engine = createEngine(data, first.tiers)
 const byName = (name: string) => {
   const u = data.units.find((x) => x.name === name)
   assert.ok(u, `資料裡沒有 ${name}`)
@@ -28,20 +30,48 @@ const unit = (b: Battle, key: string): Unit => b.units.find((u) => u.key === key
 const decide = (b: Battle, key: string) => engine.decide(b.units, unit(b, key))
 const nameOf = (u: Unit) => engine.pilots.get(u.pilot)!.name
 
-test('資料檔：技能都存在、每位機師至少屬於一個羈絆、羈絆成員都有資料', () => {
+test('每一屆：引擎都會算、技能與羈絆成員都有資料、圖示與範例陣型都在', () => {
+  assert.equal(new Set(SEASONS.map((s) => s.id)).size, SEASONS.length)
+  assert.deepEqual(SEASONS, [...SEASONS].sort((a, b) => b.id - a.id), '新的一屆要放在前面')
+  for (const { id: season, name, data, tiers, examples, from, to } of SEASONS) {
+    const { pilots } = createEngine(data, tiers)
+    assert.ok(Date.parse(from) < Date.parse(to), name)
+    for (const u of data.units) {
+      assert.equal(u.stars.length, 3, u.name)
+      for (const s of u.stars) {
+        assert.ok(s.hp.every((n) => n > 0) && s.atk > 0, u.name)
+        for (const id of [...s.weapons.map((w) => w[1]), ...s.mains.map((m) => m[0])]) assert.ok(data.skills[id], `${name} ${u.name} 的技能 ${id} 沒有資料`)
+      }
+    }
+    for (const b of data.bonds) {
+      for (const id of b.members) assert.ok(pilots.has(id), `${name} ${b.name} 的成員 ${id} 沒有資料`)
+      assert.ok(existsSync(new URL(`../../../public/images/game/icons/autochess/Icon_AutoChess_${1000 + b.id}.webp`, import.meta.url)), `${name} ${b.name} 沒有圖示`)
+    }
+    // 各招的傷害刻意不進公開資料：分招式不會比較準（見 engine.ts 的 HITS）
+    for (const [id, s] of Object.entries(data.skills)) assert.ok(!('dmg' in s) && !('heal' in s), `技能 ${id} 帶了傷害數字`)
+    for (const e of examples) assert.ok(decodeFormation(e.code, season, pilots)?.length, `${name} 的「${e.label}」打不開`)
+  }
+})
+
+test('引擎不會算的招式直接報錯，不會默默變成打不到人', () => {
+  const [id, skill] = Object.entries(data.skills)[0]
+  for (const patch of [{ eff: 'Sector3by5' }, { sel: 'Line2by3' }, { cat: 99 }]) {
+    assert.throws(() => createEngine({ ...data, skills: { ...data.skills, [id]: { ...skill, ...patch } } }, first.tiers), /還不會算/)
+  }
+})
+
+test('屆別：開放前、開放中、結束後；預設停在開放過的最新一屆', () => {
+  const at = (s: string) => Date.parse(`${s}+08:00`)
+  assert.deepEqual(['2026-12-24T04:59', '2026-12-24T05:00', '2027-01-14T05:00'].map((t) => seasonStatus(first, at(t))), ['upcoming', 'open', 'ended'])
+  const next = { from: '2027-05-01T05:00:00+08:00', to: '2027-06-01T05:00:00+08:00' }
+  assert.equal(currentSeason([next, first], at('2027-04-30T00:00')), first)
+  assert.equal(currentSeason([next, first], at('2027-05-01T05:00')), next)
+})
+
+test('第一屆的名單：49 位機師都找得到羈絆', () => {
   assert.equal(data.units.length, 49)
   assert.equal(data.bonds.length, 20)
-  for (const u of data.units) {
-    assert.equal(u.stars.length, 3, u.name)
-    assert.ok(data.bonds.some((b) => b.members.includes(u.id)), `${u.name} 沒有羈絆，選角時會找不到`)
-    for (const s of u.stars) {
-      assert.ok(s.hp.every((n) => n > 0) && s.atk > 0, u.name)
-      for (const id of [...s.weapons.map((w) => w[1]), ...s.mains.map((m) => m[0])]) assert.ok(data.skills[id], `${u.name} 的技能 ${id} 沒有資料`)
-    }
-  }
-  for (const b of data.bonds) for (const id of b.members) assert.ok(engine.pilots.has(id), `${b.name} 的成員 ${id} 沒有資料`)
-  // 各招的傷害刻意不進公開資料：分招式不會比較準（見 engine.ts 的 HITS）
-  for (const [id, s] of Object.entries(data.skills)) assert.ok(!('dmg' in s) && !('heal' in s), `技能 ${id} 帶了傷害數字`)
+  for (const u of data.units) assert.ok(data.bonds.some((b) => b.members.includes(u.id)), `${u.name} 沒有羈絆，選角時會找不到`)
   assert.deepEqual(Object.values(BOND).map((id) => data.bonds.find((b) => b.id === id)?.name), ['遠火', '先機模組', '集結者'])
 })
 
@@ -214,12 +244,15 @@ test('實戰對照：一場 2 對 2 的前兩回合，移動、招式、目標�
 
 test('陣型碼：來回不變；壞掉的碼回 null', () => {
   const list: Placement[] = data.units.slice(0, 10).map((u, i) => ({ key: `u${i}`, side: i < 5 ? 'ally' : 'enemy', pilot: u.id, star: ((i % 3) + 1) as Star, cell: cellOf(i % 5, i < 5 ? 3 : 8) }))
-  const code = encodeFormation(list)
+  const code = encodeFormation(list, 1)
   assert.match(code, /^[0-9a-z.]+$/)
-  assert.deepEqual(decodeFormation(code, engine.pilots), list)
+  assert.deepEqual(decodeFormation(code, 1, engine.pilots), list)
+  // 開頭是第幾屆：別屆的碼不會拿這一屆的資料硬開
+  assert.deepEqual([code, encodeFormation(list, 2), '12.a1', 'hello', '', '0.a1'].map(formationSeason), [1, 2, 12, 0, 0, 0])
+  assert.equal(decodeFormation(encodeFormation(list, 2), 1, engine.pilots), null)
   const cell = (x: number, y: number) => cellOf(x, y).toString(36).padStart(2, '0'), who = (list[0].pilot - 11100000).toString(36)
   for (const bad of ['', '1', `2.a1${cell(0, 3)}${who}`, `1.a4${cell(0, 3)}${who}`, `1.a1${cell(0, 8)}${who}`, `1.a1${cell(0, 3)}zzzzz`, `1.a1${cell(0, 3)}${who}.a1${cell(0, 3)}${who}`, 'hello']) {
-    assert.equal(decodeFormation(bad, engine.pilots), null, bad)
+    assert.equal(decodeFormation(bad, 1, engine.pilots), null, bad)
   }
   assert.ok(inZone('ally', cellOf(0, 2)) && !inZone('ally', cellOf(0, 5)) && inZone('enemy', cellOf(7, 9)))
 })

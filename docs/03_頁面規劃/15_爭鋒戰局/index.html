@@ -31,11 +31,12 @@
   <div class="section-title">/tools/autochess</div>
 
   <table class="spec-table">
-    <tr><th>路由</th><td><code>/tools/autochess</code>；<code>?tab=rules</code> 直接開規則分頁，<code>?f=陣型碼</code> 開分享的陣型（讀完就從網址拿掉）</td></tr>
+    <tr><th>路由</th><td><code>/tools/autochess</code>；<code>?tab=rules</code> 直接開規則分頁，<code>?f=陣型碼</code> 開分享的陣型（讀完就從網址拿掉），<code>?s=屆</code> 看其他屆（目前這一屆不寫）</td></tr>
     <tr><th>登入需求</th><td>不需要</td></tr>
-    <tr><th>資料來源</th><td>靜態檔 <code>src/data/autochess/data.json</code>（0 次資料庫讀取），由本機腳本產生、不要手改</td></tr>
+    <tr><th>資料來源</th><td>靜態檔 <code>src/data/autochess/season&lt;屆&gt;.json</code>（0 次資料庫讀取），由本機腳本產生、不要手改</td></tr>
     <tr><th>運算</th><td>全部在瀏覽器：同一個佈陣推演 120 次，分段執行</td></tr>
-    <tr><th>本機儲存</th><td><code>mecharashi_autochess_formation</code>：最近一次的佈陣（陣型碼）</td></tr>
+    <tr><th>本機儲存</th><td><code>mecharashi_autochess_formation</code>：最近一次的佈陣（陣型碼）；第二屆起另存 <code>…_屆</code></td></tr>
+    <tr><th>分屆</th><td>每一屆的資料、羈絆門檻、開放期間、準確率都登記在 <code>src/lib/autochess/seasons.ts</code>，互不共用；標題下方顯示屆別、期間與「尚未開放／活動已結束」，兩屆以上才有切換鈕。陣型碼開頭就是第幾屆</td></tr>
   </table>
 </section>
 

@@ -78,7 +78,7 @@ export function ChessBoard({ tokens, nameOf, pilots, selected, placing, onToken,
                   onClick={() => onToken?.(token.key)}
                   className={`absolute inset-0 flex items-center justify-center rounded-md enabled:cursor-pointer ${selected === token.key ? 'bg-accent-orange/30 ring-2 ring-inset ring-accent-orange' : ''} ${token.done ? 'opacity-55' : ''}`}
                 >
-                  <ChessFace pilot={token.pilot} side={token.side} cost={pilots.get(token.pilot)?.cost} className={`size-[84%] ${token.hidden ? 'opacity-50' : ''}`} />
+                  <ChessFace pilot={token.pilot} name={nameOf(token.key)} side={token.side} cost={pilots.get(token.pilot)?.cost} className={`size-[84%] ${token.hidden ? 'opacity-50' : ''}`} />
                   <span aria-hidden className="absolute inset-x-0 bottom-0 text-center text-[10px] sm:text-[12px] leading-none text-accent-yellow [text-shadow:0_0_2px_#000,0_0_3px_#000,0_1px_2px_#000]">{'★'.repeat(token.star)}</span>
                 </button>
               )}

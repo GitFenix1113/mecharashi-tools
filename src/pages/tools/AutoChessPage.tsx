@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import chessJson from '../../data/autochess/data.json'
 import { ReportBox } from '../../components/autochess/ReportBox'
 import { BondPicker } from '../../components/autochess/BondPicker'
 import { ChessBoard, type BoardArrow } from '../../components/autochess/ChessBoard'
@@ -8,22 +7,23 @@ import { ChessFace } from '../../components/autochess/ChessArt'
 import { ForecastPanel } from '../../components/autochess/ForecastPanel'
 import { RulesTab } from '../../components/autochess/RulesTab'
 import { StepPanel } from '../../components/autochess/StepPanel'
-import { BOARD_W, ZONE, cellOf, createEngine, type Action, type Battle } from '../../lib/autochess/engine'
-import { MAX_TEAM, decodeFormation, encodeFormation } from '../../lib/autochess/formationCode'
+import { BOARD_W, ZONE, cellOf, createEngine, type Action, type Battle, type ChessEngine } from '../../lib/autochess/engine'
+import { MAX_TEAM, decodeFormation, encodeFormation, formationSeason } from '../../lib/autochess/formationCode'
 import { FORECAST_RUNS, canStep, createForecast, type ForecastRow } from '../../lib/autochess/predict'
-import type { ChessData, Placement, Side, Star } from '../../lib/autochess/types'
+import { SEASONS, currentSeason, seasonStatus, type ChessSeason } from '../../lib/autochess/seasons'
+import type { Placement, Side, Star } from '../../lib/autochess/types'
 
 // ─── 爭鋒戰局推演台（PLAN-071）────────────────────────────────────────────────
 //
 // 目的是讓玩家理解 AI 怎麼選人、粗略看前兩回合。刻意不放勝率、勝負與傷害數字。
 // 全部在瀏覽器裡算，不讀資料庫。
+// 每一屆的資料與規則放在 lib/autochess/seasons.ts；換屆就是整個 Simulator 重新開始。
 
-const engine = createEngine(chessJson as unknown as ChessData)
-const SAVE_KEY = 'mecharashi_autochess_formation'
-const EXAMPLES = [
-  { label: '範例 5 對 5', code: '1.b11x1md.b223uq.b11n1mk.b1242ep.b1222f3.a10z1ml.a10p2ea.a20w1mr.a10s1mq.a20juu' },
-  { label: '範例 8 對 7', code: '1.b2272eg.b31y2ez.b3251mi.b31xul.b11q2fc.b31z2ev.b3231mg.a30tuu.a2121ml.a20s1mr.a30m2ea.a30v1mq.a2112es.a30u1mm.a1132em' },
-]
+const NOW = Date.now()
+const CURRENT = currentSeason(SEASONS, NOW)
+const STATUS = { upcoming: '尚未開放', open: '', ended: '活動已結束，內容保留參考' } as const
+/** 每一屆各記一份佈陣；第一屆沿用原本的名稱 */
+const saveKey = (season: number) => `mecharashi_autochess_formation${season > 1 ? `_${season}` : ''}`
 const SIDES = [['ally', '我方'], ['enemy', '敵方']] as const
 const PANELS = [['setup', '排陣'], ['forecast', '預測'], ['steps', '逐步看']] as const
 const AI_LABEL = ['不鎖定', '打最近', '打最遠'] as const
@@ -41,17 +41,25 @@ function freeCell(units: Placement[], side: Side): number | null {
   return null
 }
 
-function savedFormation(): Placement[] {
-  try { return decodeFormation(localStorage.getItem(SAVE_KEY) ?? '', engine.pilots) ?? [] } catch { return [] }
+function savedFormation(season: number, engine: ChessEngine): Placement[] {
+  try { return decodeFormation(localStorage.getItem(saveKey(season)) ?? '', season, engine.pilots) ?? [] } catch { return [] }
 }
 
 interface Frame { battle: Battle; actions: Action[] }
 
 export default function AutoChessPage() {
+  const [params] = useSearchParams(), code = params.get('f')
+  const id = code ? formationSeason(code) : Number(params.get('s'))
+  const season = SEASONS.find((s) => s.id === id) ?? CURRENT
+  return <Simulator key={season.id} season={season} />
+}
+
+function Simulator({ season }: { season: ChessSeason }) {
   const [params, setParams] = useSearchParams()
+  const engine = useMemo(() => createEngine(season.data, season.tiers), [season])
   const [opened] = useState(() => {
-    const code = params.get('f'), shared = code ? decodeFormation(code, engine.pilots) : null
-    return { units: shared ?? savedFormation(), broken: !!code && !shared, shared: !!shared }
+    const code = params.get('f'), shared = code ? decodeFormation(code, season.id, engine.pilots) : null
+    return { units: shared ?? savedFormation(season.id, engine), broken: !!code && !shared, shared: !!shared }
   })
   const [units, setUnits] = useState(opened.units)
   const [side, setSide] = useState<Side>('enemy')
@@ -63,7 +71,7 @@ export default function AutoChessPage() {
   const [frames, setFrames] = useState<Frame[]>([])
   const [message, setMessage] = useState(opened.broken ? '這個陣型連結打不開，可能沒有複製完整。' : '')
 
-  const rules = params.get('tab') === 'rules'
+  const rules = params.get('tab') === 'rules', status = STATUS[seasonStatus(season, NOW)]
   const ready = SIDES.every(([s]) => units.some((u) => u.side === s))
   const byKey = useMemo(() => new Map(units.map((u) => [u.key, u])), [units])
   const nameOf = (key: string) => {
@@ -78,7 +86,7 @@ export default function AutoChessPage() {
     setUnits(next)
     setFrames([])
     setMessage('')
-    try { localStorage.setItem(SAVE_KEY, next.length ? encodeFormation(next) : '') } catch { /* 無痕模式：不記也沒關係 */ }
+    try { localStorage.setItem(saveKey(season.id), next.length ? encodeFormation(next, season.id) : '') } catch { /* 無痕模式：不記也沒關係 */ }
   }
   const update = (key: string, patch: Partial<Placement>) => change(units.map((u) => (u.key === key ? { ...u, ...patch } : u)))
   const add = (pilot: number) => {
@@ -98,7 +106,7 @@ export default function AutoChessPage() {
     setSelected(mine.key)
   }
   const load = (code: string) => {
-    change(decodeFormation(code, engine.pilots) ?? [])
+    change(decodeFormation(code, season.id, engine.pilots) ?? [])
     setSelected(null)
     setPanel('forecast')
   }
@@ -110,10 +118,19 @@ export default function AutoChessPage() {
     setSide(u.side)
   }
 
-  // 分享連結只在打開時讀一次；讀完就從網址拿掉，之後改了陣型才不會和網址對不上
+  /** 網址記分頁與屆別；目前這一屆不寫，連結才會短 */
+  const go = (tab: 'rules' | null, id = season.id) =>
+    setParams({ ...(tab && { tab }), ...(id !== CURRENT.id && { s: String(id) }) }, { replace: true })
+
+  // 分享連結只在打開時讀一次；讀完就從網址拿掉（留下屆別），之後改了陣型才不會和網址對不上
   useEffect(() => {
-    if (params.has('f')) setParams((p) => { p.delete('f'); return p }, { replace: true })
-  }, [params, setParams])
+    if (!params.has('f')) return
+    setParams((p) => {
+      p.delete('f')
+      if (season !== CURRENT) p.set('s', String(season.id))
+      return p
+    }, { replace: true })
+  }, [params, setParams, season])
 
   // 預測一次跑一小段，邊排邊算也不會卡
   useEffect(() => {
@@ -128,7 +145,7 @@ export default function AutoChessPage() {
     }
     timer = window.setTimeout(work, 100)
     return () => window.clearTimeout(timer)
-  }, [units, ready])
+  }, [engine, units, ready])
   const turns = forecast?.units === units ? forecast.turns : null
 
   // ─── 逐步 ───
@@ -158,7 +175,7 @@ export default function AutoChessPage() {
 
   const current = selected ? byKey.get(selected) : undefined
   const pilot = current && engine.pilots.get(current.pilot)!
-  const link = `${window.location.origin}${import.meta.env.BASE_URL}tools/autochess?f=${encodeFormation(units)}`
+  const link = `${window.location.origin}${import.meta.env.BASE_URL}tools/autochess?f=${encodeFormation(units, season.id)}`
   const share = () => navigator.clipboard.writeText(link).then(() => setMessage('已複製陣型連結。'), () => setMessage(link))
 
   return (
@@ -166,14 +183,25 @@ export default function AutoChessPage() {
       <Link to="/tools" className="text-[12px] text-text-secondary no-underline hover:text-text-primary">← 工具</Link>
       <h1 className="mt-1 text-2xl font-bold sm:text-3xl">爭鋒戰局推演台</h1>
       <p className="mt-1 text-[14px] text-text-secondary">排好雙方站位，看 AI 前兩回合大概會先打誰，以及它為什麼這樣選。只是粗略模擬，不預測勝負。</p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-text-secondary">
+        {SEASONS.length > 1 ? (
+          <span className="flex gap-1" role="group" aria-label="第幾屆">
+            {SEASONS.map((s) => (
+              <button key={s.id} type="button" aria-pressed={s === season} onClick={() => go(rules ? 'rules' : null, s.id)} className={`cursor-pointer rounded border px-2.5 py-1 ${s === season ? 'border-accent-orange bg-accent-orange/15 text-accent-orange' : 'border-border hover:border-border-accent'}`}>{s.name}</button>
+            ))}
+          </span>
+        ) : <b className="text-text-primary">{season.name}</b>}
+        <span>{season.from.slice(0, 10)}～{season.to.slice(0, 10)}</span>
+        {status && <span className="rounded border border-accent-yellow/50 px-2 py-0.5 text-accent-yellow">{status}</span>}
+      </div>
 
       <div role="tablist" aria-label="爭鋒戰局" className="mt-4 mb-4 flex gap-1 border-b border-border">
         {([[false, '推演'], [true, 'AI 怎麼選人']] as const).map(([isRules, label]) => (
-          <button key={label} type="button" role="tab" aria-selected={rules === isRules} onClick={() => setParams(isRules ? { tab: 'rules' } : {}, { replace: true })} className={`-mb-px cursor-pointer border-b-2 px-4 py-2 text-[14px] ${rules === isRules ? 'border-accent-orange font-bold text-accent-orange' : 'border-transparent text-text-secondary hover:text-text-primary'}`}>{label}</button>
+          <button key={label} type="button" role="tab" aria-selected={rules === isRules} onClick={() => go(isRules ? 'rules' : null)} className={`-mb-px cursor-pointer border-b-2 px-4 py-2 text-[14px] ${rules === isRules ? 'border-accent-orange font-bold text-accent-orange' : 'border-transparent text-text-secondary hover:text-text-primary'}`}>{label}</button>
         ))}
       </div>
 
-      {rules ? <RulesTab engine={engine} /> : (
+      {rules ? <RulesTab engine={engine} season={season} /> : (
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
           <div className="lg:sticky lg:top-16">
             <ChessBoard
@@ -187,7 +215,7 @@ export default function AutoChessPage() {
             <div className="mx-auto mt-2 min-h-11 max-w-[26rem] text-[13px]">
               {panel === 'setup' && current && pilot ? (
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <ChessFace pilot={current.pilot} side={current.side} className="size-8" />
+                  <ChessFace pilot={current.pilot} name={pilot.name} side={current.side} className="size-8" />
                   <span className="mr-auto leading-tight"><b>{nameOf(current.key)}</b><span className="block text-[12px] text-text-secondary">{AI_LABEL[pilot.ai]}・速度 {pilot.speed}</span></span>
                   <button type="button" onClick={() => update(current.key, { star: nextStar(current.star) })} aria-label={`目前 ${current.star} 星，點一下加一星`} className="cursor-pointer rounded border border-accent-yellow bg-accent-yellow/15 px-2.5 py-1 text-accent-yellow">{'★'.repeat(current.star)}<span className="opacity-35">{'★'.repeat(3 - current.star)}</span> ＋</button>
                   <button type="button" onClick={() => add(current.pilot)} className={SMALL_BTN}>再放一台</button>
@@ -221,12 +249,12 @@ export default function AutoChessPage() {
                       排{label} {units.filter((u) => u.side === s).length}／{MAX_TEAM[s]}
                     </button>
                   ))}
-                  {EXAMPLES.map((e) => <button key={e.code} type="button" onClick={() => load(e.code)} className={SMALL_BTN}>{e.label}</button>)}
+                  {season.examples.map((e) => <button key={e.code} type="button" onClick={() => load(e.code)} className={SMALL_BTN}>{e.label}</button>)}
                 </div>
                 <BondPicker data={engine.data} side={side} team={units.filter((u) => u.side === side)} star={star} onStar={setStar} onPick={pick} />
               </>
             )}
-            {panel === 'forecast' && <ForecastPanel turns={turns} turn={turn} onTurn={setTurn} units={units} nameOf={nameOf} selected={selected} onSelect={(key) => setSelected(selected === key ? null : key)} />}
+            {panel === 'forecast' && <ForecastPanel turns={turns} turn={turn} onTurn={setTurn} units={units} nameOf={nameOf} selected={selected} onSelect={(key) => setSelected(selected === key ? null : key)} checked={season.checked} />}
             {panel === 'steps' && battle && (
               <StepPanel
                 data={engine.data}

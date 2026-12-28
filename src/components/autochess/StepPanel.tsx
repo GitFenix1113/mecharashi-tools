@@ -36,7 +36,7 @@ export function StepPanel({ data, log, canNext, over, onNext, onBack, onRestart 
       <ol className="flex flex-col gap-1.5">
         {[...log.entries()].reverse().map(([i, { turn, actions }]) => (
           <li key={i} className={`flex items-start gap-2 rounded-lg border p-2 ${i === log.length - 1 ? 'border-accent-orange bg-accent-orange/10' : 'border-border bg-bg-card'}`}>
-            <ChessFace pilot={actions[0].actor.pilot} side={actions[0].actor.side} className="size-9" />
+            <ChessFace pilot={actions[0].actor.pilot} name={nameOf(actions[0].actor)} side={actions[0].actor.side} className="size-9" />
             <div className="min-w-0 flex-1 text-[13px] leading-snug">
               <p className="font-bold">{nameOf(actions[0].actor)}<span className="ml-2 text-[12px] font-normal text-text-secondary">第 {turn} 回合</span></p>
               {actions.map((a, n) => (

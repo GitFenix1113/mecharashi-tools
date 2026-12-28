@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { cellOf, type ChessEngine } from '../../lib/autochess/engine'
+import type { ChessSeason } from '../../lib/autochess/seasons'
 import type { AiMode, Placement } from '../../lib/autochess/types'
 import { ChessBoard } from './ChessBoard'
 import { ChessFace } from './ChessArt'
@@ -30,11 +31,11 @@ function Step({ no, title, children, yes }: { no: number; title: string; childre
   )
 }
 
-export function RulesTab({ engine }: { engine: ChessEngine }) {
-  const { data } = engine
+export function RulesTab({ engine, season }: { engine: ChessEngine; season: ChessSeason }) {
+  const { data } = engine, { checked } = season
   const faces = (list: typeof data.units) => (
     <div className="flex flex-wrap gap-x-3 gap-y-1.5">
-      {list.map((u) => <span key={u.id} className="inline-flex items-center gap-1 text-[13px] text-text-primary"><ChessFace pilot={u.id} cost={u.cost} className="size-7" />{u.name}</span>)}
+      {list.map((u) => <span key={u.id} className="inline-flex items-center gap-1 text-[13px] text-text-primary"><ChessFace pilot={u.id} name={u.name} cost={u.cost} className="size-7" />{u.name}</span>)}
     </div>
   )
   const ofMode = (mode: AiMode) => data.units.filter((u) => u.ai === mode)
@@ -118,11 +119,15 @@ export function RulesTab({ engine }: { engine: ChessEngine }) {
       </Section>
 
       <Section title="有多準，哪些還不確定">
-        <p>拿 170 場實戰的 7,387 次出手核對，單看「這一下打誰」有 99.4% 正確。只給開場站位往後推，第 1 回合約 98%，第 2 回合約 90%，因為傷害有隨機，倒下的人不同，局面就分岔了。</p>
+        {checked ? (
+          <p>拿 {checked.battles} 場實戰的 {checked.actions.toLocaleString('en-US')} 次出手核對，單看「這一下打誰」有 {checked.single}% 正確。只給開場站位往後推，第 1 回合約 {checked.turns[0]}%，第 2 回合約 {checked.turns[1]}%，因為傷害有隨機，倒下的人不同，局面就分岔了。</p>
+        ) : (
+          <p><b>{season.name}還沒有和實戰核對過。</b>選人的規則沿用前一屆確認過的，新機師與新羈絆的部分可能不準，歡迎回報。</p>
+        )}
         <ul className="flex list-disc flex-col gap-1.5 pl-5">
           <li>誰會倒下是粗略估的：有算羈絆的耐久、護盾、增傷與減傷，但不分招式，也沒算多數被動和征服領袖。</li>
-          <li>維娜的拉拽是近似的；白月的擊退、安德森召喚的波奇沒有放進來。</li>
-          <li>核對用的實戰幾乎都來自同一個帳號，我方陣容偏固定幾套。</li>
+          {season.gaps.map((gap) => <li key={gap}>{gap}</li>)}
+          {checked && <li>核對用的實戰幾乎都來自同一個帳號，我方陣容偏固定幾套。</li>}
         </ul>
       </Section>
     </div>

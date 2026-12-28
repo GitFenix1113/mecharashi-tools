@@ -1,4 +1,4 @@
-// 爭鋒戰局推演（PLAN-071）的型別。資料檔 src/data/autochess/data.json 由本機腳本產生，欄位與這裡一一對應。
+// 爭鋒戰局推演（PLAN-071）的型別。資料檔 src/data/autochess/season<屆>.json 由本機腳本產生，欄位與這裡一一對應。
 
 import type { BondEffect } from './bondEffects'
 
