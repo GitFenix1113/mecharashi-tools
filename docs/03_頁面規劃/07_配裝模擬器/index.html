@@ -47,7 +47,7 @@
       · 結果列（C-3）：<code>DamageResult</code>，數字與文字由 <code>src/lib/sim/damageResult.ts</code> 整理；「和上一次比」的對象由排程記住（<code>damageScheduler.ts</code> 的 <code>previous</code>）。
       每一列高度固定，加列時要一起給高度，否則重算時下面的三欄會跳動<br>
       · 武器與技能選擇（C-4）：<code>DamageWeaponRow</code> 接在槽位圖每把武器的正下方（<code>LoadoutRig</code>／<code>LockedFormCard</code> 的 <code>weaponFooter</code>，沒傳就不畫，配裝模式與匯出圖不受影響），點它＝改看那一把；點武器本身仍是開挑選器。<code>DamageTargetBar</code> 的「出手方式」列出一般攻擊、攜帶的指令技能與 EX 技能。能不能用以後端回應為準，不能用的組合由排程記住、不重複詢問<br>
-      · 戰況與養成（C-5）：<code>DamageSetupPanel</code>。玩家填的東西放 <code>useDamageMode</code>（科研、改裝、晶片存本機；戰況、機率、面板覆寫只留在這一頁），後端問了什麼由 <code>useDamageCalc</code> 併成畫面用的清單。靠運氣的效果預設照機率平均；結果旁的說明以後端回應為準（<code>luckUsed</code>）。
+      · 戰況與養成（C-5）：<code>DamageSetupPanel</code>。玩家填的東西放 <code>useDamageMode</code>（科研、改裝、武器隨機詞條、晶片存本機；戰況、機率、面板覆寫只留在這一頁），後端問了什麼由 <code>useDamageCalc</code> 併成畫面用的清單。靠運氣的效果預設照機率平均；結果旁的說明以後端回應為準（<code>luckUsed</code>）。
       <strong>後端回傳的欄位範圍不要自動寫回請求</strong>，會一直重算停不下來，只在玩家動手填時更新。名稱對照在 <code>useSimNames</code>，進了傷害模式才載入 BUFF 庫<br>
       戰況欄位分四組：位置與數量、這次出手（彈藥、再攻擊等）、自己身上、目標身上；分組與名稱在 <code>src/lib/sim/situation.ts</code>。換機師時只留位置與數量。「層數全部填滿」只動層數與狀態，不動「這次出手」與地形<br>
       · 傷害明細（C-6）：<code>DamageDetailPanel</code>＝<code>SimSubtotals</code>（各組小計，開場與疊滿並列）＋<code>SimDetailList</code>（已計入／看戰況／未計入）。整理在 <code>src/lib/sim/damageDetail.ts</code>：只列名稱與沒算進去的原因，不列各效果的數值。
@@ -97,8 +97,8 @@
     </td></tr>
     <tr><th>本機記憶</th><td>
       配裝草稿 <code>mecharashi_loadout_draft</code>、書架 <code>mecharashi_loadout_shelf</code>。<br>
-      養成假設 <code>mecharashi_sim_growth_v1</code>（<code>src/lib/sim/growthMemory.ts</code>）：科研無／全滿、改裝階數、各機師的晶片合計。
-      不進分享碼與網址；沒存過或壞掉的欄位用預設（科研全滿、滿改、沒有晶片）。
+      養成假設 <code>mecharashi_sim_growth_v1</code>（<code>src/lib/sim/growthMemory.ts</code>）：科研無／全滿、改裝階數、各武器的隨機詞條（<code>SimAffixEditor</code>；同一把裝兩份各記各的）、各機師的晶片合計。
+      不進分享碼與網址；沒存過或壞掉的欄位用預設（科研全滿、滿改、沒有隨機詞條與晶片）。
     </td></tr>
   </table>
 </section>
