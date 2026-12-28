@@ -26,6 +26,8 @@ export interface WeaponDamage {
   stacked?: SimResultV1
   /** false＝疊滿還在算 */
   complete: boolean
+  /** 算這兩個結果時送的戰況；明細要寫「照幾層算的」，不能拿玩家後來改的值來寫 */
+  given: { opening: Stacks; stacked?: Stacks }
 }
 
 export type Stacks = SimScenarioV1['switches']
@@ -78,14 +80,18 @@ export async function evaluateWeapon(cond: DamageConditions, action: WeaponActio
   const first = await send(weaponRequest(cond, action, guess ? [null, guess] : [null]))
   const opening = first.results[0]
   const base = fullStacks(opening)
-  if (!opening.L0 || Object.keys(base).length === 0) return { damage: { opening, complete: true }, stacks: {} }
+  const { switches } = cond.scenario
+  const partial: WeaponDamage = { opening, complete: false, given: { opening: switches } }
+  if (!opening.L0 || Object.keys(base).length === 0) return { damage: { ...partial, complete: true }, stacks: {} }
 
-  const done = (stacked: SimResultV1, stacks: Stacks) => ({ damage: { opening, stacked, complete: true }, stacks })
+  const done = (stacked: SimResultV1, stacks: Stacks) => ({
+    damage: { opening, stacked, complete: true, given: { opening: switches, stacked: { ...switches, ...stacks } } }, stacks,
+  })
   const guessed = first.results[1]
   // 要和「這次列出來的」完全一樣才算猜中：多一項少一項都從頭疊，同樣的條件才會永遠是同樣的結果
   if (guess && guessed && sameStacks(guess, { ...base, ...fullStacks(guessed) })) return done(guessed, guess)
 
-  onOpening?.({ opening, complete: false })
+  onOpening?.(partial)
   let used = base
   for (let round = 1; ; round++) {
     const stacked = (await send(weaponRequest(cond, action, [used]))).results[0]

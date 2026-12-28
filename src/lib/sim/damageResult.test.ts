@@ -26,10 +26,11 @@ test('figuresOf：取整數；算不出來或沒有攻擊段是 null', () => {
 })
 
 test('fullResult：沒有東西可以疊時疊滿就是開場；還在算時沒有', () => {
+  const given = { opening: {} }
   const [opening, stacked] = [ok(1), ok(2)]
-  assert.equal(fullResult({ opening, stacked, complete: true }), stacked)
-  assert.equal(fullResult({ opening, complete: true }), opening)
-  assert.equal(fullResult({ opening, complete: false }), undefined)
+  assert.equal(fullResult({ opening, stacked, complete: true, given }), stacked)
+  assert.equal(fullResult({ opening, complete: true, given }), opening)
+  assert.equal(fullResult({ opening, complete: false, given }), undefined)
 })
 
 test('changeOf：多了、少了、一樣；任一邊沒有數字就不比，上一次是 0 時不寫幅度', () => {

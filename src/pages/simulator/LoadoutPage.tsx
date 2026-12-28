@@ -176,7 +176,7 @@ export default function LoadoutPage() {
       <div className={gridClass}>
         {bp === 'wide' && <LoadoutPilotColumn c={c} lead={setup} />}
         <LoadoutRigColumn c={c} bp={bp} isMobile={isMobile} lead={setup} calc={damage.active ? calc : undefined} />
-        <LoadoutContextColumn c={c} isMobile={isMobile} detail={damage.active ? <DamageDetailPanel calc={calc} /> : undefined} />
+        <LoadoutContextColumn c={c} isMobile={isMobile} detail={damage.active ? <DamageDetailPanel calc={calc} damage={damage} /> : undefined} />
       </div>
 
       {isMobile && <LoadoutPickers c={c} useSheet />}

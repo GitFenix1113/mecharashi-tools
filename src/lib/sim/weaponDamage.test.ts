@@ -63,6 +63,8 @@ test('第一次：先開場，看到能疊的再送疊滿；中間先回報開�
   assert.deepEqual(stacks, { 'stack:1': 5, 'layers:2': true })
   assert.deepEqual([damage.opening.L0?.perAction.mean, damage.stacked?.L0?.perAction.mean, damage.complete], [103, 108, true])
   assert.deepEqual(partial.map((d) => [d.opening.L0?.perAction.mean, d.stacked, d.complete]), [[103, undefined, false]])
+  // 記下兩次各送了什麼：玩家填的加上疊的
+  assert.deepEqual(damage.given, { opening: { distance: 3, 'layers:9': false }, stacked: { distance: 3, 'layers:9': false, 'stack:1': 5, 'layers:2': true } })
 })
 
 test('猜中：一個請求算完兩種，不回報中間結果', async () => {

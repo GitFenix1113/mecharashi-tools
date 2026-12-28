@@ -168,7 +168,9 @@ test('splitWarnings：戰況沒填的附註收成一行，其他照列', () => {
 
 test('沒填與填了的說法', () => {
   assert.deepEqual([DISTANCE, HAS, PROC, PART, sw('stack:1', { default: 5 })].map(defaultText), ['不計入', '沒有', '不發生', '100%', '5 層'])
-  assert.equal(currentText(DISTANCE, ''), '沒填，以不計入計')
+  assert.equal(currentText(DISTANCE, ''), '沒填，不計入')
+  assert.equal(currentText(HAS, undefined), '沒填，當作沒有')
+  assert.equal(currentText(sw('stack:1', { max: 5 }), '9'), '5 層')
   assert.equal(currentText(DISTANCE, '3'), '3')
   assert.equal(currentText(HAS, 'yes'), '有')
   assert.equal(currentText(PROC, 'yes'), '發生')

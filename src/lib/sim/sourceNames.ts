@@ -2,7 +2,7 @@
 //
 // 回應裡的效果來源只有 { kind, id }（遊戲 ID）。這裡把站上各集合的 gameRef 反查成名稱，
 // 讓「已計入／未計入」清單看得懂。查不到就只寫種類，不猜；驗證台另外把遊戲 ID 寫出來（showCodes）。
-// kind 只用來決定同一個 ID 對到多個集合時優先顯示哪一個（純顯示用）。
+// 不同集合的編號會撞在一起（技能與元件就撞過），所以一種來源只在它自己的集合裡找，其他集合剛好同號不算。
 //
 // 純函式，可單測（npm test）。
 
@@ -65,11 +65,11 @@ export function buildSourceNameIndex(input: SourceNameInput): SourceNameIndex {
 /** 效果來源的種類名稱。 */
 export const SOURCE_KIND_LABEL: Readonly<Record<SourceRef['kind'], string>> = {
   pilotTpl: '機師',
-  computerUnit: '電腦單元',
+  computerUnit: '仿生電腦',
   talent: '天賦',
   ndEffect: '神經驅動',
-  mainSkill: '主技能',
-  activeSkill: '主動技能',
+  mainSkill: '指令技能',
+  activeSkill: '出手的技能',
   part: '機甲部位',
   wapEntryLevel: '模組',
   weapon: '武器',
@@ -86,15 +86,18 @@ export const SOURCE_KIND_LABEL: Readonly<Record<SourceRef['kind'], string>> = {
   raidWeek: '討伐週詞條',
   mapGlobal: '地圖效果',
   bossTpl: '首領',
-  bossTrigger: '首領觸發',
+  bossTrigger: '首領機制',
   override: '指定的效果',
 }
 
-/** 同一個 ID 對到多個集合時，依種類優先顯示的集合（純顯示用）。 */
-const PREFERRED: Partial<Record<SourceRef['kind'], SourceCollection[]>> = {
+/** 每種來源在哪些集合裡找名稱，前面的優先；沒列的種類沒有名稱可找。 */
+const NAMED_IN: Partial<Record<SourceRef['kind'], SourceCollection[]>> = {
   pilotTpl: ['pilots'],
+  computerUnit: ['pilotSkills', 'pilots'],
+  ndEffect: ['pilots'],
   part: ['mechs'],
   weapon: ['weapons'],
+  refit: ['weapons'],
   backpack: ['backpacks'],
   componentPair: ['components'],
   wapEntryLevel: ['modules'],
@@ -105,8 +108,8 @@ const PREFERRED: Partial<Record<SourceRef['kind'], SourceCollection[]>> = {
   training: ['trainings'],
   activeSkill: ['pilotSkills'],
   talent: ['pilotSkills'],
-  weaponPassive: ['pilotSkills', 'weapons'],
-  weaponRandomPassive: ['pilotSkills', 'weapons'],
+  weaponPassive: ['pilotSkills'],
+  weaponRandomPassive: ['pilotSkills'],
 }
 
 /**
@@ -122,11 +125,10 @@ export function sourceLabel(
   const ally = ref.kind === 'override' && allyLabel(ref.id) // 請求指定「已經在身上」的：編號就是效果
   if (ally) return `隊友效果〈${ally}〉`
   const hits = idx.byId.get(ref.id) ?? []
-  const pref = PREFERRED[ref.kind] ?? []
-  const pick = pref.map((c) => hits.find((h) => h.collection === c)).find(Boolean) ?? (hits.length === 1 ? hits[0] : undefined)
+  const pick = (NAMED_IN[ref.kind] ?? []).map((c) => hits.find((h) => h.collection === c)).find(Boolean)
   const lv = ref.level !== undefined ? ` Lv.${ref.level}` : ''
   const slot = ref.slot && (slotName?.(ref.slot) ?? (showCodes ? ref.slot : undefined))
-  const at = slot ? `（${slot}）` : ''
+  const at = slot && slot !== pick?.name ? `（${slot}）` : ''
   // 神經驅動的編號是機師的，寫分區比寫機師名有用；槽位有名稱時，下面這幾種的編號也沒有多說什麼
   if (slotName && ((ref.kind === 'ndEffect' && slot) || (!pick && NAMED_BY_SLOT.has(ref.kind)))) return `${kind}${lv}${at}`
   return pick ? `${kind}〈${pick.name}〉${lv}${at}` : `${kind}${showCodes ? ` #${ref.id}` : ''}${lv}${at}`
@@ -140,7 +142,7 @@ export const SOURCE_SLOT_LABEL: Readonly<Record<string, string>> = {
 /** 一套配裝只有一份、或靠槽位就認得出來的來源：查不到名稱時不必寫編號。 */
 const NAMED_BY_SLOT: ReadonlySet<SourceRef['kind']> = new Set(['part', 'research', 'pilotTpl', 'talent'])
 
-/** 未計入原因的說明（與契約的原因碼一一對應）。 */
+/** 未計入原因的說明（與契約的原因碼一一對應）；驗證台對帳用。 */
 export const REASON_LABEL: Readonly<Record<ReasonCode, string>> = {
   condUnsupported: '條件判斷不出來（戰況沒填，或還沒支援）',
   funcTypeUnsupported: '效果尚未支援',
@@ -157,6 +159,23 @@ export const REASON_LABEL: Readonly<Record<ReasonCode, string>> = {
   undefinedProperty: '屬性未定義',
 }
 
+/** 同一件事寫給玩家看的說法。 */
+const PLAYER_REASON: Readonly<Record<ReasonCode, string>> = {
+  condUnsupported: '有發動條件，戰況沒填或還不支援，判斷不了',
+  funcTypeUnsupported: '還不支援這種效果',
+  dynamicUnsupported: '要看戰鬥怎麼進行，只看一次出手算不出來',
+  timingOutOfScope: '不是在這次出手時發動',
+  unmappedEntity: '站上的資料還沒對上計算用的資料',
+  notInEngineData: '計算用的資料還沒有收錄',
+  twOnly: '台版才有，計算用的資料還沒有',
+  serverState: '由遊戲伺服器決定，算不出來',
+  switchOff: '靠運氣才發動，這次當作不發生',
+  probabilityExcluded: '靠運氣才發動，這次當作不發生',
+  flagPending: '還沒有驗證過，先不算',
+  bossMechanicExcluded: '首領的特殊機制，不算在內',
+  undefinedProperty: '還不知道這種屬性怎麼影響傷害',
+}
+
 /** 未計入的原因；後端比網站新、多了還沒翻的原因碼時寫「其他原因」。 */
 export const reasonText = (reason: ReasonCode, { showCodes = false }: CodeOption = {}): string =>
-  REASON_LABEL[reason] ?? (showCodes ? reason : '其他原因')
+  showCodes ? REASON_LABEL[reason] ?? reason : PLAYER_REASON[reason] ?? '其他原因'

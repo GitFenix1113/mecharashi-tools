@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useGameData } from '../../contexts/GameDataContext'
 import { useDamageAccess } from '../../hooks/useDamageAccess'
 import type { CollectionKey } from '../../lib/collectionKeys'
+import type { DetailTab } from '../../lib/sim/damageDetail'
 import type { Luck } from '../../lib/sim/damageResult'
 import { damageQuery, readMode, readTarget, withMode, withTarget, type SimulatorMode } from '../../lib/sim/damageParams'
 import { readGrowth, writeGrowth, type GrowthMemory } from '../../lib/sim/growthMemory'
@@ -75,12 +76,16 @@ export function useDamageMode() {
   /** 這兩塊有沒有展開：放這裡切換模式才不會收回去 */
   const [setupOpen, setSetupOpen] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
+  /** 右欄明細看哪一種去處、看開場還是疊滿；同樣要跨模式留著 */
+  const [detailTab, setDetailTab] = useState<DetailTab>('counted')
+  const [detailFull, setDetailFull] = useState(false)
 
   return {
     allowed, mode, active, setMode,
     selection, setSelection, catalog, catalogLoading, catalogError, target,
     growth, updateGrowth,
     situation, setSituation, luck, setLuck, panel, setPanel, setupOpen, setSetupOpen, advancedOpen, setAdvancedOpen,
+    detailTab, setDetailTab, detailFull, setDetailFull,
     /** 接在「複製分享連結」後面的參數；配裝模式是空字串 */
     shareExtra: active ? damageQuery(selection) : '',
   }

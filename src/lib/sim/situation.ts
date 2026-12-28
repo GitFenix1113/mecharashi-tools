@@ -243,13 +243,18 @@ export function defaultText(s: ScenarioSwitch): string {
   return s.kind === 'percent' ? `${s.default}%` : s.kind === 'stacks' ? `${s.default} 層` : String(s.default)
 }
 
-/** 目前採用的值（填了就是填的，沒填寫「沒填，以…計」）。 */
+/** 目前採用的值（填了就是填的，沒填寫「沒填，當作…」）。 */
 export function currentText(s: ScenarioSwitch, text: string | undefined): string {
   const v = parseSwitch(s, text)
-  if (v === undefined) return '填錯，沒有送出'
-  if (v === null) return `沒填，以${defaultText(s)}計`
+  return v === undefined ? '填錯，沒有送出' : givenText(s, v ?? undefined)
+}
+
+/** 請求裡實際送的值；沒送的寫「沒填，當作…」。 */
+export function givenText(s: ScenarioSwitch, v: boolean | number | string | undefined): string {
+  if (v === undefined) return s.default === -1 ? '沒填，不計入' : `沒填，當作${/^\d/.test(defaultText(s)) ? ' ' : ''}${defaultText(s)}`
   if (typeof v === 'boolean') return s.tier === 'T1b' ? (v ? '發生' : '不發生') : v ? '有' : '沒有'
-  return s.kind === 'percent' ? `${v}%` : s.kind === 'stacks' ? `${overMax(s, text) ? s.max : v} 層` : String(v)
+  if (s.kind === 'percent') return `${v}%`
+  return s.kind === 'stacks' ? `${Math.min(Number(v), s.max ?? Infinity)} 層` : String(v)
 }
 
 export type SwitchGroup = 'num' | 'self' | 'target' | 'luck'

@@ -222,13 +222,22 @@ describe('sourceLabel', () => {
     assert.equal(sourceLabel({ kind: 'weaponPassive', id: 1, owner: 'atk', slot: 'b-ls' }, idx, slot, codes), '武器被動 #1（b-ls）')
   })
 
+  it('編號和別的集合剛好相同：不拿別的集合的名稱；槽位和名稱一樣時只寫一次', () => {
+    assert.equal(sourceLabel({ kind: 'activeSkill', id: 101, owner: 'atk' }, idx), '出手的技能')
+    assert.equal(sourceLabel({ kind: 'weaponPassive', id: 101, owner: 'atk' }, idx), '武器被動')
+    assert.equal(sourceLabel({ kind: 'refit', id: 500, owner: 'atk', slot: 'm-rh' }, idx, () => '碎狼牙'), '改裝〈碎狼牙〉')
+  })
+
   it('沒看過的原因碼：寫「其他原因」，要看代號才照寫', () => {
     const unseen = '以後才有的原因' as ReasonCode
-    assert.deepEqual([reasonText('flagPending'), reasonText(unseen), reasonText(unseen, codes)], [REASON_LABEL.flagPending, '其他原因', '以後才有的原因'])
+    assert.deepEqual([reasonText('flagPending', codes), reasonText(unseen), reasonText(unseen, codes)], [REASON_LABEL.flagPending, '其他原因', '以後才有的原因'])
   })
 
   it('每個種類與原因碼都有中文說明', () => {
     for (const v of Object.values(SOURCE_KIND_LABEL)) assert.ok(v.length > 0)
-    for (const v of Object.values(REASON_LABEL)) assert.ok(v.length > 0)
+    for (const [reason, v] of Object.entries(REASON_LABEL)) {
+      assert.ok(v.length > 0)
+      assert.notEqual(reasonText(reason as ReasonCode), '其他原因', `${reason} 沒有寫給玩家看的說法`)
+    }
   })
 })
