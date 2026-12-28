@@ -149,25 +149,28 @@ const FIXED: Readonly<Record<string, string>> = {
 const WHO: Readonly<Record<string, string>> = { ally: '友軍', enemy: '敵機', all: '機體' }
 const COUNTED: Readonly<Record<string, string>> = { 1: '增益效果', 2: '減益效果', 3: '增益與減益效果' }
 
-/** 範圍編號 → 說明；沒看過的照寫編號。 */
-function areaText(n: number): string {
+/** 要不要把查不到名稱的東西寫成遊戲編號。預設不寫，玩家看不懂；驗證台對帳要用，才打開。 */
+export interface CodeOption { showCodes?: boolean }
+
+/** 範圍編號 → 說明。 */
+function areaText(n: number, showCodes: boolean): string {
   if (n === -1) return '武器射程內'
   if (n >= 3 && n <= 7) return `周圍 ${n - 2} 格內`
   if (n === 30 || n === 31) return `周圍 ${n - 29} 圈內`
-  return `範圍 ${n} 內`
+  return showCodes ? `範圍 ${n} 內` : '特定範圍內'
 }
 
 /**
  * 開關的顯示名稱。認不得的鍵、站上沒建檔的 BUFF 都改用來源當名稱。
  * @param sourceText 這個開關的來源（已轉成站上名稱）
  */
-export function switchLabel(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, string>, sourceText: string): string {
+export function switchLabel(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, string>, sourceText: string, { showCodes = false }: CodeOption = {}): string {
   const fixed = FIXED[s.id]
   if (fixed) return fixed
   const near = /^near:(\w+):(-?\d+)$/.exec(s.id)
-  if (near) return `${areaText(Number(near[2]))}的${WHO[near[1]] ?? '符合條件的機體'}數`
+  if (near) return `${areaText(Number(near[2]), showCodes)}的${WHO[near[1]] ?? '符合條件的機體'}數`
   const besideTarget = /^near:target:ally:(\d+)$/.exec(s.id)
-  if (besideTarget) return `目標${areaText(Number(besideTarget[1]))}的其他友軍數`
+  if (besideTarget) return `目標${areaText(Number(besideTarget[1]), showCodes)}的其他友軍數`
   const count = /^count:(target:)?(\d+)$/.exec(s.id)
   if (count) return `${count[1] ? '目標' : '自己'}身上的${COUNTED[count[2]] ?? '特定效果'}數`
   const buff = /^(stack|layers|layers:target):(\d+)$/.exec(s.id)
@@ -178,15 +181,20 @@ export function switchLabel(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, st
 }
 
 /**
- * 一整份清單的顯示名稱。同名的（同一個 BUFF 的好幾級、同一顆模組的好幾個狀態）在後面附編號，才分得出誰是誰。
+ * 一整份清單的顯示名稱。同名的（同一個 BUFF 的好幾級、同一顆模組的好幾個狀態）在後面附「（1）（2）」，才分得出誰是誰。
+ * 序號依編號大小排，和清單的順序無關：戰況區與效果去處各自列一份，同一項要拿到同一個序號。
  */
 export function switchLabels(
-  list: readonly ScenarioSwitch[], buffNames: ReadonlyMap<GameId, string>, sourceText: (src: SourceRef) => string,
+  list: readonly ScenarioSwitch[], buffNames: ReadonlyMap<GameId, string>, sourceText: (src: SourceRef) => string, { showCodes = false }: CodeOption = {},
 ): ReadonlyMap<string, string> {
-  const plain = list.map((s) => switchLabel(s, buffNames, s.sources[0] ? sourceText(s.sources[0]) : s.id))
+  const plain = list.map((s) => switchLabel(s, buffNames, s.sources[0] ? sourceText(s.sources[0]) : showCodes ? s.id : '其他', { showCodes }))
+  const code = (id: string) => /(\d+)$/.exec(id)?.[1] ?? id
   return new Map(list.map((s, i) => {
-    const same = plain.filter((x) => x === plain[i]).length > 1
-    return [s.id, same ? `${plain[i]} #${/(\d+)$/.exec(s.id)?.[1] ?? s.id}` : plain[i]]
+    const same = list.filter((_, k) => plain[k] === plain[i]).map((x) => x.id)
+    if (same.length === 1) return [s.id, plain[i]]
+    if (showCodes) return [s.id, `${plain[i]} #${code(s.id)}`]
+    same.sort((a, b) => Number(code(a)) - Number(code(b)) || a.localeCompare(b))
+    return [s.id, `${plain[i]}（${same.indexOf(s.id) + 1}）`]
   }))
 }
 

@@ -1,16 +1,15 @@
 import { useMemo, useState } from 'react'
-import { allyLabel } from '../../../lib/sim/allyEffects'
-import type { SimResultV1, SourceRef } from '../../../lib/sim/contract'
-import { buildLedger, byReason, type LedgerRow } from '../../../lib/sim/ledger'
-import { currentText, switchLabels } from '../../../lib/sim/situation'
-import { REASON_LABEL } from '../../../lib/sim/sourceNames'
+import type { SimResultV1, SourceRef } from '../../lib/sim/contract'
+import { buildLedger, byReason, effectNames, type LedgerRow } from '../../lib/sim/ledger'
+import { currentText, switchLabels, type CodeOption } from '../../lib/sim/situation'
+import { reasonText } from '../../lib/sim/sourceNames'
 
-// ─── 效果去處（PLAN-065-E E-2）──────────────────────────────────────────────────
+// ─── 效果去處（PLAN-065-E E-2；065-D B-2 起共用）────────────────────────────────────
 //
 // 每個來源一列：已計入、看戰況、未計入。改戰況在上面的「戰況」區，這裡只顯示目前採用的值，
 // 而且是**算這次結果時**的值，不是改到一半的輸入。
 
-interface Props {
+interface Props extends CodeOption {
   result: SimResultV1
   /** 算這次結果時填的戰況 */
   values: Readonly<Record<string, string>>
@@ -18,12 +17,12 @@ interface Props {
   sourceText: (src: SourceRef) => string
 }
 
-export function SimEffectLedger({ result, values, buffNames, sourceText }: Props) {
+export function SimEffectLedger({ result, values, buffNames, sourceText, showCodes }: Props) {
   const groups = useMemo(() => buildLedger(result), [result])
-  const labels = useMemo(() => switchLabels(result.switches, buffNames, sourceText), [result, buffNames, sourceText])
+  const labels = useMemo(() => switchLabels(result.switches, buffNames, sourceText, { showCodes }), [result, buffNames, sourceText, showCodes])
   const [onlyMissing, setOnlyMissing] = useState(false)
   const show = (r: LedgerRow) => !onlyMissing || r.notCounted.length > 0
-  const names = (ids: readonly number[]) => ids.map((id) => buffNames.get(id) ?? allyLabel(id) ?? `#${id}`).join('、')
+  const names = (ids: readonly number[]) => effectNames(ids, buffNames, { showCodes })
 
   return (
     <div className="space-y-2">
@@ -50,7 +49,7 @@ export function SimEffectLedger({ result, values, buffNames, sourceText }: Props
                   </td>
                   <td className="py-0.5 text-accent-yellow break-words">
                     {byReason(r.notCounted).map((x) => (
-                      <div key={x.reason}>{REASON_LABEL[x.reason] ?? x.reason}{x.bufIds.length > 0 && <span className="text-text-dim ml-2">{names(x.bufIds)}</span>}</div>
+                      <div key={x.reason}>{reasonText(x.reason, { showCodes })}{x.bufIds.length > 0 && <span className="text-text-dim ml-2">{names(x.bufIds)}</span>}</div>
                     ))}
                   </td>
                 </tr>

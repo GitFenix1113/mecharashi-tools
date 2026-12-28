@@ -1,10 +1,10 @@
 import {
   ALLY_EFFECTS, declaredKey, findPick, newPick, pickLayers, withLevel,
   type AllyPick,
-} from '../../../lib/sim/allyEffects'
-import type { AskedSwitch } from '../../../lib/sim/situation'
+} from '../../lib/sim/allyEffects'
+import type { AskedSwitch } from '../../lib/sim/situation'
 
-// ─── 隊友效果（PLAN-065-E E-1）──────────────────────────────────────────────────
+// ─── 隊友效果（PLAN-065-E E-1；065-D B-2 起共用）────────────────────────────────────
 //
 // 引擎只知道這套配裝，不知道隊友是誰，所以隊友給的要自己選。只列常用的（allyEffects.ts），後端也只收這些。
 // 同一種只能加一次；選了就是「出手前已經在身上」。

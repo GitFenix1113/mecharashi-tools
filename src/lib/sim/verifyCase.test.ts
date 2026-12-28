@@ -1,11 +1,11 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import type { SimRequestV1, SimResponseV1, SimResultV1 } from './contract.ts'
+import type { ReasonCode, SimRequestV1, SimResponseV1, SimResultV1 } from './contract.ts'
 import {
   buildCaseFile, caseFileName, compareJob, emptyMeasure, getAtPointer, hasMismatch, parseHitLog,
   SIM_CASE_KIND, summarizeHits, toPointer,
 } from './verifyCase.ts'
-import { buildSourceNameIndex, REASON_LABEL, sourceLabel, SOURCE_KIND_LABEL } from './sourceNames.ts'
+import { buildSourceNameIndex, REASON_LABEL, reasonText, sourceLabel, SOURCE_KIND_LABEL } from './sourceNames.ts'
 import type { Pilot, PilotSkillDoc, Weapon } from '../../types/index.ts'
 
 describe('parseHitLog', () => {
@@ -190,6 +190,7 @@ describe('buildCaseFile', () => {
 })
 
 describe('sourceLabel', () => {
+  const codes = { showCodes: true }
   const idx = buildSourceNameIndex({
     pilots: [{ id: 'p1', name: '海莉絲', gameRef: { pilotInfoId: 101 } } as unknown as Pilot],
     weapons: [{ id: 'w1', name: '碎狼牙', gameRef: { weaponInfoId: 500 } } as unknown as Weapon],
@@ -198,14 +199,16 @@ describe('sourceLabel', () => {
 
   it('查得到：種類＋名稱；同一個 ID 對到多個集合時依種類挑', () => {
     assert.equal(sourceLabel({ kind: 'pilotTpl', id: 101, owner: 'atk' }, idx), '機師〈海莉絲〉')
-    assert.equal(sourceLabel({ kind: 'weapon', id: 500, owner: 'atk', slot: 'm-rh' }, idx), '武器〈碎狼牙〉（m-rh）')
+    assert.equal(sourceLabel({ kind: 'weapon', id: 500, owner: 'atk', slot: 'm-rh' }, idx), '武器〈碎狼牙〉')
+    assert.equal(sourceLabel({ kind: 'weapon', id: 500, owner: 'atk', slot: 'm-rh' }, idx, undefined, codes), '武器〈碎狼牙〉（m-rh）')
     assert.equal(sourceLabel({ kind: 'weaponPassive', id: 500, owner: 'atk' }, idx), '武器被動〈星爆〉')
     assert.equal(sourceLabel({ kind: 'talent', id: 600, owner: 'atk', level: 3 }, idx), '天賦〈星爆〉 Lv.3')
   })
 
-  it('查不到：種類＋ID；有歧義又沒有偏好時不猜', () => {
-    assert.equal(sourceLabel({ kind: 'research', id: 9, owner: 'atk' }, idx), '科研 #9')
-    assert.equal(sourceLabel({ kind: 'mapGlobal', id: 500, owner: 'def' }, idx), '地圖效果 #500')
+  it('查不到：只寫種類，要看代號才加 ID；有歧義又沒有偏好時不猜', () => {
+    assert.equal(sourceLabel({ kind: 'research', id: 9, owner: 'atk' }, idx), '科研')
+    assert.equal(sourceLabel({ kind: 'research', id: 9, owner: 'atk' }, idx, undefined, codes), '科研 #9')
+    assert.equal(sourceLabel({ kind: 'mapGlobal', id: 500, owner: 'def' }, idx, undefined, codes), '地圖效果 #500')
   })
 
   it('給了槽位說法：槽位換成名稱，靠槽位就認得出來的來源不寫編號', () => {
@@ -213,9 +216,15 @@ describe('sourceLabel', () => {
     assert.equal(sourceLabel({ kind: 'part', id: 20560103, owner: 'atk', slot: 'body' }, idx, slot), '機甲部位（軀幹）')
     assert.equal(sourceLabel({ kind: 'ndEffect', id: 101, owner: 'atk', level: 5, slot: 'zone2' }, idx, slot), '神經驅動 Lv.5（破局）')
     assert.equal(sourceLabel({ kind: 'talent', id: 999, owner: 'atk' }, idx, slot), '天賦')
-    // 有名稱的照舊寫名稱；槽位查不到就照寫代號；其他種類查不到仍寫編號
+    // 有名稱的照舊寫名稱；其他種類查不到、槽位也查不到：只剩種類，要看代號才寫編號與槽位
     assert.equal(sourceLabel({ kind: 'talent', id: 600, owner: 'atk' }, idx, slot), '天賦〈星爆〉')
-    assert.equal(sourceLabel({ kind: 'weaponPassive', id: 1, owner: 'atk', slot: 'b-ls' }, idx, slot), '武器被動 #1（b-ls）')
+    assert.equal(sourceLabel({ kind: 'weaponPassive', id: 1, owner: 'atk', slot: 'b-ls' }, idx, slot), '武器被動')
+    assert.equal(sourceLabel({ kind: 'weaponPassive', id: 1, owner: 'atk', slot: 'b-ls' }, idx, slot, codes), '武器被動 #1（b-ls）')
+  })
+
+  it('沒看過的原因碼：寫「其他原因」，要看代號才照寫', () => {
+    const unseen = '以後才有的原因' as ReasonCode
+    assert.deepEqual([reasonText('flagPending'), reasonText(unseen), reasonText(unseen, codes)], [REASON_LABEL.flagPending, '其他原因', '以後才有的原因'])
   })
 
   it('每個種類與原因碼都有中文說明', () => {

@@ -1,7 +1,7 @@
 // ─── 效果來源 → 站上名稱（PLAN-065-C C-4）──────────────────────────────────────
 //
 // 回應裡的效果來源只有 { kind, id }（遊戲 ID）。這裡把站上各集合的 gameRef 反查成名稱，
-// 讓驗證台的「已計入／未計入」清單看得懂。查不到就顯示種類＋ID，不猜。
+// 讓「已計入／未計入」清單看得懂。查不到就只寫種類，不猜；驗證台另外把遊戲 ID 寫出來（showCodes）。
 // kind 只用來決定同一個 ID 對到多個集合時優先顯示哪一個（純顯示用）。
 //
 // 純函式，可單測（npm test）。
@@ -9,6 +9,7 @@
 import type { Backpack, Boss, Component, ExSkill, Mech, MechForm, Module, Pilot, PilotSkillDoc, Training, Weapon } from '../../types/index.ts'
 import { allyLabel } from './allyEffects.ts'
 import type { GameId, ReasonCode, SourceRef } from './contract.ts'
+import type { CodeOption } from './situation.ts'
 
 export type SourceCollection =
   | 'pilots' | 'mechs' | 'weapons' | 'modules' | 'components' | 'backpacks' | 'pilotSkills' | 'exSkills' | 'trainings' | 'forms' | 'bosses'
@@ -109,10 +110,13 @@ const PREFERRED: Partial<Record<SourceRef['kind'], SourceCollection[]>> = {
 }
 
 /**
- * 「武器〈碎狼牙〉」；查不到時「武器 #10203」。有 slot 時附在後面。
- * @param slotName 槽位代號 → 畫面上的說法（武器 key、部位、神經驅動分區…）；回 undefined 就照寫代號
+ * 「武器〈碎狼牙〉」；查不到時只寫「武器」。有 slot 時附在後面。
+ * @param slotName 槽位代號 → 畫面上的說法（武器 key、部位、神經驅動分區…）；回 undefined 就不寫
+ * showCodes：查不到名稱寫「武器 #10203」，查不到槽位照寫代號
  */
-export function sourceLabel(ref: SourceRef, idx: SourceNameIndex, slotName?: (slot: string) => string | undefined): string {
+export function sourceLabel(
+  ref: SourceRef, idx: SourceNameIndex, slotName?: (slot: string) => string | undefined, { showCodes = false }: CodeOption = {},
+): string {
   const kind = SOURCE_KIND_LABEL[ref.kind] ?? ref.kind
   if (ref.kind === 'chip') return kind // 整套晶片一筆，編號沒有對應的站上資料
   const ally = ref.kind === 'override' && allyLabel(ref.id) // 請求指定「已經在身上」的：編號就是效果
@@ -121,11 +125,11 @@ export function sourceLabel(ref: SourceRef, idx: SourceNameIndex, slotName?: (sl
   const pref = PREFERRED[ref.kind] ?? []
   const pick = pref.map((c) => hits.find((h) => h.collection === c)).find(Boolean) ?? (hits.length === 1 ? hits[0] : undefined)
   const lv = ref.level !== undefined ? ` Lv.${ref.level}` : ''
-  const slot = ref.slot && (slotName?.(ref.slot) ?? ref.slot)
+  const slot = ref.slot && (slotName?.(ref.slot) ?? (showCodes ? ref.slot : undefined))
   const at = slot ? `（${slot}）` : ''
   // 神經驅動的編號是機師的，寫分區比寫機師名有用；槽位有名稱時，下面這幾種的編號也沒有多說什麼
   if (slotName && ((ref.kind === 'ndEffect' && slot) || (!pick && NAMED_BY_SLOT.has(ref.kind)))) return `${kind}${lv}${at}`
-  return pick ? `${kind}〈${pick.name}〉${lv}${at}` : `${kind} #${ref.id}${lv}${at}`
+  return pick ? `${kind}〈${pick.name}〉${lv}${at}` : `${kind}${showCodes ? ` #${ref.id}` : ''}${lv}${at}`
 }
 
 /** 一套配裝只有一份、或靠槽位就認得出來的來源：查不到名稱時不必寫編號。 */
@@ -147,3 +151,7 @@ export const REASON_LABEL: Readonly<Record<ReasonCode, string>> = {
   bossMechanicExcluded: '首領機制，刻意不計',
   undefinedProperty: '屬性未定義',
 }
+
+/** 未計入的原因；後端比網站新、多了還沒翻的原因碼時寫「其他原因」。 */
+export const reasonText = (reason: ReasonCode, { showCodes = false }: CodeOption = {}): string =>
+  REASON_LABEL[reason] ?? (showCodes ? reason : '其他原因')

@@ -1,10 +1,12 @@
-import type { Boss, RaidSeason, Stage } from '../../../types/boss.ts'
-import type { RaidDifficulty } from '../../../types/enums.ts'
-import type { AimPart, SimRaidTargetV1, SimTrainingTargetV1 } from '../../../lib/sim/contract.ts'
-import { buildRaidTarget, highestRaidDifficulty } from '../../../lib/sim/requestBuilder.ts'
+import type { Boss, RaidSeason, Stage } from '../../types/boss.ts'
+import type { RaidDifficulty } from '../../types/enums.ts'
+import type { AimPart, SimRaidTargetV1, SimTrainingTargetV1 } from './contract.ts'
+import { buildRaidTarget, highestRaidDifficulty } from './requestBuilder.ts'
 
-// ─── 驗證台的目標選擇（PLAN-065-C C-2）：狀態與換算 ──────────────────────────────
-// 畫面在 SimTargetPicker.tsx；這裡是純函式（換算一律走 buildRaidTarget）。
+// ─── 目標選擇：畫面上選的 → 請求目標（PLAN-065-C C-2；065-D B-2 起與驗證台共用）────────
+//
+// 畫面在 components/sim/SimTargetPicker.tsx；這裡是純函式（換算一律走 buildRaidTarget）。
+// 直接填遊戲 ID 的「手動」模式只有驗證台有，在 components/admin/sim/verifyTarget.ts。
 
 export interface RaidCatalogSeason {
   season: RaidSeason
@@ -23,7 +25,7 @@ export const TRAINING_DUMMIES = [
 ] as const
 
 export interface TargetSelection {
-  mode: 'raid' | 'training' | 'manual'
+  mode: 'raid' | 'training'
   seasonId?: string
   stageId?: string
   difficulty?: RaidDifficulty
@@ -31,28 +33,23 @@ export interface TargetSelection {
   /** 木樁模式的目標（templateId）；沒選＝前排 */
   dummyId?: number
   part?: AimPart
-  /** 手動模式的目標 */
-  manual?: Partial<Omit<SimRaidTargetV1, 'kind' | 'part'>>
 }
 
-/** 選擇 → 請求目標與顯示名稱。對不上時 target 為 null、附原因。 */
-export function resolveTarget(catalog: readonly RaidCatalogSeason[], sel: TargetSelection): { target: SimRaidTargetV1 | SimTrainingTargetV1 | null; label: string; reason?: string } {
+/** 對不上時 target 為 null、附原因。 */
+export interface ResolvedTarget {
+  target: SimRaidTargetV1 | SimTrainingTargetV1 | null
+  /** 顯示名稱 */
+  label: string
+  reason?: string
+}
+
+/** 選擇 → 請求目標與顯示名稱。 */
+export function resolveTarget(catalog: readonly RaidCatalogSeason[], sel: TargetSelection): ResolvedTarget {
   if (sel.mode === 'training') {
     const d = TRAINING_DUMMIES.find((x) => x.templateId === sel.dummyId) ?? TRAINING_DUMMIES[0]
     const target: SimTrainingTargetV1 = { kind: 'training', battleMapId: d.battleMapId, templateId: d.templateId }
     if (sel.part && sel.part !== 'auto') target.part = sel.part
     return { target, label: d.label }
-  }
-  if (sel.mode === 'manual') {
-    const m = sel.manual ?? {}
-    const need = ['seasonNo', 'stageNo', 'difficulty', 'battleMapId', 'templateId'] as const
-    if (need.some((k) => m[k] === undefined)) return { target: null, label: '手動目標', reason: '手動目標的欄位還沒填完' }
-    const target: SimRaidTargetV1 = {
-      kind: 'raid', seasonNo: m.seasonNo!, stageNo: m.stageNo!, difficulty: m.difficulty!, battleMapId: m.battleMapId!, templateId: m.templateId!,
-    }
-    if (m.bossIndex !== undefined) target.bossIndex = m.bossIndex
-    if (sel.part && sel.part !== 'auto') target.part = sel.part
-    return { target, label: `手動 ${target.seasonNo}-${target.stageNo}（${target.battleMapId}:${target.templateId}）` }
   }
   const s = catalog.find((x) => x.season.id === sel.seasonId)
   const stage = s?.stages.find((x) => x.id === sel.stageId)

@@ -5,7 +5,8 @@
 //
 // 純函式，可單測（npm test）。
 
-import { openSwitches } from './situation.ts'
+import { allyLabel } from './allyEffects.ts'
+import { openSwitches, type CodeOption } from './situation.ts'
 import type { GameId, NotCounted, ReasonCode, ScenarioSwitch, SimResultV1, SourceRef } from './contract.ts'
 
 export interface LedgerRow {
@@ -58,6 +59,15 @@ export function buildLedger(result: SimResultV1): LedgerGroup[] {
   const known = new Set(GROUPS.flatMap((g) => g.kinds))
   out.push({ title: '其他', rows: all.filter((r) => !known.has(r.src.kind)) })
   return out.filter((g) => g.rows.length > 0)
+}
+
+/** 一串效果編號 → 「形態增益·先鋒、其他 2 個效果」。站上沒建檔的只寫個數；showCodes 時照順序逐個寫編號。 */
+export function effectNames(ids: readonly GameId[], buffNames: ReadonlyMap<GameId, string>, { showCodes = false }: CodeOption = {}): string {
+  const names = ids.map((id) => buffNames.get(id) ?? allyLabel(id) ?? (showCodes ? `#${id}` : undefined))
+  const known = names.filter((x) => x !== undefined)
+  const rest = names.length - known.length
+  if (rest > 0) known.push(`${known.length > 0 ? '其他 ' : ''}${rest} 個效果`)
+  return known.join('、')
 }
 
 /** 同一個來源的未計入依原因合併（一顆模組常有好幾個效果卡在同一個原因）。 */

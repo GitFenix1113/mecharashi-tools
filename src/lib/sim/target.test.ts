@@ -1,13 +1,14 @@
-// PLAN-065-C C-2：驗證台的目標選擇（resolveTarget）
+// PLAN-065-C C-2：目標選擇（resolveTarget）
 //   npm test   →   node --test "src/**/*.test.ts"
 //
 // 換算本身由 requestBuilder 的 buildRaidTarget 負責（那邊有逐筆對過引擎資料的測試）；
-// 這裡只守驗證台自己的部分：手動模式要填齊、預設難度與首領、瞄準「自動」不送、顯示名稱與對不上時的原因。
+// 這裡只守選擇的部分：預設難度與首領、瞄準「自動」不送、顯示名稱與對不上時的原因。
+// 驗證台的手動模式在 components/admin/sim/verifyTarget.test.ts。
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Boss, RaidSeason, Stage } from '../../../types/boss.ts'
-import { resolveTarget, type RaidCatalogSeason } from './simTarget.ts'
+import type { Boss, RaidSeason, Stage } from '../../types/boss.ts'
+import { resolveTarget, type RaidCatalogSeason } from './target.ts'
 
 const season = (seq: number, name: string, difficulties: readonly string[]): RaidSeason => ({
   id: `raid-${seq}`, seq, name, difficulties: [...difficulties],
@@ -83,17 +84,4 @@ test('訓練木樁：沒選＝前排、選了照選的送、瞄準自動不送',
 
   const centre = resolveTarget([], { mode: 'training', dummyId: 400901, part: 'body' })
   assert.deepEqual(centre.target, { kind: 'training', battleMapId: 4009, templateId: 400901, part: 'body' })
-})
-
-test('手動：五個必填欄位填齊才送；首領序號選填、瞄準自動不送', () => {
-  const partial = resolveTarget([], { mode: 'manual', manual: { seasonNo: 18, stageNo: 1, difficulty: 4, battleMapId: 8468 } })
-  assert.equal(partial.target, null)
-  assert.equal(partial.reason, '手動目標的欄位還沒填完')
-
-  const full = resolveTarget([], { mode: 'manual', part: 'auto', manual: { seasonNo: 18, stageNo: 1, difficulty: 4, battleMapId: 8468, templateId: 846899 } })
-  assert.deepEqual(full.target, { kind: 'raid', seasonNo: 18, stageNo: 1, difficulty: 4, battleMapId: 8468, templateId: 846899 })
-  assert.equal(full.label, '手動 18-1（8468:846899）')
-
-  const withBoss = resolveTarget([], { mode: 'manual', part: 'leg', manual: { seasonNo: 11, stageNo: 1, difficulty: 4, battleMapId: 8356, templateId: 835602, bossIndex: 1 } })
-  assert.deepEqual(withBoss.target, { kind: 'raid', seasonNo: 11, stageNo: 1, difficulty: 4, battleMapId: 8356, templateId: 835602, bossIndex: 1, part: 'leg' })
 })

@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { GameBuff } from '../../types/index.ts'
 import type { ScenarioSwitch, SimResultV1, SourceRef } from './contract.ts'
-import { buildLedger, byReason } from './ledger.ts'
+import { buildLedger, byReason, effectNames } from './ledger.ts'
 import {
   buildBuffNames, currentText, defaultText, EMPTY_SITUATION, fillStacks, mergeAsked, parseSwitch, situationFor, situationScenario, splitWarnings, switchGroup, switchLabel, switchLabels,
   type AskedSwitch, type SituationInput,
@@ -97,7 +97,8 @@ test('switchLabel：常見的鍵有說法；BUFF 查名稱；認不得就用來�
   assert.equal(label('near:enemy:-1'), '武器射程內的敵機數')
   assert.equal(label('near:ally:30'), '周圍 1 圈內的友軍數')
   assert.equal(label('near:target:ally:6'), '目標周圍 4 格內的其他友軍數')
-  assert.equal(label('near:f10:99'), '範圍 99 內的符合條件的機體數')
+  assert.equal(label('near:f10:99'), '特定範圍內的符合條件的機體數')
+  assert.equal(switchLabel(sw('near:f10:99'), names, '', { showCodes: true }), '範圍 99 內的符合條件的機體數')
   assert.equal(label('count:1'), '自己身上的增益效果數')
   assert.equal(label('count:target:2'), '目標身上的減益效果數')
   assert.equal(label('count:68'), '自己身上的特定效果數')
@@ -111,10 +112,32 @@ test('switchLabel：常見的鍵有說法；BUFF 查名稱；認不得就用來�
   assert.equal(label('以後才有的鍵'), '模組〈甲〉 的效果')
 })
 
-test('switchLabels：同名的附編號，不同名的不動', () => {
+test('switchLabels：同名的附編號或序號，不同名的不動', () => {
   const names = new Map([[11, '被命中提升'], [12, '被命中提升'], [13, '蓄勢']])
-  const out = switchLabels([sw('layers:target:11'), sw('layers:target:12'), sw('layers:13'), sw('stack:7'), sw('stack:8'), DISTANCE], names, () => '模組〈甲〉')
-  assert.deepEqual([...out.values()], ['被命中提升 #11', '被命中提升 #12', '蓄勢', '模組〈甲〉 的效果 #7', '模組〈甲〉 的效果 #8', '與目標的距離（格）'])
+  const list = [sw('layers:target:11'), sw('layers:target:12'), sw('layers:13'), sw('stack:7'), sw('stack:8'), DISTANCE]
+  const from = () => '模組〈甲〉'
+  const coded = switchLabels(list, names, from, { showCodes: true })
+  assert.deepEqual([...coded.values()], ['被命中提升 #11', '被命中提升 #12', '蓄勢', '模組〈甲〉 的效果 #7', '模組〈甲〉 的效果 #8', '與目標的距離（格）'])
+  const plain = switchLabels(list, names, from)
+  assert.deepEqual([...plain.values()], ['被命中提升（1）', '被命中提升（2）', '蓄勢', '模組〈甲〉 的效果（1）', '模組〈甲〉 的效果（2）', '與目標的距離（格）'])
+  // 換個順序列，每一項的序號不變（戰況區與效果去處各列一份，要對得起來）
+  const reversed = switchLabels([...list].reverse(), names, from)
+  for (const [id, text] of plain) assert.equal(reversed.get(id), text)
+})
+
+test('switchLabels：沒有來源的開關不把鍵寫出來，要看代號才寫', () => {
+  const odd = sw('以後才有的鍵', { sources: [] })
+  assert.deepEqual([...switchLabels([odd], new Map(), String).values()], ['其他 的效果'])
+  assert.deepEqual([...switchLabels([odd], new Map(), String, { showCodes: true }).values()], ['以後才有的鍵 的效果'])
+})
+
+test('effectNames：站上沒建檔的只寫個數；要看代號時照順序逐個寫', () => {
+  const names = new Map([[2, '蓄勢']])
+  assert.equal(effectNames([1, 2, 3], names), '蓄勢、其他 2 個效果')
+  assert.equal(effectNames([1, 3], names), '2 個效果')
+  assert.equal(effectNames([2, 7100304], names), '蓄勢、傷害提升 Ⅱ')
+  assert.equal(effectNames([], names), '')
+  assert.equal(effectNames([1, 2, 3], names, { showCodes: true }), '#1、蓄勢、#3')
 })
 
 test('splitWarnings：戰況沒填的附註收成一行，其他照列', () => {

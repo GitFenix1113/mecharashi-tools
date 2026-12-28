@@ -2,7 +2,7 @@ import type { SimResultV1, SourceRef } from '../../../lib/sim/contract'
 import { compareJob, hasMismatch, type CompareRow, type JobMeasure } from '../../../lib/sim/verifyCase'
 import { SimMeasureEditor } from './SimMeasureEditor'
 import { SimJsonTree } from './SimJsonTree'
-import { SimEffectLedger } from './SimEffectLedger'
+import { SimEffectLedger } from '../../sim/SimEffectLedger'
 import { openSwitches, splitWarnings } from '../../../lib/sim/situation'
 
 // ─── 一個動作的預測、實測與誤差（PLAN-065-C C-3／C-4）───────────────────────────
@@ -139,7 +139,7 @@ export function SimJobCard({ index, title, result, measure, onMeasure, situation
             效果去處：未計入 {l1.notCounted.length} 項・看戰況 {asked} 項・已計入 {l1.counted.length} 個來源
           </summary>
           <div className="mt-1.5 space-y-3">
-            <SimEffectLedger result={result!} values={situationValues} buffNames={buffNames} sourceText={sourceText} />
+            <SimEffectLedger result={result!} values={situationValues} buffNames={buffNames} sourceText={sourceText} showCodes />
             <div className="max-w-sm">
               <div className="text-text-dim mb-0.5">分組小計</div>
               {l1.zones.map((z) => (

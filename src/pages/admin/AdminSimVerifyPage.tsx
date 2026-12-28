@@ -23,9 +23,10 @@ import { buildCaseFile, caseFileName, emptyMeasure, type JobMeasure } from '../.
 import { buildSourceNameIndex, sourceLabel } from '../../lib/sim/sourceNames'
 import { buildBuffNames, EMPTY_SITUATION, mergeAsked, situationFor, situationScenario, type SituationInput } from '../../lib/sim/situation'
 import { buildBuffTexts } from '../../lib/sim/allyEffects'
-import { SimSituationEditor } from '../../components/admin/sim/SimSituationEditor'
-import { SimTargetPicker } from '../../components/admin/sim/SimTargetPicker'
-import { resolveTarget, type RaidCatalogSeason, type TargetSelection } from '../../components/admin/sim/simTarget'
+import type { RaidCatalogSeason } from '../../lib/sim/target'
+import { SimSituationEditor } from '../../components/sim/SimSituationEditor'
+import { SimVerifyTargetPicker } from '../../components/admin/sim/SimVerifyTargetPicker'
+import { resolveVerifyTarget, type VerifyTargetSelection } from '../../components/admin/sim/verifyTarget'
 import { SimJobCard } from '../../components/admin/sim/SimJobCard'
 import { SimChipEditor } from '../../components/admin/sim/SimChipEditor'
 
@@ -34,6 +35,7 @@ import { SimChipEditor } from '../../components/admin/sim/SimChipEditor'
 // 站長對帳用：載入配裝 → 養成假設 → 選首領 → 送 /sim/v1/run（管理者帶登入憑證，拿完整拆解）
 //   → 輸入遊戲內實測 → 逐項看誤差 → 匯出案例檔（放進私有 repo 成為回歸測試）。
 // 頁面只負責輸入與排版；所有數字由 Worker 算（決策 C1／C3），完整拆解用通用的 JSON 樹呈現（決策三）。
+// 目標、戰況、隊友效果、效果去處用 components/sim 的共用元件，遊戲編號與動作序號由這裡打開（showCodes、jobText）。
 // 管理者身分由 Worker 驗證；Worker 還沒設定允許名單時照常可用，只是結果停在 L1。
 //
 // 輸入（配裝代碼、假設、目標、實測、案例標題）存在本機 localStorage，重新整理不會丟；不寫 Firestore。
@@ -54,7 +56,7 @@ interface Persisted {
   perHit: boolean
   timing: SimScenarioV1['attack']['timing']
   probability: SimScenarioV1['probability']
-  target: TargetSelection
+  target: VerifyTargetSelection
   jobs: JobRow[]
   panel: Record<string, string>
   situation: SituationInput
@@ -227,7 +229,7 @@ export default function AdminSimVerifyPage() {
     }
     return out.sort((a, b) => b.season.seq - a.season.seq)
   }, [gd.raidSeasons, gd.stages, gd.bosses, drafts])
-  const target = useMemo(() => resolveTarget(catalog, s.target), [catalog, s.target])
+  const target = useMemo(() => resolveVerifyTarget(catalog, s.target), [catalog, s.target])
 
   // ── 面板覆寫 ──
   const panelOverrides = useMemo<PanelSnapshotV1 | undefined>(() => {
@@ -294,12 +296,12 @@ export default function AdminSimVerifyPage() {
     backpacks: data.backpacks, pilotSkills: gd.pilotSkills, exSkills: EX_SKILLS, trainings: TRAININGS, forms: data.forms, bosses: catalog.flatMap((c) => c.bosses),
   }), [data, gd.pilotSkills, catalog])
 
-  /** 效果來源 → 站上名稱；槽位代號換成武器名、部位、神經驅動分區 */
+  /** 效果來源 → 站上名稱（查不到的寫遊戲編號）；槽位代號換成武器名、部位、神經驅動分區 */
   const sourceText = useCallback((src: SourceRef) => sourceLabel(src, names, (slot) => {
     const zone = /^zone(\d+)$/.exec(slot)
     if (zone) return world.pilots.get(draft?.pilotId ?? '')?.neuralDrive?.[Number(zone[1])]?.name
     return SOURCE_SLOT[slot] ?? (built?.weaponKeys.some((w) => w.key === slot) ? weaponName(slot) : undefined)
-  }), [names, world, draft?.pilotId, built, weaponName])
+  }, { showCodes: true }), [names, world, draft?.pilotId, built, weaponName])
 
   /** 回應裡各結果的引擎面板合併（填入面板覆寫的起點） */
   const enginePanel = useMemo(() => Object.assign({}, ...(run?.response.results.map((r) => r.derived.panel) ?? [])) as Record<string, number>, [run])
@@ -441,7 +443,7 @@ export default function AdminSimVerifyPage() {
           {draftsError && <span className="text-[11px] text-accent-red">{draftsError}</span>}
           {catalog.length === 0 && !draftsBusy && <span className="text-[11px] text-text-dim">前台還沒有已發布的期；可加入草稿或改用手動</span>}
         </div>
-        <SimTargetPicker catalog={catalog} value={s.target} onChange={(target) => patch({ target })} />
+        <SimVerifyTargetPicker catalog={catalog} value={s.target} onChange={(target) => patch({ target })} resolved={target} />
       </section>
 
       {/* ── 4. 動作與面板覆寫 ── */}
@@ -507,6 +509,9 @@ export default function AdminSimVerifyPage() {
               buffNames={buffNames}
               buffTexts={buffTexts}
               sourceText={sourceText}
+              showCodes
+              jobText={(j) => `#${j + 1}`}
+              emptyText="先按一次「計算」，這裡會列出這套配裝還要知道的戰況（層數、距離、狀態…）；填好再算一次。"
             />
           </div>
         </details>
