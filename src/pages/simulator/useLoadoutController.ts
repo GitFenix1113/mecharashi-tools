@@ -84,7 +84,11 @@ export type ActivePicker =
   | { kind: 'backpack' }
   | null
 
-export function useLoadoutController() {
+/**
+ * `shareExtra`：接在「複製分享連結」後面的參數（傷害模式與目標，見 useDamageMode）。
+ * 書架、摘要與匯出圖的連結不帶 —— 那些只代表配裝本身。
+ */
+export function useLoadoutController({ shareExtra = '' }: { shareExtra?: string } = {}) {
   // 挑選器狀態先於狀態機宣告：send() 會順手清掉 hover 預覽
   const [picker, setPickerRaw] = useState<ActivePicker>(null)
   /**
@@ -555,7 +559,7 @@ export function useLoadoutController() {
 
   /** 一串代碼 → 可以直接貼給別人的絕對網址。**只有這一支**（剪貼簿與 QR 都問它）。 */
   const shareUrlFor = useCallback(
-    (code: string) => buildShareUrl(code, window.location.origin, import.meta.env.BASE_URL),
+    (code: string, extra?: string) => buildShareUrl(code, window.location.origin, import.meta.env.BASE_URL, extra),
     [],
   )
 
@@ -570,7 +574,7 @@ export function useLoadoutController() {
     }
   }, [])
 
-  /** 把任一串代碼變成連結並放進剪貼簿。書架的每張卡也走這一支 —— 兩處給的必須是同一種東西。 */
+  /** 把任一串代碼變成連結並放進剪貼簿（書架的每張卡）。與下面那支用同一個 `shareUrlFor`，兩處給的才是同一種東西。 */
   const copyLinkFor = useCallback(
     (code: string) => writeClipboard(shareUrlFor(code)),
     [writeClipboard, shareUrlFor],
@@ -578,8 +582,8 @@ export function useLoadoutController() {
 
   const copyShareLink = useCallback(async () => {
     const code = encodeCurrent()
-    setCopied(code && await copyLinkFor(code) ? 'link' : 'fail')
-  }, [encodeCurrent, copyLinkFor])
+    setCopied(code && await writeClipboard(shareUrlFor(code, shareExtra)) ? 'link' : 'fail')
+  }, [encodeCurrent, writeClipboard, shareUrlFor, shareExtra])
 
   // ── 神經驅動算力（PLAN-052-I D-1）──
   //

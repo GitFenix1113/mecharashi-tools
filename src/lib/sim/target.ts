@@ -15,6 +15,19 @@ export interface RaidCatalogSeason {
   source: 'published' | 'draft'
 }
 
+/** 前台的目錄：只列已發布的期，新的在前。 */
+export function publishedCatalog(seasons: readonly RaidSeason[], stages: readonly Stage[], bosses: readonly Boss[]): RaidCatalogSeason[] {
+  return seasons
+    .filter((s) => s.published)
+    .sort((a, b) => b.seq - a.seq)
+    .map((season) => ({
+      season,
+      stages: stages.filter((x) => x.raid?.seasonId === season.id),
+      bosses: bosses.filter((x) => x.seasonId === season.id),
+      source: 'published',
+    }))
+}
+
 /**
  * 訓練關卡「實彈訓練」（1-4）的木樁：不會行動、不佔武裝討伐每週名額，拿來做最乾淨的對帳。
  * 前排 9 具完全沒有額外機制；中央那具另帶固定比例傷害減免，一般單擊看不出差別，但基準一律用前排。

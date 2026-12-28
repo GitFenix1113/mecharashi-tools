@@ -36,6 +36,7 @@
     <tr><th>元件</th><td>
       <code>src/pages/simulator/LoadoutPage.tsx</code>：只負責排版（欄數、底部固定列）。舊 <code>SimulatorPage.tsx</code> 已下線刪除<br>
       · <code>useLoadoutController.ts</code>：狀態、草稿與分享連結的還原、所有動作<br>
+      · <code>useDamageMode.ts</code>＋<code>DamageModeBar</code>：「配裝｜傷害」的模式、目標與養成假設（PLAN-065-D B-3，開發中，只有管理者看得到）<br>
       · <code>LoadoutHud</code>／<code>LoadoutPilotColumn</code>／<code>LoadoutRigColumn</code>／<code>LoadoutContextColumn</code>：抬頭與左、中、右三欄<br>
       · <code>LoadoutPickers</code>＋<code>pickerConfig</code>：四種挑選器與它們的列、篩選晶片<br>
       · <code>LoadoutToolbar</code>／<code>LoadoutOverlays</code>／<code>LoadoutWidgets</code>：動作鍵、對話框與提示、共用小元件
@@ -68,6 +69,18 @@
       渲染端清洗會讓「存進去的」與「看到的」是兩個字串，而落盤的是髒的那個。
       未命名時欄位不存在。<strong>命名與雲端保存需登入（gate 掛 052-E）</strong>，
       未登入仍可配裝／分享／匯出。
+    </td></tr>
+    <tr><th>網址參數</th><td>
+      <code>b</code>：分享碼，套用後移除。<br>
+      以下是傷害模式（<code>src/lib/sim/damageParams.ts</code>），和 <code>b</code> 並存、不會被移除；沒開放的人帶著也只看到配裝模式：<br>
+      · <code>mode=damage</code>：傷害模式，沒寫就是配裝<br>
+      · <code>season</code>／<code>stage</code>／<code>d</code>／<code>boss</code>：武裝討伐的期、關卡、難度、首領；沒寫難度與首領＝最高難度、第一位<br>
+      · <code>dummy</code>：訓練木樁　· <code>aim</code>：瞄準部位，沒寫＝自動
+    </td></tr>
+    <tr><th>本機記憶</th><td>
+      配裝草稿 <code>mecharashi_loadout_draft</code>、書架 <code>mecharashi_loadout_shelf</code>。<br>
+      養成假設 <code>mecharashi_sim_growth_v1</code>（<code>src/lib/sim/growthMemory.ts</code>）：科研無／全滿、改裝階數、各機師的晶片合計。
+      不進分享碼與網址；沒存過或壞掉的欄位用預設（科研全滿、滿改、沒有晶片）。
     </td></tr>
   </table>
 </section>

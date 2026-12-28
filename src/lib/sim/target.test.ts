@@ -8,7 +8,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Boss, RaidSeason, Stage } from '../../types/boss.ts'
-import { resolveTarget, type RaidCatalogSeason } from './target.ts'
+import { publishedCatalog, resolveTarget, type RaidCatalogSeason } from './target.ts'
 
 const season = (seq: number, name: string, difficulties: readonly string[]): RaidSeason => ({
   id: `raid-${seq}`, seq, name, difficulties: [...difficulties],
@@ -84,4 +84,18 @@ test('訓練木樁：沒選＝前排、選了照選的送、瞄準自動不送',
 
   const centre = resolveTarget([], { mode: 'training', dummyId: 400901, part: 'body' })
   assert.deepEqual(centre.target, { kind: 'training', battleMapId: 4009, templateId: 400901, part: 'body' })
+})
+
+test('前台目錄：只列已發布的期、新的在前，關卡與首領各歸各期', () => {
+  const pub = (s: RaidSeason, published: boolean): RaidSeason => ({ ...s, published })
+  const bossOf = (id: string, seasonId: string): Boss => ({ ...boss(id, id, {}), seasonId })
+  const out = publishedCatalog(
+    [pub(season(11, '末路盡頭', ['d4']), true), pub(season(20, '還沒發布', ['d4']), false), pub(season(18, '逐火之心', ['d4']), true)],
+    [stage('raid-11', 1, {}), stage('raid-18', 1, {}), stage('raid-18', 2, {}), stage('raid-20', 1, {})],
+    [bossOf('b11', 'raid-11'), bossOf('b18', 'raid-18'), bossOf('b20', 'raid-20')],
+  )
+  assert.deepEqual(out.map((x) => [x.season.id, x.stages.map((s) => s.id), x.bosses.map((b) => b.id), x.source]), [
+    ['raid-18', ['raid-18-g1', 'raid-18-g2'], ['b18'], 'published'],
+    ['raid-11', ['raid-11-g1'], ['b11'], 'published'],
+  ])
 })

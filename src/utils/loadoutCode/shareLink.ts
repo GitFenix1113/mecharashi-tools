@@ -41,10 +41,11 @@ export function readShareCode(input: string | null | undefined): string | null {
  *
  * `base` 傳 `import.meta.env.BASE_URL`（GitHub Pages 的子路徑），`origin` 傳
  * `window.location.origin`。兩者都當參數收而不在這裡讀全域，是為了可單測。
+ * `extra` 是接在後面的其他參數（傷害模式與目標，見 lib/sim/damageParams.ts），不含開頭的 `&`。
  */
-export function buildShareUrl(code: string, origin: string, base = '/'): string {
+export function buildShareUrl(code: string, origin: string, base = '/', extra = ''): string {
   const b = base.endsWith('/') ? base : `${base}/`
-  return `${origin.replace(/\/$/, '')}${b}simulator?${SHARE_PARAM}=${code}`
+  return `${origin.replace(/\/$/, '')}${b}simulator?${SHARE_PARAM}=${code}${extra && `&${extra}`}`
 }
 
 /**
