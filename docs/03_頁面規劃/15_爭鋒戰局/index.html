@@ -55,7 +55,7 @@
     </div>
     <div class="card cyan">
       <h3>預測</h3>
-      <p>第 1、2 回合分開看，依出手順序列出每台最可能打誰與比例。點一台只看它的箭頭。準確率寫在清單下方。</p>
+      <p>最上方是我方勝率評估與隨機提醒。第 1、2 回合分開看，依出手順序列出每台最可能打誰與比例。點一台只看它的箭頭。準確率寫在清單下方。</p>
     </div>
     <div class="card blue">
       <h3>逐步看</h3>
@@ -76,7 +76,7 @@
   <div class="section-label orange">界線</div>
   <div class="section-title">刻意不做的</div>
   <div class="info-block">
-    不顯示勝率、勝負與傷害數字；不預測第 3 回合以後。規則核心是純函式（<code>src/lib/autochess/engine.ts</code>），
+    不顯示傷害數字；不預測第 3 回合以後誰打誰。勝率一定要和「有隨機、只是評估，不是保證」放在同一張卡，不能只留數字（<code>src/lib/autochess/winRate.ts</code>）。規則核心是純函式（<code>src/lib/autochess/engine.ts</code>），
     範圍的列舉順序會影響結果，改完一定要跑 <code>autochess.test.ts</code>。和傷害模擬（PLAN-065）互不引用。
   </div>
 </section>

@@ -167,7 +167,7 @@
 
   <div class="summary-row">
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--accent-green)">17</div>
+      <div class="summary-num" style="color:var(--accent-green)">18</div>
       <div class="summary-lbl">已完成</div>
     </div>
     <div class="summary-card">
@@ -179,7 +179,7 @@
       <div class="summary-lbl">待開始</div>
     </div>
     <div class="summary-card">
-      <div class="summary-num" style="color:var(--text-primary)">19</div>
+      <div class="summary-num" style="color:var(--text-primary)">20</div>
       <div class="summary-lbl">開發者任務</div>
     </div>
   </div>
@@ -187,16 +187,16 @@
   <div class="progress-wrap">
     <div class="progress-label">
       <span>整體完成度</span>
-      <span style="color:var(--accent-orange);">17 / 20</span>
+      <span style="color:var(--accent-orange);">18 / 21</span>
     </div>
     <div class="progress-bar-bg">
-      <div class="progress-bar-fill" style="width: 85%"></div>
+      <div class="progress-bar-fill" style="width: 86%"></div>
     </div>
   </div>
 
   <div class="impact-note">
     <strong>目標效果：</strong>
-    玩家看得懂 AI 怎麼選人，開打前大概知道會先打誰。只是粗略模擬，不放勝率。
+    玩家看得懂 AI 怎麼選人，開打前大概知道會先打誰。只是粗略模擬，勝率也只當評估。
   </div>
 </section>
 
@@ -214,7 +214,7 @@
     </div>
     <div class="task-row">
       <div>
-        <div class="task-desc">可到達範圍、選人、鎖定、出手順序、範圍落點改寫成 TypeScript 純函式，不含勝率計算。用 7,387 次出手核對：目標 99.44%，和原型逐筆比對 0 筆不同。羈絆的耐久、護盾、增傷、減傷與 AP 依遊戲內說明計算。</div>
+        <div class="task-desc">可到達範圍、選人、鎖定、出手順序、範圍落點改寫成 TypeScript 純函式（勝率另放 winRate.ts，見 E-1）。用 7,387 次出手核對：目標 99.44%，和原型逐筆比對 0 筆不同。羈絆的耐久、護盾、增傷、減傷與 AP 依遊戲內說明計算。</div>
         <div class="task-file">src/lib/autochess/engine.ts、bondEffects.ts</div>
       </div>
     </div>
@@ -504,6 +504,28 @@
       <div>
         <div class="task-desc">產生第二屆資料檔與圖示，用實戰紀錄核對後填上準確率。</div>
         <div class="task-file">src/data/autochess/season2.json</div>
+      </div>
+    </div>
+  </div>
+
+</section>
+
+<!-- Phase E -->
+<section class="section">
+  <div class="section-label orange">Phase E</div>
+  <div class="section-title">勝率評估</div>
+  <div class="section-desc">2026-12-28 站長指定加入，條件是一定要強調有隨機、只是評估。</div>
+
+  <div class="task-group" id="E-1">
+    <div class="task-group-header">
+      <div class="task-group-title">E-1 &nbsp; 我方勝率評估</div>
+      <div class="task-group-meta">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-desc">「預測」最上方顯示約幾成、落在哪一段、同一段過去實戰贏了幾場，提醒文字不收合；規則頁說明算法與核對表。用 162 場實戰的勝負校正，數字見計畫書「勝率只當評估」。</div>
+        <div class="task-file">src/lib/autochess/winRate.ts、src/components/autochess/WinRateCard.tsx、src/lib/autochess/seasons.ts（checked.winRate）</div>
       </div>
     </div>
   </div>
