@@ -178,7 +178,7 @@
     </div>
     <div class="meta-item">
       <div class="meta-label">狀態</div>
-      <div class="meta-value orange">已上線，活動結束後收尾</div>
+      <div class="meta-value orange">第一屆已上線，等第二屆</div>
     </div>
     <div class="meta-item">
       <div class="meta-label">前置依賴</div>
@@ -258,7 +258,11 @@
   </div>
   <div class="decision-block">
     <strong>決策八：活動結束後頁面保留</strong><br>
-    改標「活動已結束」，工具頁卡片往後排，不刪頁。之後若再開而且機體有調整，重跑資料與核對再恢復。
+    頁面依開放期間自動標示「尚未開放」「活動已結束」，不刪頁、不必手動改。
+  </div>
+  <div class="decision-block">
+    <strong>決策九：每一屆自己一份，互不共用</strong><br>
+    2026-12-28 站長提醒之後還有第二屆。機師、羈絆成員與門檻每屆都會改，共用一份的話，新一屆上線就會改掉舊連結的結果。所以：<ul style="margin:8px 0 0 16px;line-height:1.9;"><li>每屆一份資料檔、一組羈絆門檻、開放期間、準確率與已知近似，集中登記在 <code>seasons.ts</code></li><li>陣型碼的開頭就是第幾屆，現在已經分享出去的連結都是 <code>1.</code> 開頭，之後照樣能開</li><li>兩屆以上才會出現切換鈕；佈陣各記各的；還沒核對過的屆，頁面會直接寫「還沒核對」</li><li>引擎不會算的招式會讓測試變紅。以前會默默變成「打不到人」，畫面上看不出錯</li></ul>
   </div>
   <div class="info-block">
     <strong>傷害不分招式，只用一組通用值</strong><br>
@@ -276,6 +280,27 @@
   <div class="info-block">
     <strong>選定後打到倒為止</strong><br>
     站長的觀察和規則一致：手上有目標的 5,009 次攻擊，對方還活著卻換人的只有 41 次。規則頁把這點放在最前面。
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-label orange">Next Season</div>
+  <div class="section-title">第二屆預先盤點</div>
+  <div class="decision-block">
+    <strong>台版時間還沒公布</strong><br>
+    陸版第一屆 2026-07-16 開始、台版 2026-12-24，差約 5 個月；陸版第二屆 2026-12-10 開始，照同樣間隔推估<b>台版約在 2027 年 5 月下旬</b>。只是推估，以官方公告為準。
+  </div>
+  <div class="decision-block">
+    <strong>已經確定的變化</strong><br>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>新增 8 位機師：莉貝、艾登、污泥、隼人、禿鷲、梅利圖斯、莉莉婭、機械威廉（中文名以台版為準）。原本 49 位的武裝、招式、速度、選人方式都沒變</li><li>前 13 個羈絆的成員幾乎全部重排；韌甲模組改成 2／4／5 人、只對成員有效；新增「壓制模組」與「擾破者」，都和減益狀態有關</li><li>新增裝備：每台可帶 1 件，會影響耐久、傷害、AP 與<b>速度</b>，也就是出手順序；有一件會讓攜帶者固定最先行動</li><li>新增藏品與開局組合，多半只影響商店與金錢；有一件讓凱登算進所有羈絆</li><li>難度多一級「新手」，棋盤大小與佈陣區不變</li></ul>
+  </div>
+  <div class="warning-block">
+    <strong>到時候要補的</strong><br>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>三種新的範圍形狀：<code>Line2by3</code>、<code>Line5by3</code>、<code>Sector3by5</code></li><li>裝備：佈陣多一格可選，陣型碼在每台後面用 <code>-</code> 接裝備編號（現有字元不會用到 <code>-</code>，舊連結不受影響）</li><li>減益狀態：兩個新羈絆要知道對方身上有沒有減益</li><li>8 位新機師的頭像與實際耐久、2 張羈絆圖示、重新和實戰核對</li></ul>
+  </div>
+  <div class="info-block">
+    <strong>已經演練過</strong><br>
+    2026-12-28 用第二屆草稿在本機跑過一次：57 位機師、22 個羈絆能排陣、預測、分享、切換屆別；草稿沒有放進網站。
   </div>
 </section>
 
@@ -301,7 +326,7 @@
   </div>
   <div class="warning-block">
     <strong>已知的近似，頁面上要寫明</strong><br>
-    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>維娜拉拽後的落點是近似值</li><li>白月的擊退與安德森召喚的波奇沒有納入</li><li>征服領袖（上一場傷害最高的那台）玩家不會填，沒有算進去</li><li>導彈機體被封技時的後退還沒整理出規則</li></ul>
+    <ul style="margin:8px 0 0 16px;line-height:1.9;"><li>維娜拉拽後的落點是近似值</li><li>白月的擊退與賽文召喚的波奇沒有納入</li><li>征服領袖（上一場傷害最高的那台）玩家不會填，沒有算進去</li><li>導彈機體被封技時的後退還沒整理出規則</li></ul>
   </div>
 </section>
 
