@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { CARRIED_SKILL_SLOTS } from '../../types/loadout'
 import { EX_SKILLS } from '../../lib/exSkills'
@@ -13,13 +14,18 @@ import { Panel } from './LoadoutWidgets'
 import { LoadoutPickers } from './LoadoutPickers'
 import type { LoadoutController } from './useLoadoutController'
 
-/** 右欄：挑選器；沒開挑選器時放元件／模組／技能／特訓面板，都沒開就放武器清單與機甲的唯讀資訊 */
-export function LoadoutContextColumn({ c, isMobile }: { c: LoadoutController; isMobile: boolean }) {
+/**
+ * 右欄：挑選器；沒開挑選器時放元件／模組／技能／特訓面板，都沒開就放武器清單與機甲的唯讀資訊。
+ * `detail`：傷害模式用傷害明細取代最後那一種；挑選器與各面板兩個模式共用，切換時開著的不會關掉。
+ */
+export function LoadoutContextColumn({ c, isMobile, detail }: { c: LoadoutController; isMobile: boolean; detail?: ReactNode }) {
   const {
     ctx, world, state, send, resolve, budget, effectivePicker, skillMap, skillsLoading, exSkillId, equippedKinds,
     openRow, openRowKey, setOpenRowKey, openModuleRef, setOpenModulePos, openSkillIndex, setOpenSkillIndex,
     openTraining, setOpenTraining, trainings, trainingCtx, weaponScopes,
   } = c
+  /** 挑選器與各面板都沒開 */
+  const idle = (isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex === null && !openTraining
   return (
     <div className="min-w-0 space-y-3">
       {!isMobile && <LoadoutPickers c={c} useSheet={false} />}
@@ -102,7 +108,9 @@ export function LoadoutContextColumn({ c, isMobile }: { c: LoadoutController; is
         />
       )}
 
-      {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex === null && !openTraining && ctx.mech && (
+      {idle && detail}
+
+      {idle && !detail && ctx.mech && (
         <Panel title="武器與元件">
           <WeaponComponentList
             ctx={ctx}
@@ -119,7 +127,7 @@ export function LoadoutContextColumn({ c, isMobile }: { c: LoadoutController; is
              並且**不再受挑選器開合影響** —— 開著挑選器挑武器時仍看得到目前的技能與加成，
              那正是要比較的時候。 */}
 
-      {(isMobile || !effectivePicker) && !openRow && !openModuleRef && openSkillIndex === null && !openTraining && ctx.mech && (
+      {idle && !detail && ctx.mech && (
         <>
           {/* 四部位表 —— PLAN-052-G Phase D 復原（下架的兩個理由現在都不成立了）。
               下架時的理由逐字是「四個部位現在 100% 固定來自本機甲，這裡列出來只是把

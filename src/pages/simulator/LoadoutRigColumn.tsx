@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { LayoutBreakpoint } from '../../hooks/useLayoutBreakpoint'
 import { slotKey } from '../../types/slots'
 import { mechWeightClassOf, mechWeightShort } from '../../data/mechWeightClasses'
@@ -18,8 +19,8 @@ import { NdPanel } from './LoadoutPilotColumn'
 import { PasteCodeButton, ShelfButton } from './LoadoutToolbar'
 import type { LoadoutController } from './useLoadoutController'
 
-/** 中欄：槽位圖。兩欄／單欄版把機師卡疊在它上面 */
-export function LoadoutRigColumn({ c, bp, isMobile }: { c: LoadoutController; bp: LayoutBreakpoint; isMobile: boolean }) {
+/** 中欄：槽位圖，兩個模式共用。兩欄／單欄版把機師卡疊在它上面，傷害模式換成 `lead`（同 `LoadoutPilotColumn`） */
+export function LoadoutRigColumn({ c, bp, isMobile, lead }: { c: LoadoutController; bp: LayoutBreakpoint; isMobile: boolean; lead?: ReactNode }) {
   const {
     ctx, data, world, state, send, setKeys, activeKey, budget, previewBudget, lockedForms, lockedCards,
     effectivePicker, setPicker, hovered, hoverSegment, openSlot, clearSlot, openComponents, openModule, openModulePos,
@@ -40,13 +41,13 @@ export function LoadoutRigColumn({ c, bp, isMobile }: { c: LoadoutController; bp
           <ShelfButton c={c} />
         </div>
       )}
-      {bp !== 'wide' && (
+      {bp !== 'wide' && (lead ?? (
         <PilotIdentityCard
           pilot={ctx.pilot}
           onChange={() => setPicker({ kind: 'pilot' })}
           compact={bp === 'narrow'}
         />
-      )}
+      ))}
       {/* ⚠ 窄版的天賦條只留縮圖不留名稱（`compact`）：這一欄同時是槽位圖那一欄，
           四個天賦名一路排下來會把槽位圖推出首屏。 */}
       {bp !== 'wide' && (

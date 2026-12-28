@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { NdPowerBar } from '../../components/common/NdPowerBar'
 import { PilotIdentityCard } from '../../components/loadout/PilotIdentityCard'
 import { PilotTalentStrip } from '../../components/loadout/PilotTalentStrip'
@@ -5,12 +6,15 @@ import { HUD } from '../../components/loadout/loadoutTheme'
 import { Panel } from './LoadoutWidgets'
 import type { LoadoutController } from './useLoadoutController'
 
-/** 左欄（只有三欄版有）：機師身分卡、天賦、神經驅動。其餘版面由 `LoadoutRigColumn` 疊在槽位圖上下 */
-export function LoadoutPilotColumn({ c }: { c: LoadoutController }) {
+/**
+ * 左欄（只有三欄版有）：機師身分卡、天賦、神經驅動。其餘版面由 `LoadoutRigColumn` 疊在槽位圖上下。
+ * `lead`：傷害模式用戰況與養成取代機師卡；天賦與神經驅動留著，兩者都會影響傷害。
+ */
+export function LoadoutPilotColumn({ c, lead }: { c: LoadoutController; lead?: ReactNode }) {
   const { ctx, state, send, setPicker, skillMap, skillsLoading } = c
   return (
     <div className="space-y-3 min-w-0">
-      <PilotIdentityCard pilot={ctx.pilot} onChange={() => setPicker({ kind: 'pilot' })} />
+      {lead ?? <PilotIdentityCard pilot={ctx.pilot} onChange={() => setPicker({ kind: 'pilot' })} />}
       {/* 天賦條緊貼機師卡：兩者回答的是同一個問題（「這位機師帶來什麼」），
           而專武強化只有在天賦旁邊才對比得起來 */}
       <PilotTalentStrip

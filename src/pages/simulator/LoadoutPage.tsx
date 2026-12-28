@@ -6,7 +6,10 @@ import { HUD } from '../../components/loadout/loadoutTheme'
 import { useLoadoutController } from './useLoadoutController'
 import { useDamageMode } from './useDamageMode'
 import { useDamageCalc } from './useDamageCalc'
-import { DamageModeBar } from './DamageModeBar'
+import { DamageModeSwitch } from './DamageModeSwitch'
+import { DamageTargetBar } from './DamageTargetBar'
+import { DamageSetupPanel } from './DamageSetupPanel'
+import { DamageDetailPanel } from './DamageDetailPanel'
 import { LoadoutHud } from './LoadoutHud'
 import { ActionButtons } from './LoadoutToolbar'
 import { LoadoutPilotColumn } from './LoadoutPilotColumn'
@@ -28,6 +31,9 @@ import { LoadoutOverlays } from './LoadoutOverlays'
 //
 // 這一支**只負責排版**：狀態、還原與動作都在 `useLoadoutController()`，各欄的內容在同夾的元件（PLAN-065-D B-1）；
 // 「配裝｜傷害」的模式、目標與養成假設在 `useDamageMode()`（B-3），算傷害在 `useDamageCalc()`（B-4）。
+//
+// ⚠ 兩個模式**共用同一棵畫面**（C-1）：傷害模式只多一列目標與結果，並換掉左欄的機師卡、右欄沒開面板時的內容。
+//   不要拆成兩份版面來切換 —— 那會把開著的挑選器、打到一半的搜尋字、展開的面板一起洗掉。
 
 export default function LoadoutPage() {
   const bp = useLayoutBreakpoint()
@@ -63,6 +69,9 @@ export default function LoadoutPage() {
   const raisedBottom = `calc(3.5rem + ${barPx}px + 0.75rem + env(safe-area-inset-bottom))`
 
   const showBanner = state.draft.pilotId ? hasIndependentLoadouts(state.draft.pilotId, data.forms) : false
+
+  /** 傷害模式的戰況與養成：三欄版放左欄，其餘疊在槽位圖上方 —— 都是原本放機師卡的位置 */
+  const setup = damage.active ? <DamageSetupPanel damage={damage} pilotId={state.draft.pilotId} /> : undefined
 
   // ── 版面：三欄／兩欄／單欄 ──
   //
@@ -108,21 +117,35 @@ export default function LoadoutPage() {
       // 內容要讓開，否則最後一個面板永遠被蓋住一半
       style={bp === 'narrow' ? { paddingBottom: `calc(${barPx}px + 1.25rem + env(safe-area-inset-bottom))` } : undefined}
     >
-      <header className="mb-3">
-        <div className={`${HUD.label} text-accent-orange`}>Loadout Simulator</div>
-        <h1 className={`${HUD.sectionTitle} text-text-primary`}>配裝模擬器</h1>
-        <p className={`${HUD.body} text-text-dim mt-0.5`}>
-          選機師與機甲，在槽位上配武器與背包，即時看到與遊戲一致的重量／出力。
-        </p>
+      <header className="mb-3 flex items-start justify-between gap-3">
+        <div>
+          <div className={`${HUD.label} text-accent-orange`}>Loadout Simulator</div>
+          <h1 className={`${HUD.sectionTitle} text-text-primary`}>配裝模擬器</h1>
+          <p className={`${HUD.body} text-text-dim mt-0.5`}>
+            {damage.active
+              ? '選一個目標，看這套配裝的每把武器打多痛；換裝備會馬上重算。'
+              : '選機師與機甲，在槽位上配武器與背包，即時看到與遊戲一致的重量／出力。'}
+          </p>
+        </div>
+        {damage.allowed && <DamageModeSwitch damage={damage} />}
       </header>
 
       {/* ⚠ 常駐橫幅，不是「暫時的公告」：這一版明確不做的東西必須講清楚，
           否則玩家會把「找不到」當成 bug（決策四）。 */}
       <div className="hud-cut mb-3 border border-accent-cyan/25 bg-accent-cyan/5 px-3.5 py-2.5 text-[12px] text-text-secondary leading-relaxed">
-        本版提供<strong className="text-text-primary">槽位配裝、重量／出力計算、元件、模組槽、部件混搭、形態分頁、分享碼與雲端存檔</strong>。
-        武器改裝<strong className="text-text-primary">尚在後續階段</strong>；
-        傷害數字因官方公式未知，本站不提供猜測值
-        （<strong className="text-text-primary">元件的觸發機率</strong>同理，面板只列出配對關係與 Lv）。
+        {damage.active ? (
+          <>
+            傷害是依遊戲資料<strong className="text-text-primary">推算</strong>的，還沒有逐項實測。
+            目前只算一次主動攻擊；<strong className="text-text-primary">追擊、連續攻擊、反擊與整場總傷害</strong>還沒算進去。
+          </>
+        ) : (
+          <>
+            本版提供<strong className="text-text-primary">槽位配裝、重量／出力計算、元件、模組槽、部件混搭、形態分頁、分享碼與雲端存檔</strong>。
+            武器改裝<strong className="text-text-primary">尚在後續階段</strong>；
+            傷害數字因官方公式未知，本站不提供猜測值
+            （<strong className="text-text-primary">元件的觸發機率</strong>同理，面板只列出配對關係與 Lv）。
+          </>
+        )}
         {/* ⚠ 052-E E-4（2026-08-29）：拿掉「部件混搭、雲端存檔尚在後續階段」——
             部件混搭在 052-G Phase D 就出貨了（052-K E-3 記過，但當時歸屬 052-G 而它已歸檔，
             等於沒人認領），雲端存檔則由 052-E 出貨。兩者都改列進「本版提供」。
@@ -142,18 +165,18 @@ export default function LoadoutPage() {
         )}
       </div>
 
-      {damage.allowed && <DamageModeBar damage={damage} calc={calc} pilotId={state.draft.pilotId} />}
-
       <LoadoutHud c={c} bp={bp} />
+
+      {damage.active && <DamageTargetBar damage={damage} calc={calc} />}
 
       {loading && (
         <p className="text-[13px] text-text-dim py-8 text-center">載入遊戲資料中…</p>
       )}
 
       <div className={gridClass}>
-        {bp === 'wide' && <LoadoutPilotColumn c={c} />}
-        <LoadoutRigColumn c={c} bp={bp} isMobile={isMobile} />
-        <LoadoutContextColumn c={c} isMobile={isMobile} />
+        {bp === 'wide' && <LoadoutPilotColumn c={c} lead={setup} />}
+        <LoadoutRigColumn c={c} bp={bp} isMobile={isMobile} lead={setup} />
+        <LoadoutContextColumn c={c} isMobile={isMobile} detail={damage.active ? <DamageDetailPanel calc={calc} /> : undefined} />
       </div>
 
       {isMobile && <LoadoutPickers c={c} useSheet />}

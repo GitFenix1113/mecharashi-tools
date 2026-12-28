@@ -1,0 +1,51 @@
+import { simErrorText } from '../../lib/sim/simClient'
+import { SimTargetPicker } from '../../components/sim/SimTargetPicker'
+import { HUD, HUD_BTN, HUD_PANEL } from '../../components/loadout/loadoutTheme'
+import { DamageNumbers } from './DamageNumbers'
+import type { DamageCalc } from './useDamageCalc'
+import type { DamageMode } from './useDamageMode'
+
+// 傷害模式抬頭下方的一整列（PLAN-065-D C-1）：左邊打誰，右邊目前選的武器打多痛。
+// 放在三欄外面：右欄開著挑選器換裝備時，數字也要看得到。
+// 目標挑選器的樣式在 C-2、結果列的完整內容（單擊、命中率、暴擊率、和上一次的差距）在 C-3。
+
+export function DamageTargetBar({ damage, calc }: { damage: DamageMode; calc: DamageCalc }) {
+  const { selection, setSelection, catalog, catalogLoading, catalogError, target } = damage
+  const { weapons, entries, focus, busy, error, retry, problem } = calc
+  const weapon = weapons.find((w) => w.key === focus?.weaponKey)
+  return (
+    <section className={`${HUD_PANEL} mb-3 px-3.5 py-3 grid gap-x-6 gap-y-3 md:grid-cols-2`}>
+      <div className="min-w-0 space-y-1.5">
+        <h2 className={`${HUD.labelCjk} text-text-dim`}>目標</h2>
+        <SimTargetPicker
+          catalog={catalog}
+          value={selection}
+          onChange={setSelection}
+          reason={catalogLoading || catalogError ? undefined : target.reason}
+        />
+        {catalogLoading && <p className="text-[12px] text-text-dim">載入首領資料中…</p>}
+        {catalogError && <p className="text-[12px] text-accent-red">首領資料載入失敗：{catalogError.message}</p>}
+      </div>
+
+      <div className="min-w-0 space-y-1.5" aria-busy={busy}>
+        <h2 className={`${HUD.labelCjk} text-text-dim`}>一次行動的傷害（推算）</h2>
+        {problem && <p className="text-[12px] text-text-dim">{problem}</p>}
+        {!problem && !target.target && !catalogLoading && <p className="text-[12px] text-text-dim">選好目標就會開始算傷害。</p>}
+        {!problem && target.target && weapon && (
+          <>
+            <p className={`${HUD.bodyStrong} text-text-primary`}>
+              {weapon.name}<span className="text-[12px] font-normal text-text-dim">（{weapon.where}）</span>
+            </p>
+            <DamageNumbers entry={entries.get(weapon.key)} busy={busy} large />
+          </>
+        )}
+        {error != null && (
+          <p className="text-[12px] text-accent-red">
+            {simErrorText(error)}
+            <button type="button" onClick={retry} disabled={busy} className={`${HUD_BTN} ml-2 px-2 py-0.5 text-[12px]`}>再試一次</button>
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
