@@ -1,6 +1,6 @@
 import type { SourceRef } from '../../lib/sim/contract'
 import {
-  defaultText, overMax, parseSwitch, switchGroup, SWITCH_GROUPS, switchLabels,
+  defaultText, overMax, parseSwitch, switchGroup, SWITCH_GROUPS, switchLabels, yesNo,
   type AskedSwitch, type CodeOption, type SituationInput, type SwitchGroup,
 } from '../../lib/sim/situation'
 import { FIELD, fieldBorder } from './fieldTone'
@@ -41,7 +41,7 @@ export function SimSwitchList({ value, onChange, groups, buffNames, sourceText, 
     const bad = parseSwitch(s, text) === undefined
     const over = overMax(s, text)
     const usedBy = s.jobs.length === 0 ? '這次沒用到' : note?.(s)
-    const [yes, no] = s.tier === 'T1b' ? ['發生', '不發生'] : ['有', '沒有']
+    const [yes, no] = yesNo(s)
     return (
       <div key={s.id} className="flex items-start justify-between gap-2 @min-[520px]:flex-row-reverse @min-[520px]:justify-end">
         <div className="min-w-0 pt-1 leading-snug">

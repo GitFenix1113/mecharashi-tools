@@ -341,7 +341,7 @@ export interface ScenarioSwitch {
   options?: string[]
   /** 這個開關來自哪些效果來源（UI 據此找站上實體顯示名稱）。 */
   sources: SourceRef[]
-  /** UI 分區：'T1b' 情境開關、'T2b' 狀態存在宣告、'T2c' 狀態層數宣告、'num' 數值輸入。 */
+  /** UI 分區：'T1b' 情境開關、'T2b' 狀態存在宣告、'T2c' 狀態層數宣告、'num' 數值輸入，或不屬於層數與狀態的是非題。 */
   tier: 'T1b' | 'T2b' | 'T2c' | 'num'
   /** 切換這個開關造成的結果變化（%）；只在 wantSwitchImpact 時回傳。 */
   impact?: number

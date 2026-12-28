@@ -77,7 +77,7 @@ export function DamageSetupPanel({ damage, calc: { situation, panel, names, weap
           出手前的狀態，只列這套配裝用得到的。都不填就是「開場」；「疊滿」是能疊的層數與狀態全部到上限，不看你填幾層。
         </p>
         <SimSituationEditor
-          value={view} onChange={update} onFill={situation.fillAll} hp={situation.hp} groups={['num', 'self', 'target']}
+          value={view} onChange={update} onFill={situation.fillAll} hp={situation.hp} groups={['num', 'act', 'self', 'target']}
           {...names} note={situation.note}
           emptyText="選好目標、算過一次之後，這裡會列出要填的層數、距離與狀態。"
           allyHint="加了之後數字沒變，就是對目前這把武器沒有作用。"

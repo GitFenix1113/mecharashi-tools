@@ -99,5 +99,5 @@ export function assumptionText({ growth: { research, refit }, chips, panel, luck
     chips > 0 ? `晶片已填 ${chips} 項` : '沒有晶片',
     ...(panel > 0 ? [`面板改用你填的 ${panel} 項`] : []),
   ].join('、')
-  return `以${text}計算；靠運氣的效果沒有指定的當作${luck === 'always' ? '發生' : '不發生'}。`
+  return `只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以${text}計算；靠運氣的效果沒有指定的當作${luck === 'always' ? '發生' : '不發生'}。`
 }

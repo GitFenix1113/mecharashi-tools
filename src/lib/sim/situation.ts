@@ -69,10 +69,10 @@ export function mergeAsked(prev: SituationInput, results: readonly SimResultV1[]
 const sameSource = (a: ScenarioSwitch['sources'][number], b: ScenarioSwitch['sources'][number]) =>
   a.kind === b.kind && a.id === b.id && a.level === b.level && a.slot === b.slot && a.owner === b.owner
 
-/** 換了機師時只留數字類的欄位；同一位機師換裝備不動，方便比較。 */
+/** 換了機師時只留位置與數量（層數、狀態、彈藥是那位機師的配裝才有的）；同一位機師換裝備不動，方便比較。 */
 export function situationFor(input: SituationInput, pilotId: string | undefined): SituationInput {
   if (input.pilotId === pilotId || pilotId === undefined) return input
-  const asked = input.asked.filter((s) => s.tier === 'num')
+  const asked = input.asked.filter((s) => switchGroup(s) === 'num')
   const keep = new Set(asked.map((s) => s.id))
   return { ...input, pilotId, asked, values: Object.fromEntries(Object.entries(input.values).filter(([k]) => keep.has(k))) }
 }
@@ -123,7 +123,7 @@ export function filledCount(input: SituationInput): number {
   return Object.keys(switches).length + Object.keys(numeric).length
 }
 
-/** 會疊的層數、狀態有沒有在身上，全部填成上限（看「疊滿」時是多少）。距離、耐久、靠運氣的不動。 */
+/** 會疊的層數、狀態有沒有在身上，全部填成上限（看「疊滿」時是多少）。距離、地形、耐久、靠運氣的不動。 */
 export function fillStacks(input: SituationInput): Record<string, string> {
   const values = { ...input.values }
   for (const s of input.asked) {
@@ -158,12 +158,25 @@ const FIXED: Readonly<Record<string, string>> = {
   targets: '這次打到幾個目標',
   ap: '出手前的 AP',
   'ap:spent': '這次花掉的 AP',
+  ammo: '出手前彈倉剩幾發',
+  extra: '這次是再攻擊',
+  sameTarget: '和上次攻擊同一個目標',
+  spend: '這次要消耗幾層',
+  'counter:yes': '目標可以反擊',
+  'counter:no': '目標無法反擊',
+  'line:0': '目標在斜格方向',
+  'line:1': '目標在同一直線上',
+  'line:2': '目標在同一直線上',
+  'squad:otherJobs': '不同職業的隊友數',
+  'squad:hurt': '耐久不滿的我方數（含自己）',
   'hp:target:body': '目標軀幹剩餘耐久（%）',
   'hp:target:larm': '目標左臂剩餘耐久（%）',
   'hp:target:rarm': '目標右臂剩餘耐久（%）',
   'hp:target:leg': '目標腿部剩餘耐久（%）',
 }
 const WHO: Readonly<Record<string, string>> = { ally: '友軍', enemy: '敵機', all: '機體' }
+const SLOT: Readonly<Record<string, string>> = { 0: '左手', 1: '右手', 2: '左肩', 3: '右肩', 4: '背部' }
+const TERRAIN: Readonly<Record<string, string>> = { 0: '地形效果', 4: '燃燒地形', 5: '領域', 7: '煙幕' }
 const COUNTED: Readonly<Record<string, string>> = { 1: '增益效果', 2: '減益效果', 3: '增益與減益效果' }
 
 /** 要不要把查不到名稱的東西寫成遊戲編號。預設不寫，玩家看不懂；驗證台對帳要用，才打開。 */
@@ -174,6 +187,7 @@ function areaText(n: number, showCodes: boolean): string {
   if (n === -1) return '武器射程內'
   if (n >= 3 && n <= 7) return `周圍 ${n - 2} 格內`
   if (n === 30 || n === 31) return `周圍 ${n - 29} 圈內`
+  if (n === 64) return '場上'
   return showCodes ? `範圍 ${n} 內` : '特定範圍內'
 }
 
@@ -186,8 +200,16 @@ export function switchLabel(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, st
   if (fixed) return fixed
   const near = /^near:(\w+):(-?\d+)$/.exec(s.id)
   if (near) return `${areaText(Number(near[2]), showCodes)}的${WHO[near[1]] ?? '符合條件的機體'}數`
-  const besideTarget = /^near:target:ally:(\d+)$/.exec(s.id)
-  if (besideTarget) return `目標${areaText(Number(besideTarget[1]), showCodes)}的其他友軍數`
+  const besideTarget = /^near:target:(ally|foe):(\d+)$/.exec(s.id)
+  if (besideTarget) return `目標${areaText(Number(besideTarget[2]), showCodes)}的其他${besideTarget[1] === 'foe' ? '敵機' : '友軍'}數`
+  const reloading = /^reloading:(\d+)$/.exec(s.id)
+  if (reloading) return `${SLOT[reloading[1]] ?? ''}武器正在裝填`
+  if (/^tempHp:\d+$/.test(s.id)) return '身上有臨時耐久'
+  const terrain = /^terrain:(self|target):(\d+):(\d+)(:own)?$/.exec(s.id)
+  if (terrain) {
+    const [, who, type, side, own] = terrain
+    return `${who === 'self' ? '自己' : '目標'}站在${own ? '自己製造的' : side === '1' ? '友方' : side === '2' ? '敵方' : ''}${TERRAIN[type] ?? '特定地形效果'}上`
+  }
   const count = /^count:(target:)?(\d+)$/.exec(s.id)
   if (count) return `${count[1] ? '目標' : '自己'}身上的${COUNTED[count[2]] ?? '特定效果'}數`
   const buff = /^(stack|layers|layers:target):(\d+)$/.exec(s.id)
@@ -236,9 +258,13 @@ export function splitWarnings(result: SimResultV1, values: Readonly<Record<strin
   }
 }
 
+/** 是非題的兩個答案怎麼寫：靠運氣的、出手時的情況、有沒有某個狀態，說法不同。 */
+export const yesNo = (s: ScenarioSwitch): readonly [yes: string, no: string] =>
+  s.tier === 'T1b' ? ['發生', '不發生'] : s.tier === 'num' ? ['是', '否'] : ['有', '沒有']
+
 /** 沒填時引擎採用什麼。 */
 export function defaultText(s: ScenarioSwitch): string {
-  if (s.kind === 'bool') return s.tier === 'T1b' ? (s.default ? '發生' : '不發生') : s.default ? '有' : '沒有'
+  if (s.kind === 'bool') return yesNo(s)[s.default ? 0 : 1]
   if (s.default === -1) return '不計入'
   return s.kind === 'percent' ? `${s.default}%` : s.kind === 'stacks' ? `${s.default} 層` : String(s.default)
 }
@@ -252,17 +278,19 @@ export function currentText(s: ScenarioSwitch, text: string | undefined): string
 /** 請求裡實際送的值；沒送的寫「沒填，當作…」。 */
 export function givenText(s: ScenarioSwitch, v: boolean | number | string | undefined): string {
   if (v === undefined) return s.default === -1 ? '沒填，不計入' : `沒填，當作${/^\d/.test(defaultText(s)) ? ' ' : ''}${defaultText(s)}`
-  if (typeof v === 'boolean') return s.tier === 'T1b' ? (v ? '發生' : '不發生') : v ? '有' : '沒有'
+  if (typeof v === 'boolean') return yesNo(s)[v ? 0 : 1]
   if (s.kind === 'percent') return `${v}%`
   return s.kind === 'stacks' ? `${Math.min(Number(v), s.max ?? Infinity)} 層` : String(v)
 }
 
-export type SwitchGroup = 'num' | 'self' | 'target' | 'luck'
+export type SwitchGroup = 'num' | 'act' | 'self' | 'target' | 'luck'
 export const SWITCH_GROUPS: ReadonlyArray<{ key: SwitchGroup; title: string }> = [
   { key: 'num', title: '位置與數量' },
+  { key: 'act', title: '這次出手' },
   { key: 'self', title: '自己身上' },
   { key: 'target', title: '目標身上' },
   { key: 'luck', title: '靠運氣' },
 ]
+const ABOUT_ACT = /^(ammo|spend|extra|sameTarget|counter:.*|reloading:.*)$/
 export const switchGroup = (s: ScenarioSwitch): SwitchGroup =>
-  s.tier === 'num' ? 'num' : s.tier === 'T1b' ? 'luck' : s.side === 'def' ? 'target' : 'self'
+  ABOUT_ACT.test(s.id) ? 'act' : s.id.startsWith('tempHp:') ? 'self' : s.tier === 'num' ? 'num' : s.tier === 'T1b' ? 'luck' : s.side === 'def' ? 'target' : 'self'

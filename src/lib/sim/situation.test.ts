@@ -4,7 +4,7 @@ import type { GameBuff } from '../../types/index.ts'
 import type { ScenarioSwitch, SimResultV1, SourceRef } from './contract.ts'
 import { buildLedger, byReason, effectNames } from './ledger.ts'
 import {
-  buildBuffNames, currentText, defaultText, EMPTY_SITUATION, filledCount, fillStacks, mergeAsked, overMax, parseSwitch, situationFor, situationScenario, splitWarnings, switchGroup, switchLabel, switchLabels,
+  buildBuffNames, currentText, defaultText, EMPTY_SITUATION, filledCount, fillStacks, givenText, mergeAsked, overMax, parseSwitch, situationFor, situationScenario, splitWarnings, switchGroup, switchLabel, switchLabels, yesNo,
   type AskedSwitch, type SituationInput,
 } from './situation.ts'
 
@@ -17,6 +17,7 @@ const result = (job: number, switches: ScenarioSwitch[], L1?: SimResultV1['L1'])
 
 const DISTANCE = sw('distance', { kind: 'int', tier: 'num', default: -1, max: 30 })
 const HAS = sw('layers:7100109', { kind: 'bool', tier: 'T2b', default: false, min: undefined, max: undefined })
+const flag = (id: string) => sw(id, { kind: 'bool', tier: 'num', default: false, min: undefined, max: undefined })
 const PROC = sw('proc:100341', { kind: 'bool', tier: 'T1b', default: false, min: undefined, max: undefined })
 const ALLY = { key: 'dmgUp', id: 7100304, layers: '1' }
 const PART = sw('hp:target:body', { kind: 'percent', side: 'def', tier: 'num', default: 100, max: 100 })
@@ -65,12 +66,15 @@ test('選了隊友效果後引擎重複列出的那一格不問、不算沒填�
   assert.deepEqual([row.counted, row.switches.map((s) => s.id)], [true, ['layers:target:530572']])
 })
 
-test('situationFor：換機師只留數字類與隊友效果；同一位機師、還沒載入配裝都不動', () => {
+test('situationFor：換機師只留位置與數量、隊友效果；同一位機師、還沒載入配裝都不動', () => {
   const input: SituationInput = { targetHp: '50', selfHp: '', pilotId: 'a', asked: [asked(DISTANCE), asked(HAS)], values: { distance: '3', 'layers:7100109': 'yes' }, allies: [ALLY] }
   assert.equal(situationFor(input, 'a'), input)
   assert.equal(situationFor(input, undefined), input)
   const b = situationFor(input, 'b')
   assert.deepEqual([b.values, b.asked.map((s) => s.id), b.targetHp, b.pilotId, b.allies], [{ distance: '3' }, ['distance'], '50', 'b', [ALLY]])
+  // 地形是站位，留著；彈藥、再攻擊看的是那位機師的這次出手，不留
+  const more = { ...input, asked: [flag('terrain:self:4:0'), flag('extra'), sw('ammo')].map((s) => asked(s)), values: { 'terrain:self:4:0': 'yes', extra: 'yes', ammo: '2' } }
+  assert.deepEqual(situationFor(more, 'b').values, { 'terrain:self:4:0': 'yes' })
 })
 
 test('parseSwitch：空的不送、範圍外與格式不對算填錯', () => {
@@ -98,6 +102,14 @@ test('fillStacks：層數填上限、狀態填有；距離與靠運氣的不動'
   assert.deepEqual(v, { distance: '3', 'layers:7100109': 'yes', 'stack:1': '8' })
 })
 
+test('出手時的情況：不跟著「全部疊滿」打開；自成一組，答案寫是或否', () => {
+  const list = ['extra', 'sameTarget', 'counter:no', 'reloading:3', 'terrain:target:4:0', 'line:0', 'tempHp:0'].map((id) => flag(id))
+  assert.deepEqual(fillStacks({ ...EMPTY_SITUATION, asked: list.map((s) => asked(s)) }), {})
+  assert.deepEqual([...list, sw('ammo'), sw('spend')].map(switchGroup), ['act', 'act', 'act', 'act', 'num', 'num', 'self', 'act', 'act'])
+  assert.deepEqual([defaultText(list[0]), givenText(list[0], true), givenText(list[0], undefined)], ['否', '是', '沒填，當作否'])
+  assert.deepEqual([yesNo(HAS), yesNo(PROC)], [['有', '沒有'], ['發生', '不發生']])
+})
+
 test('buildBuffNames：分級用該級名稱；好幾級共用編號時用總名', () => {
   const names = buildBuffNames([
     { name: '傷害提升', levels: [{ level: 1, name: '傷害提升Ⅰ', gameRef: { bufIds: [1] } }, { level: 2, gameRef: { bufIds: [2] } }] },
@@ -117,6 +129,14 @@ test('switchLabel：常見的鍵有說法；BUFF 查名稱；認不得就用來�
   assert.equal(label('near:ally:30'), '周圍 1 圈內的友軍數')
   assert.equal(label('near:target:ally:6'), '目標周圍 4 格內的其他友軍數')
   assert.equal(label('near:f10:99'), '特定範圍內的符合條件的機體數')
+  assert.equal(label('near:f52:64'), '場上的符合條件的機體數')
+  assert.equal(label('near:target:foe:4'), '目標周圍 2 格內的其他敵機數')
+  assert.equal(label('terrain:target:4:0'), '目標站在燃燒地形上')
+  assert.equal(label('terrain:self:0:1'), '自己站在友方地形效果上')
+  assert.equal(label('terrain:self:11:1:own'), '自己站在自己製造的特定地形效果上')
+  assert.equal(label('reloading:3'), '右肩武器正在裝填')
+  assert.equal(label('tempHp:0'), '身上有臨時耐久')
+  assert.equal(label('ammo'), '出手前彈倉剩幾發')
   assert.equal(switchLabel(sw('near:f10:99'), names, '', { showCodes: true }), '範圍 99 內的符合條件的機體數')
   assert.equal(label('count:1'), '自己身上的增益效果數')
   assert.equal(label('count:target:2'), '目標身上的減益效果數')

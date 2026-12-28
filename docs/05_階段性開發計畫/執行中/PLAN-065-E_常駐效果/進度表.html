@@ -165,14 +165,14 @@
   <div class="section-label purple">Progress</div>
   <div class="section-title">總進度</div>
   <div class="summary-row">
-    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">19</div><div class="summary-lbl">已完成</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">20</div><div class="summary-lbl">已完成</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">2</div><div class="summary-lbl">進行中</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">0</div><div class="summary-lbl">待開始</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">21</div><div class="summary-lbl">工作項</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">22</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
-    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">19 / 21</span></div>
-    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 90%"></div></div>
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">20 / 22</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 91%"></div></div>
   </div>
   <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
 </section>
@@ -478,6 +478,21 @@
       </div>
       <div class="task-assignee">站長＋開發者</div>
       <span class="status doing">進行中</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-5 &nbsp; 補齊單擊漏算的效果</div>
+      <div class="task-group-meta">mecharashi-sim（私有）、mecharashi-tools/src/lib/sim</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">先求計算正確</div>
+        <div class="task-desc">站長 2026-12-28 決定優先把計算做正確。用公開配裝逐一檢查，凡是會改變這一次攻擊、引擎卻沒算到的效果都要補上，用戰鬥日誌驗證。<b>2026-12-28 完成，後端還沒部署</b>：175 套公開配裝裡有 126 套漏算，補完後剩 0 套。出手前狀態齊全的單擊，312 擊有 303 擊在 ±1 以內（原本 295）；攻擊值維持全部一致。日誌回歸案例增加到 186 筆。站上多了對應的戰況欄位，並寫明結果只算主攻擊。追擊、再攻擊、協力攻擊，以及靠運氣的效果取平均，屬於 PLAN-065-F。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
     </div>
   </div>
 </section>
