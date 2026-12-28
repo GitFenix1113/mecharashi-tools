@@ -31,6 +31,8 @@ export interface DamageWeapon {
   slot: SlotKey
   /** 形態自帶的武裝才有：形態名。它們不在槽位圖上，另外列在槽位圖下方 */
   form?: string
+  /** 有隨機詞條可以填的才有：記在哪一把底下、武器種類 */
+  affix?: { key: string; kind: string }
 }
 
 /** 出手方式：一般攻擊，或配裝帶著的指令技能、EX 技能 */
@@ -67,6 +69,7 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
       where: `${w.set ? `${w.set.name}・` : ''}${slotLabel(w)}`,
       slot: slotKey(w),
       ...(w.set?.fixed && { form: w.set.name }),
+      ...(w.affixKey && { affix: { key: w.affixKey, kind: world.weapons.get(w.weaponDocId)?.kind ?? '' } }),
     })),
     [built, world],
   )
@@ -185,7 +188,7 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
 
   /** 這些數字是在什麼養成假設下算的，固定寫在結果旁邊 */
   const assumptions = assumptionText({
-    growth, luck: luckUsed(luck, latest), chips: Object.keys(loadout?.growth.chips ?? {}).length, panel: overriding ? Object.keys(overrides).length : 0,
+    growth, affixes: loadout?.weapons.reduce((n, w) => n + (w.randomEntries?.length ?? 0), 0) ?? 0, luck: luckUsed(luck, latest), chips: Object.keys(loadout?.growth.chips ?? {}).length, panel: overriding ? Object.keys(overrides).length : 0,
   })
 
   const conditions = filledCount(mine)

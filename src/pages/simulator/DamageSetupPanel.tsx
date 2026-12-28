@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { FIELD, FIELD_BTN } from '../../components/sim/fieldTone'
+import { SimAffixEditor } from '../../components/sim/SimAffixEditor'
 import { SimChipEditor } from '../../components/sim/SimChipEditor'
 import { SimPanelEditor } from '../../components/sim/SimPanelEditor'
 import { SimSituationEditor } from '../../components/sim/SimSituationEditor'
@@ -72,6 +73,10 @@ export function DamageSetupPanel({ damage, calc: { situation, panel, names, weap
           {steps(REFIT_MAX.advanced).map((n) => <option key={n} value={n}>{n} 階</option>)}
         </select>
       </Row>
+      <SimAffixEditor
+        weapons={weapons.flatMap((w) => (w.affix ? [{ ...w.affix, name: `${w.name}（${w.where}）` }] : []))}
+        advanced={growth.refit.advanced} value={growth.affixes} onChange={(affixes) => updateGrowth({ affixes })}
+      />
 
       <div className="border-t border-border-subtle pt-2 space-y-2">
         <p className="text-[12px] text-text-dim leading-relaxed">
@@ -117,7 +122,7 @@ export function DamageSetupPanel({ damage, calc: { situation, panel, names, weap
         </div>
       </details>
 
-      <p className="text-[11px] text-text-dim leading-relaxed">科研、改裝與晶片只記在這個瀏覽器；戰況重新整理就會清掉。都不會跟著分享連結。</p>
+      <p className="text-[11px] text-text-dim leading-relaxed">科研、改裝、隨機詞條與晶片只記在這個瀏覽器；戰況重新整理就會清掉。都不會跟著分享連結。</p>
     </>
   )
   if (layout === 'bare') return <div className="space-y-2.5">{body}</div>

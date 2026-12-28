@@ -10,6 +10,7 @@ import type { Backpack, Boss, Component, ExSkill, Mech, MechForm, Module, Pilot,
 import { allyLabel } from './allyEffects.ts'
 import type { GameId, ReasonCode, SourceRef } from './contract.ts'
 import type { CodeOption } from './situation.ts'
+import { affixLabel } from './weaponAffixes.ts'
 
 export type SourceCollection =
   | 'pilots' | 'mechs' | 'weapons' | 'modules' | 'components' | 'backpacks' | 'pilotSkills' | 'exSkills' | 'trainings' | 'forms' | 'bosses'
@@ -109,7 +110,6 @@ const NAMED_IN: Partial<Record<SourceRef['kind'], SourceCollection[]>> = {
   activeSkill: ['pilotSkills'],
   talent: ['pilotSkills'],
   weaponPassive: ['pilotSkills'],
-  weaponRandomPassive: ['pilotSkills'],
 }
 
 /**
@@ -124,11 +124,13 @@ export function sourceLabel(
   if (ref.kind === 'chip') return kind // 整套晶片一筆，編號沒有對應的站上資料
   const ally = ref.kind === 'override' && allyLabel(ref.id) // 請求指定「已經在身上」的：編號就是效果
   if (ally) return `隊友效果〈${ally}〉`
-  const hits = idx.byId.get(ref.id) ?? []
+  const affix = ref.kind === 'weaponRandomPassive' && affixLabel(ref.id)
+  const hits = affix ? [] : idx.byId.get(ref.id) ?? []
   const pick = (NAMED_IN[ref.kind] ?? []).map((c) => hits.find((h) => h.collection === c)).find(Boolean)
   const lv = ref.level !== undefined ? ` Lv.${ref.level}` : ''
   const slot = ref.slot && (slotName?.(ref.slot) ?? (showCodes ? ref.slot : undefined))
   const at = slot && slot !== pick?.name ? `（${slot}）` : ''
+  if (affix) return `${kind}〈${affix}〉${at}`
   // 神經驅動的編號是機師的，寫分區比寫機師名有用；槽位有名稱時，下面這幾種的編號也沒有多說什麼
   if (slotName && ((ref.kind === 'ndEffect' && slot) || (!pick && NAMED_BY_SLOT.has(ref.kind)))) return `${kind}${lv}${at}`
   return pick ? `${kind}〈${pick.name}〉${lv}${at}` : `${kind}${showCodes ? ` #${ref.id}` : ''}${lv}${at}`

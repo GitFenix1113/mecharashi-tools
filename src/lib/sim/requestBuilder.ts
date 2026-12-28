@@ -24,6 +24,8 @@ import { MAX_POTENTIAL } from '../../utils/talentLoadoutMods.ts'
 import { DEFAULT_EQUIP_SET_KEY } from '../../utils/forms.ts'
 import { TRAINING_KINDS, TRAINING_PORTS } from '../../utils/trainingRules.ts'
 import { chipTotals } from './chips.ts'
+import { REFIT_MAX } from './growthMemory.ts'
+import { affixEntries, hasAffixes, type AffixInput } from './weaponAffixes.ts'
 import type {
   ActionSpecV1, AimPart, ChipTotalsV1, GameId, PartKey, SimLoadoutV1, SimModuleV1, SimOutputV1, SimPilotV1,
   SimRaidTargetV1, SimRefitV1, SimRequestV1, SimScenarioV1, SimTargetV1, SimWeaponV1,
@@ -48,6 +50,8 @@ export interface GrowthAssumptions {
   }
   /** 晶片屬性合計（含培養）。站上的配裝不含晶片，省略＝不計。 */
   chips?: ChipTotalsV1
+  /** 武器隨機詞條，鍵是 `WeaponKeyEntry.affixKey`；沒列的武器不計。 */
+  affixes?: Readonly<Record<string, AffixInput>>
 }
 
 export interface BuildSimLoadoutInput {
@@ -76,6 +80,8 @@ export interface WeaponKeyEntry {
   weaponDocId: string
   /** 屬於哪一套裝備；只有能切換整套裝備的機師才有 */
   set?: WeaponSetInfo
+  /** 有隨機詞條可以填的武器才有：武器文件 id；同一把武器裝了好幾份時，第二份起加上序號 */
+  affixKey?: string
 }
 
 /** 能切換整套裝備的機師（海莉絲、曜）：一個形態一套。 */
@@ -383,6 +389,7 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
   // ── 武器 ──────────────────────────────────────────────────────────────────
   let placed: Array<{ entry: WeaponKeyEntry; weapon: SimWeaponV1 }> = []
   const taken = new Set<string>()
+  const copies = new Map<string, number>()
   const sets: SetPlan[] = plans ?? [ctx.set]
   const mounts = sets
     .flatMap(({ mounts, info }, at) => mounts.map((m) => ({ m: { ...m, bank: m.bank ?? 'main' }, info, at, simSlot: simSlotOf(m) })))
@@ -421,11 +428,20 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     // 形態自帶的武裝沒有自己的改裝
     const refit = info?.fixed ? undefined : growth.refit?.perWeapon?.[key] ?? growth.refit?.default
     if (refit) w.refit = { ...refit }
+    let affixKey: string | undefined
+    if (!info?.fixed && hasAffixes(weapon.kind)) {
+      const nth = (copies.get(weapon.id) ?? 0) + 1
+      copies.set(weapon.id, nth)
+      affixKey = nth === 1 ? weapon.id : `${weapon.id}#${nth}`
+      const entries = affixEntries(weapon.kind, refit?.advanced ?? REFIT_MAX.advanced, growth.affixes?.[affixKey])
+      if (entries.length > 0) w.randomEntries = entries
+    }
     if (trigger.length > 0 || effect.length > 0) w.components = { trigger, effect }
 
     const entry: WeaponKeyEntry = { key, bank: m.bank, slot: m.slot, simSlot, weaponDocId: weapon.id }
     if (m.side) entry.side = m.side
     if (info) entry.set = info
+    if (affixKey) entry.affixKey = affixKey
     placed.push({ entry, weapon: w })
   }
   if (placed.length > MAX_SIM_WEAPONS) {

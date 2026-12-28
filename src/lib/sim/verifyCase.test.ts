@@ -228,6 +228,11 @@ describe('sourceLabel', () => {
     assert.equal(sourceLabel({ kind: 'refit', id: 500, owner: 'atk', slot: 'm-rh' }, idx, () => '碎狼牙'), '改裝〈碎狼牙〉')
   })
 
+  it('武器隨機詞條：編號就是詞條，不到站上的技能裡找', () => {
+    assert.equal(sourceLabel({ kind: 'weaponRandomPassive', id: 756101, owner: 'atk', slot: 'm-rh' }, idx, () => '碎狼牙'), '武器隨機詞條〈攻堅強襲Ⅹ〉（碎狼牙）')
+    assert.equal(sourceLabel({ kind: 'weaponRandomPassive', id: 600, owner: 'atk' }, idx), '武器隨機詞條')
+  })
+
   it('沒看過的原因碼：寫「其他原因」，要看代號才照寫', () => {
     const unseen = '以後才有的原因' as ReasonCode
     assert.deepEqual([reasonText('flagPending', codes), reasonText(unseen), reasonText(unseen, codes)], [REASON_LABEL.flagPending, '其他原因', '以後才有的原因'])

@@ -78,6 +78,8 @@ export const skillBlockText = (code: string): string => UNAVAILABLE[code] ?? '�
 
 export interface Assumptions {
   growth: Pick<GrowthMemory, 'research' | 'refit'>
+  /** 武器隨機詞條算進去幾條 */
+  affixes: number
   /** 晶片、面板各填了幾項 */
   chips: number
   panel: number
@@ -97,12 +99,13 @@ export const luckUsed = (asked: Luck, results: readonly SimResultV1[]): Luck =>
   asked === 'expected' && results.some((r) => r.warnings.some((w) => w.code === 'probabilityAssumed')) ? 'never' : asked
 
 /** 這些數字是在什麼假設下算的；固定寫在結果旁邊。 */
-export function assumptionText({ growth: { research, refit }, chips, panel, luck }: Assumptions): string {
+export function assumptionText({ growth: { research, refit }, affixes, chips, panel, luck }: Assumptions): string {
   const { normal, advanced } = refit
   const maxed = normal === REFIT_MAX.normal && advanced === REFIT_MAX.advanced
   const text = [
     research === 'full' ? '科研全滿' : '沒有科研',
-    maxed ? '改裝全滿' : normal === 0 && advanced === 0 ? '沒有改裝' : `一般改裝 ${normal} 階、進階改裝 ${advanced} 階`,
+    (maxed ? '改裝全滿' : normal === 0 && advanced === 0 ? '沒有改裝' : `一般改裝 ${normal} 階、進階改裝 ${advanced} 階`)
+      + (advanced === 0 ? '' : affixes > 0 ? `（隨機詞條已填 ${affixes} 條）` : '（不含隨機詞條）'),
     chips > 0 ? `晶片已填 ${chips} 項` : '沒有晶片',
     ...(panel > 0 ? [`面板改用你填的 ${panel} 項`] : []),
   ].join('、')

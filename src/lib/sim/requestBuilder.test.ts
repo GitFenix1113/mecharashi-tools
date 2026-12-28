@@ -21,6 +21,7 @@ import {
 import { ALLY_EFFECTS, declaredKey } from './allyEffects.ts'
 import type { SimRequestV1, SimResponseV1, SimResultV1 } from './contract.ts'
 import { situationScenario } from './situation.ts'
+import { affixOptions } from './weaponAffixes.ts'
 import { buildCaseFile } from './verifyCase.ts'
 import { weaponRequest } from './weaponDamage.ts'
 
@@ -408,6 +409,30 @@ test('改裝：省略＝不送；有 default 時每把都送，perWeapon 依 key
   assert.deepEqual(some.loadout.growth, { research: 'none' })
 })
 
+/** 同一個世界，武器都當作刀劍：才有隨機詞條可以填 */
+const ARMED = { ...WORLD, weapons: new Map([...WORLD.weapons].map(([id, w]) => [id, { ...w, kind: '刀劍' }])) }
+
+test('隨機詞條：依武器記；同一把裝兩份各記各的；沒填的不送；盾牌與自帶武裝沒有', () => {
+  const twice = draftOf({ set: { mounts: [
+    { weaponId: 'w_rh', bank: 'main', slot: 'singleHand', side: 'right' },
+    { weaponId: 'w_rh', bank: 'main', slot: 'singleHand', side: 'left' },
+  ] } })
+  const full = { default: { normal: 8, advanced: 4 } }
+  const ask = (world: typeof WORLD, growth: Partial<GrowthAssumptions>) => {
+    const r = buildSimLoadout({ world, growth: { research: 'full', refit: full, ...growth }, draft: twice })
+    assert.ok(r.loadout)
+    return { keys: r.weaponKeys.map((w) => w.affixKey), sent: r.loadout.weapons.map((w) => w.randomEntries) }
+  }
+  assert.deepEqual(ask(ARMED, {}), { keys: ['w_rh', 'w_rh#2'], sent: [undefined, undefined] })
+  assert.deepEqual(ask(ARMED, { affixes: { 'w_rh#2': [{ key: 'above', value: '95' }, { key: 'crit', value: '' }] } }).sent, [undefined, [{ bufId: 756101, value: 95 }]])
+  // 改裝階數決定詞條等級與範圍：4 階的 95 在 1 階是超出範圍；沒送改裝時後端以滿改計
+  const picks = { w_rh: [{ key: 'above', value: '95' }] } as const
+  assert.deepEqual(ask(ARMED, { affixes: picks, refit: { default: { normal: 8, advanced: 1 } } }).sent, [undefined, undefined])
+  assert.deepEqual(ask(ARMED, { affixes: picks, refit: undefined }).sent, [[{ bufId: 756101, value: 95 }], undefined])
+  const shields = { ...WORLD, weapons: new Map([...WORLD.weapons].map(([id, w]) => [id, { ...w, kind: '大盾' }])) }
+  assert.deepEqual(ask(shields, { affixes: picks }), { keys: [undefined, undefined], sent: [undefined, undefined] })
+})
+
 test('機師：pilotInfoId、潛能預設滿潛、等級不送；攜帶技能取 gameRef（去掉空陣列與重複）', () => {
   const r = buildSimLoadout({
     world: WORLD, growth: RESEARCH_ONLY,
@@ -724,10 +749,10 @@ function contractSamples() {
   assert.ok(dualTarget)
   const dualReq = buildSingleRequest({ loadout: dual.loadout, target: dualTarget, level: 'L2', actions: [{ weaponKey: 'm-dual', skill: 'default' }] })
 
-  // 好幾套裝備、特訓、晶片（PLAN-065-E E-1）
+  // 好幾套裝備、特訓、晶片（PLAN-065-E E-1），第一把武器帶隨機詞條
   const sets = buildSimLoadout({
-    world: WORLD,
-    growth: { research: 'full', chips: { shooting: 1469.3, hitShooting: 120, critDamageResistMedium: 77 } },
+    world: ARMED,
+    growth: { research: 'full', affixes: { w_rh: [{ key: 'above', value: '95' }, { key: 'crit', value: '200' }] }, chips: { shooting: 1469.3, hitShooting: 120, critDamageResistMedium: 77 } },
     draft: setsDraft('form_s_甲', { trainings: { pilot: { 1: 11001101 }, mech: { 1: 21001101 }, weapon: { 1: 31001071 } } }),
   })
   assert.ok(sets.loadout)
@@ -799,7 +824,11 @@ function contractSamples() {
   // 隊友效果的常用清單：後端對一般請求只收這些，兩邊的編號與層數上限要一樣
   const allyEffects = Object.fromEntries(ALLY_EFFECTS.flatMap((e) => e.levels.map((l) => [declaredKey(e.side, l.id), l.max ?? 1])))
 
-  return { requests: { full: fullReq, minimal: minReq, dualHand: dualReq, equipSets: setsReq, situation: situationReq, damageMode: damageModeReq } satisfies Record<string, SimRequestV1>, caseFile, allyEffects }
+  // 武器隨機詞條：每一組武器在改裝 1～4 階抽得到的「編號:下限-上限」，要和引擎資料一樣
+  const weaponAffixes = Object.fromEntries(['刀劍', '狙擊步槍', '機槍', '導彈', '火箭', '電磁炮', '浮游炮'].map((kind) =>
+    [kind, [1, 2, 3, 4].map((step) => affixOptions(kind, step).map((o) => `${o.bufId}:${o.min}-${o.max}`).join(' '))]))
+
+  return { requests: { full: fullReq, minimal: minReq, dualHand: dualReq, equipSets: setsReq, situation: situationReq, damageMode: damageModeReq } satisfies Record<string, SimRequestV1>, caseFile, allyEffects, weaponAffixes }
 }
 
 test('契約樣本：與 __fixtures__/sim-contract-samples.json 一致（私有 repo 拿它驗 schema）', () => {

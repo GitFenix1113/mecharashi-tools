@@ -1,8 +1,8 @@
 // ─── 養成假設記在本機（PLAN-065-D B-3）─────────────────────────────────────────
 //
-// 科研（無／全滿）、武器改裝階數、晶片合計。**只存在這個瀏覽器**，分享碼與網址都不帶：
+// 科研（無／全滿）、武器改裝階數、武器隨機詞條、晶片合計。**只存在這個瀏覽器**，分享碼與網址都不帶：
 // 別人打開連結看到的是預設（科研全滿、滿改）。
-// 晶片裝在機師身上，所以依機師各記一份；科研與改裝全部共用。
+// 晶片裝在機師身上，所以依機師各記一份；隨機詞條跟著武器，依武器各記一份；科研與改裝全部共用。
 //
 // 讀進來逐欄檢查：壞掉或認不得的那一欄退回預設，其餘照用，不會整份丟掉。
 //
@@ -11,6 +11,7 @@
 import { CHIP_STATS, chipTotals, chipValue } from './chips.ts'
 import type { ChipStatKey } from './contract.ts'
 import type { GrowthAssumptions } from './requestBuilder.ts'
+import { cleanAffixBook, type AffixInput } from './weaponAffixes.ts'
 
 export const GROWTH_KEY = 'mecharashi_sim_growth_v1'
 
@@ -25,9 +26,11 @@ export interface GrowthMemory {
   refit: { normal: number; advanced: number }
   /** 機師文件 id → 晶片合計 */
   chips: Record<string, ChipInput>
+  /** 武器（WeaponKeyEntry.affixKey）→ 抽到的隨機詞條 */
+  affixes: Record<string, AffixInput>
 }
 
-export const DEFAULT_GROWTH: GrowthMemory = { research: 'full', refit: { ...REFIT_MAX }, chips: {} }
+export const DEFAULT_GROWTH: GrowthMemory = { research: 'full', refit: { ...REFIT_MAX }, chips: {}, affixes: {} }
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 
@@ -66,6 +69,7 @@ export function parseGrowth(raw: unknown): GrowthMemory {
     research: v.research === 'none' ? 'none' : 'full',
     refit: { normal: step(refit.normal, REFIT_MAX.normal), advanced: step(refit.advanced, REFIT_MAX.advanced) },
     chips: Object.fromEntries(chips),
+    affixes: cleanAffixBook(v.affixes),
   }
 }
 
@@ -85,5 +89,5 @@ export function writeGrowth(growth: GrowthMemory, store: Store | undefined = def
 /** 換成組請求用的養成假設。改裝一律明寫，不靠後端的預設。 */
 export function growthAssumptions(growth: GrowthMemory, pilotId: string | undefined): GrowthAssumptions {
   const chips = chipTotals(pilotId ? growth.chips[pilotId] : undefined)
-  return { research: growth.research, refit: { default: { ...growth.refit } }, ...(chips && { chips }) }
+  return { research: growth.research, refit: { default: { ...growth.refit } }, ...(chips && { chips }), ...(Object.keys(growth.affixes).length > 0 && { affixes: growth.affixes }) }
 }

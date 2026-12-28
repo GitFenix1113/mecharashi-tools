@@ -18,6 +18,8 @@ import { buildRaidDocs, indexTerms } from '../../utils/raidDraft'
 import type { ActionSpecV1, ChipStatKey, SimRequestV1, SimResponseV1, SimScenarioV1, SourceRef, WeaponSlot } from '../../lib/sim/contract'
 import { buildSimLoadout, buildSingleRequest, defaultScenario, type BuiltSimLoadout, type GrowthAssumptions } from '../../lib/sim/requestBuilder'
 import { chipTotals } from '../../lib/sim/chips'
+import { REFIT_MAX } from '../../lib/sim/growthMemory'
+import { cleanAffixBook, type AffixInput } from '../../lib/sim/weaponAffixes'
 import { panelOverridesOf } from '../../lib/sim/panelInput'
 import { pingSim, runSim, SimApiError } from '../../lib/sim/simClient'
 import { buildCaseFile, caseFileName, emptyMeasure, type JobMeasure } from '../../lib/sim/verifyCase'
@@ -25,6 +27,7 @@ import { buildSourceNameIndex, SOURCE_SLOT_LABEL, sourceLabel } from '../../lib/
 import { buildBuffNames, EMPTY_SITUATION, mergeAsked, situationFor, situationScenario, type SituationInput } from '../../lib/sim/situation'
 import { buildBuffTexts } from '../../lib/sim/allyEffects'
 import type { RaidCatalogSeason } from '../../lib/sim/target'
+import { SimAffixEditor } from '../../components/sim/SimAffixEditor'
 import { SimChipEditor } from '../../components/sim/SimChipEditor'
 import { SimPanelEditor } from '../../components/sim/SimPanelEditor'
 import { SimSituationEditor } from '../../components/sim/SimSituationEditor'
@@ -54,6 +57,7 @@ interface Persisted {
   research: GrowthAssumptions['research']
   refit: { mode: 'engine' | 'set'; normal: number; advanced: number }
   chips: Partial<Record<ChipStatKey, string>>
+  affixes: Record<string, AffixInput>
   level: 'L1' | 'L2'
   perHit: boolean
   timing: SimScenarioV1['attack']['timing']
@@ -68,7 +72,7 @@ interface Persisted {
 }
 
 const DEFAULTS: Persisted = {
-  code: '', potential: '', research: 'full', refit: { mode: 'engine', normal: 8, advanced: 4 }, chips: {},
+  code: '', potential: '', research: 'full', refit: { mode: 'engine', normal: 8, advanced: 4 }, chips: {}, affixes: {},
   level: 'L2', perHit: false, timing: 'auto', probability: 'expected',
   target: { mode: 'raid', part: 'auto' }, jobs: [], panel: {}, situation: EMPTY_SITUATION, measures: [], title: '', note: '',
 }
@@ -80,7 +84,7 @@ function loadPersisted(): Persisted {
     const v = JSON.parse(raw) as Partial<Persisted>
     // 舊版存過 'equipment'／'command'，引擎不收，一律改回一般攻擊
     const jobs = (v.jobs ?? []).map((j): JobRow => ({ ...j, skill: typeof j.skill === 'number' ? j.skill : 'default' }))
-    return { ...DEFAULTS, ...v, jobs, refit: { ...DEFAULTS.refit, ...v.refit }, target: { ...DEFAULTS.target, ...v.target }, situation: { ...EMPTY_SITUATION, ...v.situation } }
+    return { ...DEFAULTS, ...v, jobs, affixes: cleanAffixBook(v.affixes), refit: { ...DEFAULTS.refit, ...v.refit }, target: { ...DEFAULTS.target, ...v.target }, situation: { ...EMPTY_SITUATION, ...v.situation } }
   } catch {
     return DEFAULTS
   }
@@ -151,10 +155,10 @@ export default function AdminSimVerifyPage() {
   })), [loading, shareIndexes, world])
 
   const growth = useMemo<GrowthAssumptions>(() => {
-    const g: GrowthAssumptions = { research: s.research, chips: chipTotals(s.chips) }
+    const g: GrowthAssumptions = { research: s.research, chips: chipTotals(s.chips), affixes: s.affixes }
     if (s.refit.mode === 'set') g.refit = { default: { normal: s.refit.normal, advanced: s.refit.advanced } }
     return g
-  }, [s.research, s.refit, s.chips])
+  }, [s.research, s.refit, s.chips, s.affixes])
 
   const draft = useMemo(() => {
     if (!decoded.draft) return undefined
@@ -412,6 +416,12 @@ export default function AdminSimVerifyPage() {
           )}
         </div>
         <div className="mt-3"><SimChipEditor value={s.chips} onChange={(chips) => patch({ chips })} /></div>
+        <div className="mt-2 max-w-[420px]">
+          <SimAffixEditor
+            weapons={(built?.weaponKeys ?? []).flatMap((w) => (w.affixKey ? [{ key: w.affixKey, name: weaponName(w.key), kind: world.weapons.get(w.weaponDocId)?.kind ?? '' }] : []))}
+            advanced={s.refit.mode === 'set' ? s.refit.advanced : REFIT_MAX.advanced} value={s.affixes} onChange={(affixes) => patch({ affixes })}
+          />
+        </div>
       </section>
 
       {/* ── 3. 目標 ── */}
