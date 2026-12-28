@@ -44,6 +44,8 @@
       其餘畫面兩個模式共用同一棵，切換時開著的面板與打到一半的內容才不會被洗掉，<strong>不要拆成兩份版面</strong><br>
       · 目標挑選（C-2）：<code>components/sim/SimTargetPicker</code>，首領排成卡片、點一下同時選好關卡與首領。算得出來的難度與期數由 <code>src/lib/sim/target.ts</code>
       的 <code>DAMAGE_DIFFICULTIES</code>、<code>damageCatalog</code>、<code>resolveDamageTarget</code> 決定，算不了的不送出去並寫明原因；武裝討伐頁的入口用 <code>bossDamageLink</code> 組網址<br>
+      · 結果列（C-3）：<code>DamageResult</code>，數字與文字由 <code>src/lib/sim/damageResult.ts</code> 整理；「和上一次比」的對象由排程記住（<code>damageScheduler.ts</code> 的 <code>previous</code>）。
+      每一列高度固定，加列時要一起給高度，否則重算時下面的三欄會跳動<br>
       · <code>LoadoutHud</code>／<code>LoadoutPilotColumn</code>／<code>LoadoutRigColumn</code>／<code>LoadoutContextColumn</code>：抬頭與左、中、右三欄<br>
       · <code>LoadoutPickers</code>＋<code>pickerConfig</code>：四種挑選器與它們的列、篩選晶片<br>
       · <code>LoadoutToolbar</code>／<code>LoadoutOverlays</code>／<code>LoadoutWidgets</code>：動作鍵、對話框與提示、共用小元件

@@ -37,6 +37,8 @@ export interface DamageEntry {
   damage?: WeaponDamage
   /** true＝damage 是換條件之前的，不是目前這套的 */
   old: boolean
+  /** 換條件之前算完的那一次，用來比差多少；同一格第一次算、或換過機師或目標時沒有 */
+  previous?: WeaponDamage
 }
 
 export interface DamageSnapshot {
@@ -89,6 +91,8 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
   const cache = new Map<string, WeaponDamage>()
   /** 每一格最近一次的結果，可能是舊條件的、也可能疊滿還沒算完 */
   const shown = new Map<string, { key: string; damage: WeaponDamage }>()
+  /** 每一格最近兩次「算完」的結果，新的在前；取消的、還缺疊滿的不算，才不會拿半套數字來比 */
+  const finished = new Map<string, Array<{ key: string; damage: WeaponDamage }>>()
   const guesses = new Map<string, Stacks>()
   const listeners = new Set<() => void>()
 
@@ -111,7 +115,8 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
       ? {
           entries: new Map(current.items.map((i) => {
             const last = shown.get(i.slot)
-            return [i.action.weaponKey, { action: i.action, damage: last?.damage, old: last !== undefined && last.key !== i.key }]
+            const previous = last && finished.get(i.slot)?.find((f) => f.key !== last.key)?.damage
+            return [i.action.weaponKey, { action: i.action, damage: last?.damage, old: last !== undefined && last.key !== i.key, previous }]
           })),
           busy: running !== null || (timer !== undefined && blockedUntil <= Date.now()),
           error,
@@ -143,6 +148,14 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
     if (cache.size > CACHE_SIZE) cache.delete(cache.keys().next().value!)
   }
 
+  /** 這一格算完了：顯示它，並記下來給下一次比 */
+  function finish({ slot, key }: Item, damage: WeaponDamage) {
+    remember(key, damage)
+    shown.set(slot, { key, damage })
+    const was = finished.get(slot) ?? []
+    if (was[0]?.key !== key) finished.set(slot, [{ key, damage }, ...was.slice(0, 1)])
+  }
+
   async function run() {
     const item = pending()
     // 正在算的那一把算完會自己接著往下
@@ -168,15 +181,14 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
           nextSendAt = Math.max(nextSendAt, now) + 1000 / (getLatestSimLimits()?.maxRps || DEFAULT_RPS)
           const res = await send(req, ctrl.signal)
           ctrl.signal.throwIfAborted()
-          if (versionOf(res) !== version) { version = versionOf(res); cache.clear() }
+          if (versionOf(res) !== version) { version = versionOf(res); cache.clear(); finished.clear() }
           return res
         },
       })
       ctrl.signal.throwIfAborted()
       if (Object.keys(stacks).length > 0) guesses.set(item.guess, stacks)
       else guesses.delete(item.guess)
-      remember(item.key, damage)
-      shown.set(item.slot, { key: item.key, damage })
+      finish(item, damage)
     } catch (e) {
       if (ctrl.signal.aborted) return // 取消的人已經把 running 清掉、也安排好下一步
       running = null
@@ -207,13 +219,12 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
       if (current && items.length === current.items.length && items.every((i, n) => i.key === current!.items[n].key)) return
 
       const nextSubject = subjectOf(plan)
-      if (nextSubject !== subject) shown.clear()
+      if (nextSubject !== subject) { shown.clear(); finished.clear() }
       subject = nextSubject
       for (const i of items) {
         const hit = cache.get(i.key)
         if (!hit) continue
-        remember(i.key, hit)
-        shown.set(i.slot, { key: i.key, damage: hit })
+        finish(i, hit)
         i.done = true
       }
       current = { plan, items }

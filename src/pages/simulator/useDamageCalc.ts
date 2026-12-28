@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { assumptionText } from '../../lib/sim/damageResult'
 import { createDamageScheduler, type DamagePlan } from '../../lib/sim/damageScheduler'
 import { growthAssumptions } from '../../lib/sim/growthMemory'
 import { buildSimLoadout, defaultScenario } from '../../lib/sim/requestBuilder'
@@ -85,7 +86,10 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
     : !loadout ? '這位機師或機甲還沒連結遊戲資料，暫時算不了傷害。'
     : null
 
-  return { ...snapshot, retry: scheduler.retry, weapons, focus, setFocus, commandSkills: built?.commandSkills ?? [], problem }
+  /** 這些數字是在什麼養成假設下算的，固定寫在結果旁邊 */
+  const assumptions = assumptionText(growth, Object.keys(loadout?.growth.chips ?? {}).length)
+
+  return { ...snapshot, retry: scheduler.retry, weapons, focus, setFocus, commandSkills: built?.commandSkills ?? [], problem, assumptions }
 }
 
 export type DamageCalc = ReturnType<typeof useDamageCalc>

@@ -1,0 +1,67 @@
+import type { ReactNode } from 'react'
+import type { DamageEntry } from '../../lib/sim/damageScheduler'
+import { changeOf, figuresOf, fullResult, whyNoDamage, type DamageChange, type DamageFigures } from '../../lib/sim/damageResult'
+import { HUD, HUD_READONLY } from '../../components/loadout/loadoutTheme'
+
+// 傷害模式的結果列（PLAN-065-D C-3）：目前選的武器，「開場」與「疊滿」各一欄。
+// ⚠ 每一列都固定在、高度也固定，算的時候只換內容：這塊在三欄上方，高度一變，正在點的挑選器就會跳走。
+// ⚠ 疊滿不一定比開場高，文字與顏色都不要這樣假設。
+
+const whole = (n: number): string => n.toLocaleString('zh-TW')
+const percent = (rate: number): string => `${Math.round(rate * 100)}%`
+
+/** 「約」留在等寬字型外面：那個字型沒有中文，會退成點陣字 */
+const About = ({ children }: { children: ReactNode }) => <><span className="text-[12px] text-text-dim">約</span> {children}</>
+
+function Change({ change }: { change: DamageChange | null }) {
+  if (!change) return <span className="text-text-dim">—</span>
+  const { diff, ratio } = change
+  if (diff === 0) return <span className="text-text-dim">一樣</span>
+  return (
+    <span className={diff > 0 ? 'text-accent-green' : 'text-accent-red'}>
+      {diff > 0 ? '多' : '少'} <span className={HUD.num}>{whole(Math.abs(diff))}</span>
+      {ratio !== undefined && <span className={`${HUD.num} max-sm:block`}> ({diff > 0 ? '+' : '−'}{Math.abs(ratio * 100).toFixed(1)}%)</span>}
+    </span>
+  )
+}
+
+/** assumptions＝這些數字是在什麼養成假設下算的 */
+export function DamageResult({ entry, busy, assumptions }: { entry: DamageEntry | undefined; busy: boolean; assumptions: string }) {
+  const d = entry?.damage
+  if (d && !d.opening.L0) return <p className="text-[12px] text-text-secondary">算不了：{whyNoDamage(d.opening)}</p>
+
+  const { old = false, previous } = entry ?? {}
+  const full = d && fullResult(d)
+  const columns: Array<{ key: string; figures: DamageFigures | null; change: DamageChange | null; accent: string }> = [
+    { key: 'opening', figures: figuresOf(d?.opening), change: changeOf(d?.opening, previous?.opening), accent: 'text-text-primary' },
+    { key: 'full', figures: figuresOf(full), change: changeOf(full, previous && fullResult(previous)), accent: 'text-accent-orange' },
+  ]
+  const waiting = busy ? '計算中…' : '—'
+  const row = (label: string, cell: (f: DamageFigures, c: (typeof columns)[number]) => ReactNode, height = 'h-[22px]') => (
+    <tr className={height}>
+      <th scope="row" className="pr-3 font-normal text-left text-text-dim whitespace-nowrap">{label}</th>
+      {columns.map((c) => <td key={c.key} className="pr-3 text-text-secondary">{c.figures ? cell(c.figures, c) : waiting}</td>)}
+    </tr>
+  )
+  return (
+    <div className={`w-fit max-w-full rounded border px-3 py-2 ${HUD_READONLY}`}>
+      <table className={`text-[12px] leading-relaxed ${old ? 'opacity-60' : ''}`}>
+        <thead>
+          <tr className="h-[22px] text-left text-text-dim">
+            <td className="pr-3">{old && <span className="px-1 rounded border border-border text-[11px]">換之前的</span>}</td>
+            <th scope="col" className="pr-3 font-normal">開場</th>
+            <th scope="col" className="pr-3 font-normal">疊滿（上限）</th>
+          </tr>
+        </thead>
+        <tbody>
+          {row('一次行動', (f, c) => <About><span className={`${HUD.numMd} ${c.accent}`}>{whole(f.total)}</span></About>, 'h-[30px]')}
+          {row('和上一次比', (_, c) => (old ? waiting : <Change change={c.change} />), 'h-[22px] max-sm:h-[42px]')}
+          {row('單擊', (f) => <About><span className={HUD.num}>{whole(f.perHit)}</span>{f.hits > 1 && <>，共 <span className={HUD.num}>{f.hits}</span> 下</>}</About>)}
+          {row('命中率', (f) => <span className={HUD.num}>{percent(f.hitRate)}</span>)}
+          {row('暴擊率', (f) => <span className={HUD.num}>{percent(f.critRate)}</span>)}
+        </tbody>
+      </table>
+      <p className="mt-1 text-[11px] text-text-dim leading-relaxed">以{assumptions}計算。單擊是打中時每一下的平均。</p>
+    </div>
+  )
+}

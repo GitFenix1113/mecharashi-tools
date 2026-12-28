@@ -177,6 +177,43 @@ test('換機師或換目標：不顯示之前的數字；只換瞄準部位會�
   assert.deepEqual(b.view(), { a: '-' })
 })
 
+test('和上一次比：拿換條件之前算完的那一次；取消的不算，換回來就反過來比', async () => {
+  const b = backend({ manual: true, stack: true })
+  const before = () => b.s.getSnapshot().entries.get('a')?.previous?.opening.L0?.perAction.mean
+  const reply = async () => { b.replies.shift()!(); await flush() }
+  b.s.update(plan(1)); await advance(SEND_DELAY_MS)
+  await reply(); await reply()
+  assert.deepEqual([b.view(), before()], [{ a: '1/6' }, undefined])
+  // 第二套只算完開場就換掉：先和第一套比，換掉之後也不會變成「上一次」
+  b.s.update(plan(2)); await advance(SEND_DELAY_MS)
+  b.s.update(plan(3)); await advance(5000)
+  b.replies.splice(0, b.replies.length - 1)
+  await reply()
+  assert.deepEqual([b.view(), before()], [{ a: '3/8' }, 1])
+  b.s.update(plan(1))
+  assert.deepEqual([b.view(), before()], [{ a: '1/6' }, 3])
+  // 只換目前選的武器，不影響比的對象
+  b.s.update(plan(1, ['b', 'a']))
+  assert.equal(before(), 3)
+})
+
+test('和上一次比：開場先算完就先比；換目標、引擎換版之後沒有上一次', async () => {
+  const b = backend({ manual: true, stack: true })
+  const before = () => b.s.getSnapshot().entries.get('a')?.previous?.opening.L0?.perAction.mean
+  const reply = async () => { b.replies.shift()!(); await flush() }
+  const both = async () => { while (b.replies.length) await reply() }
+  b.s.update(plan(1)); await advance(SEND_DELAY_MS); await both()
+  b.s.update(plan(2)); await advance(5000); await both()
+  assert.deepEqual([b.view(), before()], [{ a: '2/7' }, 1])
+  b.s.update(plan(2, ['a'], { boss: 2 })); await advance(5000); await both()
+  assert.deepEqual([b.view(), before()], [{ a: '2/7' }, undefined])
+  b.s.update(plan(3, ['a'], { boss: 2 })); await advance(5000); await both()
+  assert.equal(before(), 2)
+  b.state.version = '2'
+  b.s.update(plan(4, ['a'], { boss: 2 })); await advance(5000); await both()
+  assert.deepEqual([b.view(), before()], [{ a: '4/9' }, undefined], '不同版本的數字不能拿來比')
+})
+
 test('連不上：保留上一次並標舊，後面幾把不去試；條件不變就不自動重送', async () => {
   const b = backend()
   b.s.update(plan(1, ['a', 'b'])); await advance(5000)
