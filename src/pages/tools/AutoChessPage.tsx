@@ -47,6 +47,9 @@ function savedFormation(season: number, engine: ChessEngine): Placement[] {
 
 interface Frame { battle: Battle; actions: Action[] }
 
+/** 雙方都有機體才能預測 */
+const hasBoth = (units: Placement[]) => SIDES.every(([s]) => units.some((u) => u.side === s))
+
 export default function AutoChessPage() {
   const [params] = useSearchParams(), code = params.get('f')
   const id = code ? formationSeason(code) : Number(params.get('s'))
@@ -62,17 +65,18 @@ function Simulator({ season }: { season: ChessSeason }) {
     return { units: shared ?? savedFormation(season.id, engine), broken: !!code && !shared, shared: !!shared }
   })
   const [units, setUnits] = useState(opened.units)
-  const [side, setSide] = useState<Side>('enemy')
+  // 只擺了敵方就先排我方；其餘從敵方開始
+  const [side, setSide] = useState<Side>(opened.units.length && opened.units.every((u) => u.side === 'enemy') ? 'ally' : 'enemy')
   const [star, setStar] = useState<Star>(1)
   const [selected, setSelected] = useState<string | null>(null)
-  const [panel, setPanel] = useState<(typeof PANELS)[number][0]>(opened.shared ? 'forecast' : 'setup')
+  const [panel, setPanel] = useState<(typeof PANELS)[number][0]>(opened.shared && hasBoth(opened.units) ? 'forecast' : 'setup')
   const [turn, setTurn] = useState(0)
   const [forecast, setForecast] = useState<{ units: Placement[]; turns: ForecastRow[][] } | null>(null)
   const [frames, setFrames] = useState<Frame[]>([])
   const [message, setMessage] = useState(opened.broken ? '這個陣型連結打不開，可能沒有複製完整。' : '')
 
   const rules = params.get('tab') === 'rules', status = STATUS[seasonStatus(season, NOW)]
-  const ready = SIDES.every(([s]) => units.some((u) => u.side === s))
+  const ready = hasBoth(units)
   const byKey = useMemo(() => new Map(units.map((u) => [u.key, u])), [units])
   const nameOf = (key: string) => {
     const me = byKey.get(key)
