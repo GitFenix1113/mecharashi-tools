@@ -90,7 +90,7 @@
     <tr><td><code>RaidStageRoster</code></td><td>通關陣容清單，兼作有紀錄難度的關卡選單（PLAN-069）</td></tr>
     <tr><td><code>replay/*</code></td><td><code>RaidStageGuide</code>（出戰配置／戰鬥重播分頁的內容）、<code>ReplaySquad</code>（機師分頁與完整配置）、<code>RaidReplay</code>（播放狀態）、<code>ReplaySteps</code>（步驟清單）、<code>ReplayBoard</code>（SVG 棋盤、路線、傷害數字）、<code>ReplayDetail</code>（傷害卡與耐久）、<code>ReplayBuffs</code>（效果與加成合計）、<code>ReplayFace</code></td></tr>
     <tr><td><code>RaidStageSection</code></td><td>一個關卡組在某難度（可受控展開）</td></tr>
-    <tr><td><code>RaidBossCard</code></td><td>首領卡；<code>BossPortrait</code> 首領圖（<code>bust</code> 半身像／<code>head</code> 頭部特寫，查表在 <code>utils/raidBossFace.ts</code>）</td></tr>
+    <tr><td><code>RaidBossCard</code></td><td>首領卡；<code>BossPortrait</code> 首領圖（<code>bust</code> 半身像／<code>head</code> 頭部特寫，查表在 <code>utils/raidBossFace.ts</code>）。「算傷害」入口（PLAN-065-D C-2）帶著首領打開配裝模擬器的傷害模式，只有看得到傷害模式的人才有，後台預覽不放</td></tr>
     <tr><td><code>RaidTimeline</code></td><td>增援時程與回合事件</td></tr>
     <tr><td><code>RaidTx</code>／<code>raidEdit</code></td><td>後台預覽的「點字修改」：<code>Tx</code> 包住每段譯名，只有審核頁提供 context 時才畫虛線框、可點；前台原樣輸出（PLAN-064 H）</td></tr>
     <tr><td><code>RaidManualNote</code></td><td>「人工修正」註記（文件的 <code>manualPaths</code>，依難度篩選）</td></tr>

@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { useAuth } from '../../contexts/AuthContext'
 import { useGameData } from '../../contexts/GameDataContext'
+import { useDamageAccess } from '../../hooks/useDamageAccess'
 import type { CollectionKey } from '../../lib/collectionKeys'
-import { canUseDamage } from '../../lib/sim/access'
 import { damageQuery, readMode, readTarget, withMode, withTarget, type SimulatorMode } from '../../lib/sim/damageParams'
 import { readGrowth, writeGrowth, type GrowthMemory } from '../../lib/sim/growthMemory'
-import { publishedCatalog, resolveTarget, type TargetSelection } from '../../lib/sim/target'
+import { damageCatalog, resolveDamageTarget, type TargetSelection } from '../../lib/sim/target'
 
 // ─── 傷害模式：模式、目標、養成假設（PLAN-065-D B-3）───────────────────────────
 //
@@ -19,8 +18,7 @@ import { publishedCatalog, resolveTarget, type TargetSelection } from '../../lib
 const RAID_KEYS: CollectionKey[] = ['raidSeasons', 'stages', 'bosses']
 
 export function useDamageMode() {
-  const { userProfile } = useAuth()
-  const allowed = canUseDamage({ role: userProfile?.role })
+  const allowed = useDamageAccess()
 
   // ── 模式與目標（網址）──
   const [params, setParams] = useSearchParams()
@@ -41,8 +39,8 @@ export function useDamageMode() {
   useEffect(() => { if (active) ensureLoaded(RAID_KEYS) }, [active, ensureLoaded, reloadTick])
   const catalogError = active ? RAID_KEYS.map((k) => errorMap[k]).find(Boolean) ?? null : null
   const catalogLoading = active && !catalogError && !RAID_KEYS.every((k) => loadedKeys.has(k))
-  const catalog = useMemo(() => (active ? publishedCatalog(raidSeasons, stages, bosses) : []), [active, raidSeasons, stages, bosses])
-  const target = useMemo(() => resolveTarget(catalog, selection), [catalog, selection])
+  const catalog = useMemo(() => (active ? damageCatalog(raidSeasons, stages, bosses) : []), [active, raidSeasons, stages, bosses])
+  const target = useMemo(() => resolveDamageTarget(catalog, selection), [catalog, selection])
 
   // ── 養成假設（本機）──
   const [growth, setGrowth] = useState(readGrowth)

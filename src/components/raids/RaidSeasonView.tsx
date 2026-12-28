@@ -27,7 +27,7 @@ function twStatusChip(s: RaidSeason) {
   return <span className="px-1.5 py-px text-[11px] rounded border border-accent-green/40 text-accent-green">{s.twDate ? `台版 ${s.twDate}` : '台版已開放'}</span>
 }
 
-export function RaidSeasonView({ season, stages, bosses, related, difficulty, onDifficultyChange, guide, view, onViewChange, preview = false }: {
+export function RaidSeasonView({ season, stages, bosses, related, difficulty, onDifficultyChange, guide, view, onViewChange, damageLink, preview = false }: {
   season: RaidSeason
   stages: Stage[]
   bosses: Record<string, Boss>
@@ -41,6 +41,8 @@ export function RaidSeasonView({ season, stages, bosses, related, difficulty, on
   view?: RaidStageView
   /** 換關或換分頁時同步回網址 */
   onViewChange?: (view: RaidStageView) => void
+  /** 首領卡上「算傷害」的入口；只有看得到傷害模式的人才傳，後台預覽不傳 */
+  damageLink?: (boss: Boss) => { to: string; label: string } | undefined
   /** 後台預覽：不顯示來源說明以外的頁尾，關卡全部展開 */
   preview?: boolean
 }) {
@@ -214,6 +216,7 @@ export function RaidSeasonView({ season, stages, bosses, related, difficulty, on
             widen={!preview}
             production={production}
             resolveProduct={resolveProduct}
+            damageLink={damageLink}
           />
         ))}
       </div>

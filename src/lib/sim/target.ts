@@ -29,6 +29,17 @@ export function publishedCatalog(seasons: readonly RaidSeason[], stages: readonl
 }
 
 /**
+ * 傷害模式算得出來的難度：計算服務目前只有煉獄的首領資料，其他難度送了也只會回「算不了」。
+ * 服務補上其他難度時改這裡就好；驗證台不受這個限制。
+ */
+export const DAMAGE_DIFFICULTIES: readonly RaidDifficulty[] = ['d4']
+
+/** 傷害模式的目錄：已發布、而且有算得出來的難度。 */
+export function damageCatalog(seasons: readonly RaidSeason[], stages: readonly Stage[], bosses: readonly Boss[]): RaidCatalogSeason[] {
+  return publishedCatalog(seasons.filter((s) => DAMAGE_DIFFICULTIES.some((d) => s.difficulties.includes(d))), stages, bosses)
+}
+
+/**
  * 訓練關卡「實彈訓練」（1-4）的木樁：不會行動、不佔武裝討伐每週名額，拿來做最乾淨的對帳。
  * 前排 9 具完全沒有額外機制；中央那具另帶固定比例傷害減免，一般單擊看不出差別，但基準一律用前排。
  */
@@ -74,4 +85,15 @@ export function resolveTarget(catalog: readonly RaidCatalogSeason[], sel: Target
   const boss = s.bosses.find((b) => b.id === bossId)
   const label = `#${s.season.seq} ${s.season.name}・${stage.raid?.group ?? '?'} ${variant?.name ?? stage.name}・${(d && s.season.difficultyNames[d]) || d || ''}・${boss?.name ?? ''}`
   return built.target ? { target: built.target, label } : { target: null, label, reason: built.reason }
+}
+
+/** 傷害模式用：網址是別人給的，算不出來的期與難度先擋下、寫明原因，不送出去白算。 */
+export function resolveDamageTarget(catalog: readonly RaidCatalogSeason[], sel: TargetSelection): ResolvedTarget {
+  const stop = (reason: string): ResolvedTarget => ({ target: null, label: '', reason })
+  if (sel.mode === 'raid') {
+    if (sel.seasonId && !catalog.some((x) => x.season.id === sel.seasonId)) return stop('這一期還算不了，請換一期。')
+    if (sel.difficulty && !DAMAGE_DIFFICULTIES.includes(sel.difficulty)) return stop('這個難度還算不了，請換一個難度。')
+    if (!sel.seasonId || !sel.stageId) return stop('點一位首領就會開始算傷害。')
+  }
+  return resolveTarget(catalog, sel)
 }

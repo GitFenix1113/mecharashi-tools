@@ -8,7 +8,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { Boss, RaidSeason, Stage } from '../../types/boss.ts'
-import { publishedCatalog, resolveTarget, type RaidCatalogSeason } from './target.ts'
+import { damageCatalog, publishedCatalog, resolveDamageTarget, resolveTarget, type RaidCatalogSeason } from './target.ts'
 
 const season = (seq: number, name: string, difficulties: readonly string[]): RaidSeason => ({
   id: `raid-${seq}`, seq, name, difficulties: [...difficulties],
@@ -98,4 +98,27 @@ test('前台目錄：只列已發布的期、新的在前，關卡與首領各�
     ['raid-18', ['raid-18-g1', 'raid-18-g2'], ['b18'], 'published'],
     ['raid-11', ['raid-11-g1'], ['b11'], 'published'],
   ])
+})
+
+test('傷害模式的目錄：沒有煉獄的期不列', () => {
+  const pub = (s: RaidSeason): RaidSeason => ({ ...s, published: true })
+  const out = damageCatalog([pub(season(3, '過界', ['normal', 'hard', 'hell'])), pub(season(18, '逐火之心', ['normal', 'd4']))], [stage('raid-3', 1, {}), stage('raid-18', 1, {})], [])
+  assert.deepEqual(out.map((x) => x.season.id), ['raid-18'])
+})
+
+test('傷害模式：算不出來的期與難度不送出去，並寫明原因', () => {
+  const reason = (sel: Parameters<typeof resolveDamageTarget>[1]) => {
+    const r = resolveDamageTarget(CATALOG, sel)
+    assert.equal(r.target, null)
+    return r.reason
+  }
+  assert.match(reason({ mode: 'raid', seasonId: 'raid-3', stageId: 'raid-3-g1' })!, /這一期/)
+  assert.match(reason({ mode: 'raid', seasonId: 'raid-18', stageId: 'raid-18-g1', difficulty: 'hell' })!, /這個難度/)
+  assert.match(reason({ mode: 'raid' })!, /點一位首領/)
+  assert.match(reason({ mode: 'raid', seasonId: 'raid-18' })!, /點一位首領/)
+
+  const same = (sel: Parameters<typeof resolveDamageTarget>[1]) => assert.deepEqual(resolveDamageTarget(CATALOG, sel), resolveTarget(CATALOG, sel))
+  same({ mode: 'raid', seasonId: 'raid-18', stageId: 'raid-18-g1' })
+  same({ mode: 'raid', seasonId: 'raid-11', stageId: 'raid-11-g1', difficulty: 'd4', bossId: 'b11b', part: 'leg' })
+  same({ mode: 'training', dummyId: 400901 })
 })

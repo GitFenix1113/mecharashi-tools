@@ -11,9 +11,10 @@
 //
 // 純函式，可單測（npm test）。
 
+import type { Boss } from '../../types/boss.ts'
 import { RAID_DIFFICULTY_ORDER, type RaidDifficulty } from '../../types/enums.ts'
 import type { AimPart } from './contract.ts'
-import { TRAINING_DUMMIES, type TargetSelection } from './target.ts'
+import { DAMAGE_DIFFICULTIES, TRAINING_DUMMIES, type TargetSelection } from './target.ts'
 
 export type SimulatorMode = 'loadout' | 'damage'
 
@@ -69,3 +70,11 @@ export function withTarget(p: URLSearchParams, t: TargetSelection): URLSearchPar
 
 /** 接在分享連結後面的那一段：對方打開就是同一個首領的傷害畫面。 */
 export const damageQuery = (t: TargetSelection): string => withTarget(withMode(new URLSearchParams(), 'damage'), t).toString()
+
+/** 帶著這位首領打開傷害模式（武裝討伐頁的入口）；只算得出部分難度，連過去的是哪個難度一併回傳。還算不了時是 null。 */
+export function bossDamageLink(boss: Pick<Boss, 'id' | 'seasonId' | 'stageId' | 'variants'>): { to: string; difficulty: RaidDifficulty } | null {
+  const { seasonId, stageId } = boss
+  const difficulty = DAMAGE_DIFFICULTIES.find((d) => boss.variants?.[d])
+  if (!seasonId || !stageId || !difficulty) return null
+  return { to: `/simulator?${damageQuery({ mode: 'raid', seasonId, stageId, difficulty, bossId: boss.id })}`, difficulty }
+}

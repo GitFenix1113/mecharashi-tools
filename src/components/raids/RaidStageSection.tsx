@@ -72,7 +72,7 @@ function StageMaterials({ production, group, resolve }: { production: RaidProduc
   )
 }
 
-export function RaidStageSection({ stage, difficulty, bosses, related, defaultOpen, open: openProp, onToggle, idPrefix = 'stage', guide, tab = 'info', onTab, widen = true, production, resolveProduct }: {
+export function RaidStageSection({ stage, difficulty, bosses, related, defaultOpen, open: openProp, onToggle, idPrefix = 'stage', guide, tab = 'info', onTab, widen = true, production, resolveProduct, damageLink }: {
   stage: Stage
   difficulty: RaidDifficulty
   bosses: Record<string, Boss>
@@ -92,6 +92,8 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
   /** 這一期的生產清單；第 1 期沒有 */
   production?: RaidProduction
   resolveProduct?: (p: RaidProduct) => ResolvedRaidProduct
+  /** 首領卡上「算傷害」的入口 */
+  damageLink?: (boss: Boss) => { to: string; label: string } | undefined
 }) {
   const [openState, setOpenState] = useState(!!defaultOpen)
   const open = openProp ?? openState
@@ -185,7 +187,7 @@ export function RaidStageSection({ stage, difficulty, bosses, related, defaultOp
             <div className="space-y-3 min-w-0">
               <SectionLabel zh="首領" en="Boss" />
               {stageBosses.map((b) => (
-                <RaidBossCard key={b.id} boss={b} difficulty={difficulty} normal={b.variants?.normal} alsoIn={related?.[b.id]} />
+                <RaidBossCard key={b.id} boss={b} difficulty={difficulty} normal={b.variants?.normal} alsoIn={related?.[b.id]} damageLink={damageLink?.(b)} />
               ))}
             </div>
             <div className="space-y-4 min-w-0">

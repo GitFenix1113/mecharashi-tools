@@ -60,13 +60,15 @@ export function BossPortrait({ bossId, name, variant = 'bust' }: { bossId?: stri
   )
 }
 
-export function RaidBossCard({ boss, difficulty, normal, alsoIn }: {
+export function RaidBossCard({ boss, difficulty, normal, alsoIn, damageLink }: {
   boss: Boss
   difficulty: RaidDifficulty
   /** 初試的變體，用來標出「與初試不同」的技能 */
   normal?: BossVariant
   /** 同名首領出現的其他期（後台預覽不傳） */
   alsoIn?: RaidSeasonLink[]
+  /** 「帶到模擬器算傷害」的入口（PLAN-065-D C-2）；看不到傷害模式、或這位首領還算不了時不傳 */
+  damageLink?: { to: string; label: string }
 }) {
   const v = boss.variants?.[difficulty]
   if (!v) return null
@@ -85,6 +87,14 @@ export function RaidBossCard({ boss, difficulty, normal, alsoIn }: {
             <PendingName pending={boss.i18nPending?.includes('name')} className="text-lg font-bold text-text-primary">{boss.name}</PendingName>
             <span className="px-1.5 py-px text-[10.5px] rounded border border-accent-red/40 text-accent-red bg-accent-red/10">首領</span>
             {v.mech && <span className="px-1.5 py-px text-[10.5px] rounded border border-border text-text-secondary"><Tx text={v.mech} /></span>}
+            {damageLink && (
+              <Link
+                to={damageLink.to}
+                className="ml-auto inline-flex min-h-8 items-center rounded border border-accent-orange/50 bg-accent-orange/10 px-2.5 text-[12.5px] font-bold text-accent-orange no-underline transition-colors hover:border-accent-orange"
+              >
+                {damageLink.label} →
+              </Link>
+            )}
           </div>
           <div className="grid grid-cols-[3.5em_1fr] gap-x-2 text-[12.5px] mt-1 text-text-secondary">
             <span className="text-text-dim">等級</span><span>Lv {v.level}</span>

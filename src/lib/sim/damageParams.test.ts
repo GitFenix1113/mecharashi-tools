@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cleanCodeInput } from '../../utils/loadoutCode/codec.ts'
 import { buildShareUrl, readShareCode } from '../../utils/loadoutCode/shareLink.ts'
-import { damageQuery, readMode, readTarget, withMode, withTarget } from './damageParams.ts'
+import { bossDamageLink, damageQuery, readMode, readTarget, withMode, withTarget } from './damageParams.ts'
 import type { TargetSelection } from './target.ts'
 
 const q = (s: string) => new URLSearchParams(s)
@@ -74,4 +74,17 @@ test('帶著傷害參數的連結貼進「貼上分享碼」也讀得到分享�
 
 test('分享碼套用後網址只剩模式與目標，不會被誤認成一段分享碼', () => {
   assert.equal(readShareCode('?mode=damage&season=raid-18&stage=raid-18-g1'), null)
+})
+
+test('從武裝討伐頁帶首領過來：連結讀回來就是那位首領；沒有煉獄的首領沒有入口', () => {
+  const boss = { id: 'raid-11-g1-b2', seasonId: 'raid-11', stageId: 'raid-11-g1' }
+  const variants = { normal: {}, d4: {} } as Parameters<typeof bossDamageLink>[0]['variants']
+  const link = bossDamageLink({ ...boss, variants })
+  assert.equal(link?.difficulty, 'd4')
+  const { pathname, searchParams } = new URL(link!.to, 'https://example.test')
+  assert.equal(pathname, '/simulator')
+  assert.equal(readMode(searchParams, true), 'damage')
+  assert.deepEqual(readTarget(searchParams), { mode: 'raid', seasonId: 'raid-11', stageId: 'raid-11-g1', difficulty: 'd4', bossId: 'raid-11-g1-b2' })
+  assert.equal(bossDamageLink({ ...boss, variants: { normal: {} } as typeof variants }), null)
+  assert.equal(bossDamageLink({ id: 'x', variants }), null)
 })
