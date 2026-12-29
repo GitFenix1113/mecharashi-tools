@@ -91,7 +91,7 @@ test('重不重：看靠運氣的效果有幾個、打幾段、用幾把武器�
   }) as unknown as SimResultV1
   assert.deepEqual([isHeavy([r(0, 1)]), isHeavy([r(1, 1)]), isHeavy([r(0, 1, 500)]), isHeavy([r(0, 2)])], [false, true, true, true])
   assert.equal(isHeavy([r(0, 1), r(1, 2)]), true)
-  // 兩把武器各打一份要各算一次；濺射跟著打中的那一下，不另外算
+  // 兩把武器各打一份要各算一次；附帶的傷害跟著打中的那一下，不另外算
   const parts = (...kinds: string[]) => { const x = r(0, 1); return { ...x, L0: { ...x.L0, segments: [{ volleys: kinds.map((kind) => ({ kind })) }] } } as unknown as SimResultV1 }
   assert.deepEqual([isHeavy([parts('strike', 'strike')]), isHeavy([parts('strike', 'splash')])], [true, false])
   assert.equal(isHeavy([r(0, 1), undefined, { switches: [] } as unknown as SimResultV1]), false)

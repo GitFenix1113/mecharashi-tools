@@ -438,20 +438,20 @@ export interface SimSegmentV1 {
   weaponKey?: string
   /**
    * 主攻擊不只打一輪時，拆成哪幾份；只有一份時沒有。
-   * 這時 expected 是全部加起來的；hits 是武器共打幾下，perHitMean、hitRate、critRate 是那幾下的平均，都不含濺射。
+   * 這時 expected 是全部加起來的；hits 是武器共打幾下，perHitMean、hitRate、critRate 是那幾下的平均，都不含附帶的固定傷害（splash）。
    */
   volleys?: SimVolleyV1[]
 }
 
 /** 主攻擊裡的一份：同一把武器、同一個打法。 */
 export interface SimVolleyV1 {
-  /** 'strike'＝武器打的、'echo'＝看目標身上的標記追加的、'splash'＝濺射到旁邊部位的 */
+  /** 'strike'＝武器打的、'echo'＝看目標身上的標記追加的、'splash'＝打中之後附帶的固定傷害：濺射到旁邊的部位，或武器、元件另外補的 */
   kind: string
   /** 用哪一把打（SimWeaponV1.key）。 */
   weaponKey: string
   /** 打幾輪；平均過的可能不是整數。 */
   times: number
-  /** 每一輪幾下；濺射是幾個部位。 */
+  /** 每一輪幾下；splash 是附帶幾次。 */
   hits: number
   /** 全部輪數加起來的傷害 */
   expected: number

@@ -165,14 +165,14 @@
   <div class="section-label purple">Progress</div>
   <div class="section-title">總進度</div>
   <div class="summary-row">
-    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">24</div><div class="summary-lbl">已完成</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">25</div><div class="summary-lbl">已完成</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">2</div><div class="summary-lbl">進行中</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">0</div><div class="summary-lbl">待開始</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">26</div><div class="summary-lbl">工作項</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">27</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
-    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">24 / 26</span></div>
-    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 92%"></div></div>
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">25 / 27</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 93%"></div></div>
   </div>
   <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
 </section>
@@ -550,6 +550,21 @@
       <div>
         <div class="task-name">必中軀幹、專打剩餘耐久最多或最少的部位等</div>
         <div class="task-desc">站長 2026-12-29 決定接著做。原本一律照各部位的機率平均，現在照效果指定的部位算；要看目標各部位剩多少耐久的，戰況欄會列出來讓玩家填。<b>2026-12-29 程式完成</b>（引擎 0.19.0）：用戰鬥日誌逐下核對打中的部位，全部相同；單擊、擊數與追擊的核對結果和前一版一樣。站上 188 套公開配裝裡，只有帶這類效果的動作改變。同日部署並驗收通過，結果和本機逐字相同，量用量時沒有請求被擋。目標身上「容易被打中某個部位」的效果還沒做，照舊列為未計入。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-10 &nbsp; 打中之後附帶的固定傷害</div>
+      <div class="task-group-meta">mecharashi-sim（私有）、mecharashi-tools/src/lib/sim</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">元件與武器在打中之後另外造成的傷害</div>
+        <div class="task-desc">站長 2026-12-29 決定接著做。例如〈應元件-濺射〉〈應元件-爆破〉，以及獵器、凱旋·改自帶的效果；原本列為未計入，現在算進一次行動，單擊與擊數不變。<b>2026-12-29 程式完成</b>（引擎 0.20.0）：日誌裡找得到的附帶傷害逐下核對全部相同，其他核對結果和前一版一樣；站上 188 套公開配裝裡，只有帶這類效果的動作改變，而且都是變大。結果列與明細把這一份寫成「附帶傷害」。還沒部署。</div>
       </div>
       <div class="task-assignee">開發者</div>
       <span class="status done">已完成</span>

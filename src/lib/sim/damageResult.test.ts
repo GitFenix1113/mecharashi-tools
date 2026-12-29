@@ -68,7 +68,7 @@ test('luckUsed：後端說它當作不發生，就照它說的寫；自己選的
   assert.deepEqual([luckUsed('expected', [none(), old]), luckUsed('expected', [none()]), luckUsed('always', [old]), luckUsed('never', [])], ['never', 'expected', 'always', 'never'])
 })
 
-test('volleyRows：主攻擊拆成幾份；只有一份的不拆，濺射不算打幾下', () => {
+test('volleyRows：主攻擊拆成幾份；只有一份的不拆，附帶的傷害不算打幾下', () => {
   const rates = { hitRate: 1, critRate: 0 }
   const seg = {
     stage: 'first', occurProb: 1, hits: 72, expected: 4500, perHitMean: 50, ...rates,
@@ -82,11 +82,11 @@ test('volleyRows：主攻擊拆成幾份；只有一份的不拆，濺射不算�
   assert.deepEqual(volleyRows(seg, (k) => (k === 'a' ? '終末之嘆' : undefined)), [
     { label: '終末之嘆', text: '共 12 下，每下約 250', expected: 3000 },
     { label: '終末之嘆追加 5 輪', text: '共 60 下，每下約 15', expected: 900 },
-    { label: '另一把武器濺射', text: '旁邊的部位共 3 次，每次約 1,200', expected: 600 },
+    { label: '另一把武器附帶', text: '固定傷害共 3 次，每次約 1,200', expected: 600 },
   ])
   // 先打一圈、再打主目標：兩輪是同一把，標第幾輪
   const twice = [seg.volleys[0], { ...seg.volleys[0], hits: 15, expected: 3300 }, seg.volleys[2]]
-  assert.deepEqual(volleyRows({ ...seg, volleys: twice }, () => '晝夜雙分').map((r) => r.label), ['晝夜雙分第 1 輪', '晝夜雙分第 2 輪', '晝夜雙分濺射'])
+  assert.deepEqual(volleyRows({ ...seg, volleys: twice }, () => '晝夜雙分').map((r) => r.label), ['晝夜雙分第 1 輪', '晝夜雙分第 2 輪', '晝夜雙分附帶'])
   const base = ok(1)
   assert.deepEqual([figuresOf(base)?.splash, figuresOf({ ...base, L0: { ...base.L0!, segments: [seg] } })?.splash], [false, true])
 })

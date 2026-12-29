@@ -17,7 +17,7 @@ export interface DamageFigures {
   perHit: number
   /** 武器共打幾下；有靠運氣才多打的，平均下來會有小數（到 0.1） */
   hits: number
-  /** 旁邊的部位也會受傷：不算在 perHit 與 hits 裡，但在 total 裡 */
+  /** 打中之後另外附帶固定傷害（濺射到旁邊的部位、武器或元件補的）：不算在 perHit 與 hits 裡，但在 total 裡 */
   splash: boolean
   /** 0–1 */
   hitRate: number
@@ -46,7 +46,7 @@ export function figuresOf(result: SimResultV1 | undefined): DamageFigures | null
 }
 
 /** 主攻擊拆開來的每一份是哪一種；認不得的照原樣寫 */
-export const VOLLEY_TEXT: Readonly<Record<string, string>> = { strike: '武器', echo: '追加', splash: '濺射' }
+export const VOLLEY_TEXT: Readonly<Record<string, string>> = { strike: '武器', echo: '追加', splash: '附帶傷害' }
 
 export interface VolleyRow {
   label: string
@@ -55,7 +55,7 @@ export interface VolleyRow {
   expected: number
 }
 
-/** 主攻擊不只打一輪時，拆開來的每一份：兩把武器各打一份、多打幾輪、看標記追加的、濺射。只有一份時就是整段的數字，不必再列。 */
+/** 主攻擊不只打一輪時，拆開來的每一份：兩把武器各打一份、多打幾輪、看標記追加的、打中之後附帶的。只有一份時就是整段的數字，不必再列。 */
 export function volleyRows({ volleys = [] }: SimSegmentV1, weaponName: (key: string) => string | undefined): VolleyRow[] {
   if (volleys.length < 2) return []
   const each = (n: number) => `約 ${Math.round(n).toLocaleString('zh-TW')}`
@@ -66,7 +66,7 @@ export function volleyRows({ volleys = [] }: SimSegmentV1, weaponName: (key: str
     const count = tenth(times * hits)
     const mine = kind === 'strike' ? rounds.filter((x) => x.weaponKey === weaponKey) : []
     const name = `${weaponName(weaponKey) ?? '另一把武器'}${mine.length > 1 ? `第 ${mine.indexOf(v) + 1} 輪` : ''}`
-    if (kind === 'splash') return { label: `${name}濺射`, text: `旁邊的部位共 ${count} 次，每次${each(perHitMean)}`, expected }
+    if (kind === 'splash') return { label: `${name}附帶`, text: `固定傷害共 ${count} 次，每次${each(perHitMean)}`, expected }
     return { label: kind === 'echo' ? `${name}追加 ${tenth(times)} 輪` : name, text: `共 ${count} 下，每下${each(perHitMean)}`, expected }
   })
 }

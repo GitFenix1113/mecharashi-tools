@@ -64,7 +64,7 @@ export function DamageResult({ entry, busy, assumptions, custom }: { entry: Dama
             {row('再攻擊', (f) => (unknown ? '還不會算' : !f.again ? '沒有' : f.again.prob === 0 || f.again.mean === undefined ? '條件還沒成立' : (
               <span className="whitespace-nowrap">{f.again.prob < 1 && <><span className={HUD.num}>{percent(f.again.prob)}</span> 可再打 </>}<About><span className={HUD.num}>{whole(f.again.mean)}</span></About></span>
             )))}
-            {row('主攻擊單擊', (f) => <><About><span className={HUD.num}>{whole(f.perHit)}</span></About>{f.hits > 1 && <>，<span className="whitespace-nowrap">{Number.isInteger(f.hits) ? '共' : '平均'} <span className={HUD.num}>{f.hits}</span> 下</span></>}{f.splash && <span className="whitespace-nowrap">，另有濺射</span>}</>)}
+            {row('主攻擊單擊', (f) => <><About><span className={HUD.num}>{whole(f.perHit)}</span></About>{f.hits > 1 && <>，<span className="whitespace-nowrap">{Number.isInteger(f.hits) ? '共' : '平均'} <span className={HUD.num}>{f.hits}</span> 下</span></>}{f.splash && <span className="whitespace-nowrap">，另有附帶傷害</span>}</>)}
             {row('命中率', (f) => <span className={HUD.num}>{percent(f.hitRate)}</span>)}
             {row('暴擊率', (f) => <span className={HUD.num}>{percent(f.critRate)}</span>)}
           </tbody>
