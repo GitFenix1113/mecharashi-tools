@@ -165,13 +165,13 @@
   <div class="section-label purple">Progress</div>
   <div class="section-title">總進度</div>
   <div class="summary-row">
-    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">25</div><div class="summary-lbl">已完成</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">26</div><div class="summary-lbl">已完成</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">2</div><div class="summary-lbl">進行中</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">0</div><div class="summary-lbl">待開始</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">27</div><div class="summary-lbl">工作項</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">28</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
-    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">25 / 27</span></div>
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">26 / 28</span></div>
     <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 93%"></div></div>
   </div>
   <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
@@ -565,6 +565,21 @@
       <div>
         <div class="task-name">元件與武器在打中之後另外造成的傷害</div>
         <div class="task-desc">站長 2026-12-29 決定接著做。例如〈應元件-濺射〉〈應元件-爆破〉，以及獵器、凱旋·改自帶的效果；原本列為未計入，現在算進一次行動，單擊與擊數不變。<b>2026-12-29 程式完成</b>（引擎 0.20.0）：日誌裡找得到的附帶傷害逐下核對全部相同，其他核對結果和前一版一樣；站上 188 套公開配裝裡，只有帶這類效果的動作改變，而且都是變大。結果列與明細把這一份寫成「附帶傷害」。同日部署並驗收通過，結果和本機逐字相同，量用量時沒有請求被擋。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-11 &nbsp; 原本完全沒有數字的三招</div>
+      <div class="task-group-meta">mecharashi-sim（私有）、mecharashi-tools/src/lib/sim</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">〈全彈傾瀉〉、〈緋紅輪舞〉、〈捨身決意〉算得出傷害</div>
+        <div class="task-desc">站長 2026-12-29 決定接著做。這三招原本只顯示「算不了」；現在會依彈藥與 AP 算〈全彈傾瀉〉打幾發、把〈緋紅輪舞〉兩把武器都算進去、照自己剩下的耐久算〈捨身決意〉。<b>2026-12-29 程式完成</b>（引擎 0.21.0，還沒部署）：〈全彈傾瀉〉的發數與濺射和戰鬥日誌全部相同，另外兩招沒有日誌可對，只和官方說明核對過；其他核對結果和前一版一樣。站上 188 套公開配裝裡，只有亞瑟、弗雷姬塔、零的動作改變。明細的小計多一種「固定傷害（看自己的耐久）」。</div>
       </div>
       <div class="task-assignee">開發者</div>
       <span class="status done">已完成</span>
