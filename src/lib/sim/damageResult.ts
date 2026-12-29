@@ -3,7 +3,7 @@
 // 把引擎的回應整理成玩家看得懂的幾格：一次行動、每一下、命中、暴擊、和上一次差多少、為什麼算不了。
 // 只挑欄位與換說法，不做任何傷害計算。純函式，可單測（npm test）。
 
-import type { SimResultV1, SimScenarioV1 } from './contract.ts'
+import type { SimResultV1, SimScenarioV1, SimSegmentV1 } from './contract.ts'
 import { REFIT_MAX, type GrowthMemory } from './growthMemory.ts'
 import type { WeaponDamage } from './weaponDamage.ts'
 
@@ -15,8 +15,10 @@ export interface DamageFigures {
   total: number
   /** 主攻擊打中時每一下的傷害；以下到暴擊率都只看主攻擊 */
   perHit: number
-  /** 打幾下；有靠運氣才多打的，平均下來會有小數（到 0.1） */
+  /** 武器共打幾下；有靠運氣才多打的，平均下來會有小數（到 0.1） */
   hits: number
+  /** 旁邊的部位也會受傷：不算在 perHit 與 hits 裡，但在 total 裡 */
+  splash: boolean
   /** 0–1 */
   hitRate: number
   /** 0–1 */
@@ -27,6 +29,8 @@ export interface DamageFigures {
   again: { prob: number; mean?: number } | null
 }
 
+const tenth = (n: number): number => Math.round(n * 10) / 10
+
 /** 算不出來（沒有 L0）時是 null，原因見 whyNoDamage。 */
 export function figuresOf(result: SimResultV1 | undefined): DamageFigures | null {
   const L0 = result?.L0
@@ -34,11 +38,33 @@ export function figuresOf(result: SimResultV1 | undefined): DamageFigures | null
   if (!L0 || !seg) return null
   const more = L0.segments.slice(1).filter((s) => s.occurProb > 0)
   return {
-    total: Math.round(L0.perAction.mean), perHit: Math.round(seg.perHitMean), hits: Math.round(seg.hits * 10) / 10, hitRate: seg.hitRate, critRate: seg.critRate,
+    total: Math.round(L0.perAction.mean), perHit: Math.round(seg.perHitMean), hits: tenth(seg.hits), splash: !!seg.volleys?.some((v) => v.kind === 'splash'), hitRate: seg.hitRate, critRate: seg.critRate,
     // 用總數去減，兩格加起來才會剛好；各段的機率是取整過的，自己乘會差一點
     follow: more.length ? { name: [...new Set(more.map((s) => STAGE_TEXT[s.stage] ?? s.stage))].join('、'), mean: Math.max(0, Math.round(L0.perAction.mean) - Math.round(seg.expected)) } : null,
     again: L0.again ? { prob: L0.again.occurProb, ...(L0.again.mean !== undefined && { mean: Math.round(L0.again.mean) }) } : null,
   }
+}
+
+/** 主攻擊拆開來的每一份是哪一種；認不得的照原樣寫 */
+export const VOLLEY_TEXT: Readonly<Record<string, string>> = { strike: '武器', echo: '追加', splash: '濺射' }
+
+export interface VolleyRow {
+  label: string
+  /** 共幾下、每下多少 */
+  text: string
+  expected: number
+}
+
+/** 主攻擊不只打一輪時，拆開來的每一份：兩把武器各打一份、多打幾輪、看標記追加的、濺射。只有一份時就是整段的數字，不必再列。 */
+export function volleyRows({ volleys = [] }: SimSegmentV1, weaponName: (key: string) => string | undefined): VolleyRow[] {
+  if (volleys.length < 2) return []
+  const each = (n: number) => `約 ${Math.round(n).toLocaleString('zh-TW')}`
+  return volleys.map(({ kind, weaponKey, times, hits, perHitMean, expected }) => {
+    const count = tenth(times * hits)
+    const name = weaponName(weaponKey) ?? '另一把武器'
+    if (kind === 'splash') return { label: `${name}濺射`, text: `旁邊的部位共 ${count} 次，每次${each(perHitMean)}`, expected }
+    return { label: kind === 'echo' ? `${name}追加 ${tenth(times)} 輪` : name, text: `共 ${count} 下，每下${each(perHitMean)}`, expected }
+  })
 }
 
 /** 疊滿那一欄用哪個結果：沒有東西可以疊時，疊滿就是開場。還在算就是 undefined。 */

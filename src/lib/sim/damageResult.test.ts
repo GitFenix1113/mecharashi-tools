@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { SimResultV1 } from './contract.ts'
-import { assumptionText, changeOf, DEFAULT_LUCK, figuresOf, fullResult, luckUsed, mainOnly, skillBlockText, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
+import { assumptionText, changeOf, DEFAULT_LUCK, figuresOf, fullResult, luckUsed, mainOnly, skillBlockText, volleyRows, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
 import { DEFAULT_GROWTH } from './growthMemory.ts'
 
 const ok = (mean: number): SimResultV1 => ({
@@ -18,7 +18,7 @@ const none = (...codes: string[]): SimResultV1 =>
   ({ job: 0, status: 'unsupported', switches: [], derived: { panel: {} }, warnings: codes.map((code) => ({ code })) })
 
 test('figuresOf：取整數；算不出來或沒有攻擊段是 null', () => {
-  assert.deepEqual(figuresOf(ok(1000.4)), { total: 1000, perHit: 260, hits: 4, hitRate: 0.96, critRate: 0.38, follow: null, again: null })
+  assert.deepEqual(figuresOf(ok(1000.4)), { total: 1000, perHit: 260, hits: 4, splash: false, hitRate: 0.96, critRate: 0.38, follow: null, again: null })
   assert.equal(figuresOf(none('x')), null)
   assert.equal(figuresOf(undefined), null)
   const empty = ok(1)
@@ -66,6 +66,26 @@ test('assumptionText：預設、自訂改裝、沒有科研與改裝、填了晶
 test('luckUsed：後端說它當作不發生，就照它說的寫；自己選的不改', () => {
   const old = none('probabilityAssumed')
   assert.deepEqual([luckUsed('expected', [none(), old]), luckUsed('expected', [none()]), luckUsed('always', [old]), luckUsed('never', [])], ['never', 'expected', 'always', 'never'])
+})
+
+test('volleyRows：主攻擊拆成幾份；只有一份的不拆，濺射不算打幾下', () => {
+  const rates = { hitRate: 1, critRate: 0 }
+  const seg = {
+    stage: 'first', occurProb: 1, hits: 72, expected: 4500, perHitMean: 50, ...rates,
+    volleys: [
+      { kind: 'strike', weaponKey: 'a', times: 1, hits: 12, expected: 3000, perHitMean: 250.4, ...rates },
+      { kind: 'echo', weaponKey: 'a', times: 5, hits: 12, expected: 900, perHitMean: 15, ...rates },
+      { kind: 'splash', weaponKey: 'b', times: 1, hits: 3, expected: 600, perHitMean: 1200, ...rates },
+    ],
+  }
+  for (const volleys of [undefined, seg.volleys.slice(0, 1)]) assert.deepEqual(volleyRows({ ...seg, volleys }, () => undefined), [])
+  assert.deepEqual(volleyRows(seg, (k) => (k === 'a' ? '終末之嘆' : undefined)), [
+    { label: '終末之嘆', text: '共 12 下，每下約 250', expected: 3000 },
+    { label: '終末之嘆追加 5 輪', text: '共 60 下，每下約 15', expected: 900 },
+    { label: '另一把武器濺射', text: '旁邊的部位共 3 次，每次約 1,200', expected: 600 },
+  ])
+  const base = ok(1)
+  assert.deepEqual([figuresOf(base)?.splash, figuresOf({ ...base, L0: { ...base.L0!, segments: [seg] } })?.splash], [false, true])
 })
 
 test('figuresOf：平均下來的擊數留一位小數', () => {

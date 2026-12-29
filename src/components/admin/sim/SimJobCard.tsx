@@ -1,5 +1,6 @@
+import { Fragment } from 'react'
 import type { SimResultV1, SourceRef } from '../../../lib/sim/contract'
-import { STAGE_TEXT } from '../../../lib/sim/damageResult'
+import { STAGE_TEXT, VOLLEY_TEXT } from '../../../lib/sim/damageResult'
 import { compareJob, hasMismatch, type CompareRow, type JobMeasure } from '../../../lib/sim/verifyCase'
 import { SimMeasureEditor } from './SimMeasureEditor'
 import { SimJsonTree } from './SimJsonTree'
@@ -80,11 +81,20 @@ export function SimJobCard({ index, title, result, measure, onMeasure, situation
               </thead>
               <tbody className="text-text-primary">
                 {l0.segments.map((s, i) => (
-                  <tr key={i} className="border-t border-border/40">
-                    <td>{STAGE_TEXT[s.stage] ?? s.stage}{s.src && <span className="text-text-dim">（{sourceText(s.src)}）</span>}</td><td className="text-right">{pct(s.occurProb)}</td><td className="text-right">{s.hits}</td>
-                    <td className="text-right">{num(s.perHitMean, 2)}</td><td className="text-right">{pct(s.hitRate)}</td>
-                    <td className="text-right">{pct(s.critRate)}</td><td className="text-right">{num(s.expected, 0)}</td>
-                  </tr>
+                  <Fragment key={i}>
+                    <tr className="border-t border-border/40">
+                      <td>{STAGE_TEXT[s.stage] ?? s.stage}{s.src && <span className="text-text-dim">（{sourceText(s.src)}）</span>}</td><td className="text-right">{pct(s.occurProb)}</td><td className="text-right">{s.hits}</td>
+                      <td className="text-right">{num(s.perHitMean, 2)}</td><td className="text-right">{pct(s.hitRate)}</td>
+                      <td className="text-right">{pct(s.critRate)}</td><td className="text-right">{num(s.expected, 0)}</td>
+                    </tr>
+                    {s.volleys?.map((v, j) => (
+                      <tr key={j} className="text-text-dim">
+                        <td className="pl-3">{VOLLEY_TEXT[v.kind] ?? v.kind}（{v.weaponKey}）</td><td className="text-right">{v.times} 輪</td><td className="text-right">{v.hits}</td>
+                        <td className="text-right">{num(v.perHitMean, 2)}</td><td className="text-right">{pct(v.hitRate)}</td>
+                        <td className="text-right">{pct(v.critRate)}</td><td className="text-right">{num(v.expected, 0)}</td>
+                      </tr>
+                    ))}
+                  </Fragment>
                 ))}
               </tbody>
             </table>

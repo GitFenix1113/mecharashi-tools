@@ -52,7 +52,9 @@ const SPLIT_WORK = 4
 /** 從回應粗估這一筆有多少要算；只用來決定分不分開送。 */
 function workOf({ L0, switches }: SimResultV1): number {
   const luck = switches.filter((s) => s.tier === 'T1b').length
-  return (1 + luck) * ((L0?.segments.length ?? 0) + (L0?.again?.mean === undefined ? 0 : 1))
+  const segments = L0?.segments ?? []
+  const also = segments.reduce((n, s) => n + Math.max(0, (s.volleys?.filter((v) => v.kind !== 'splash').length ?? 1) - 1), 0) // 主攻擊的另一把、追加的幾輪也要各算一份
+  return (1 + luck) * (segments.length + also + (L0?.again?.mean === undefined ? 0 : 1))
 }
 
 /** 這把武器下次要不要分兩個請求。 */

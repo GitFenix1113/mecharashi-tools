@@ -84,13 +84,16 @@ test('很重的分兩個請求送：猜中只送兩次，猜錯從頭疊，結�
   }
 })
 
-test('重不重：看靠運氣的效果有幾個、打完還接著打幾段，任一種戰況重就算', () => {
+test('重不重：看靠運氣的效果有幾個、打幾段、用幾把武器打，任一種戰況重就算', () => {
   const r = (luck: number, segments: number, again?: number) => ({
     switches: Array.from({ length: luck }, (_, i) => sw(`proc:${i}`, { kind: 'bool', tier: 'T1b' })),
     L0: { segments: Array(segments).fill({}), ...(again === undefined ? {} : { again: { occurProb: 1, sources: [], mean: again } }) },
   }) as unknown as SimResultV1
   assert.deepEqual([isHeavy([r(2, 1)]), isHeavy([r(3, 1)]), isHeavy([r(1, 1, 500)]), isHeavy([r(0, 3)])], [false, true, true, false])
   assert.equal(isHeavy([r(0, 1), r(1, 2)]), true)
+  // 兩把武器各打一份要各算一次；濺射跟著打中的那一下，不另外算
+  const parts = (...kinds: string[]) => { const x = r(1, 1); return { ...x, L0: { ...x.L0, segments: [{ volleys: kinds.map((kind) => ({ kind })) }] } } as unknown as SimResultV1 }
+  assert.deepEqual([isHeavy([parts('strike', 'strike')]), isHeavy([parts('strike', 'splash')])], [true, false])
   assert.equal(isHeavy([r(0, 1), undefined, { switches: [] } as unknown as SimResultV1]), false)
 })
 

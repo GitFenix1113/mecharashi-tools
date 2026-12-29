@@ -14,6 +14,11 @@ export function DamageDetailPanel({ calc, damage: mode, bare }: { calc: DamageCa
   const { weapons, entries, focus, busy, skills, skill, names, situation } = calc
   const { detailTab, setDetailTab, detailFull, setDetailFull } = mode
   const weapon = weapons.find((w) => w.key === focus?.weaponKey)
+  /** 兩把同名的要寫出位置才分得出來 */
+  const nameOf = (key: string) => {
+    const w = weapons.find((x) => x.key === key)
+    return w && weapons.some((x) => x !== w && x.name === w.name) ? `${w.name}・${w.where}` : w?.name
+  }
   const { damage, old = false } = (weapon && entries.get(weapon.key)) ?? {}
   const none = damage && !damage.opening.L0 ? whyNoDamage(damage.opening) : undefined
   const full = damage && fullResult(damage)
@@ -45,7 +50,7 @@ export function DamageDetailPanel({ calc, damage: mode, bare }: { calc: DamageCa
                 { key: 'full', label: '疊滿', on: detailFull, onSelect: () => setDetailFull(true) },
               ]}
             />
-            {shown && <SimStrikes result={shown} sourceText={names.sourceText} weaponName={(key) => weapons.find((w) => w.key === key)?.name} />}
+            {shown && <SimStrikes result={shown} sourceText={names.sourceText} weaponName={nameOf} />}
             {shown
               ? <SimDetailList result={shown} given={(detailFull && damage.given.stacked) || damage.given.opening} {...names} tab={detailTab} onTab={setDetailTab} />
               : <p className="text-[12px] text-text-dim">{busy ? '疊滿還在計算…' : '疊滿還沒有算好。'}</p>}
