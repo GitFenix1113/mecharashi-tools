@@ -48,12 +48,20 @@ export interface ChessSkill {
   grp: number
 }
 
+export interface BondLevel {
+  /** 湊滿幾位不同的成員 */
+  need: number
+  /** 到這一級的完整效果（高等級取代低等級） */
+  text: string
+}
+
 export interface ChessBond {
   id: number
   name: string
-  desc: string
-  /** 生效人數 */
-  steps: number[]
+  /** 人數由少到多 */
+  levels: BondLevel[]
+  /** 異能者：每位成員上場各自帶來的效果 */
+  solo?: { pilot: number; text: string }[]
   /** 遊戲圖鑑裡的順序 */
   members: number[]
 }

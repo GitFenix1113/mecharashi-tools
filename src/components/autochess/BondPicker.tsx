@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import type { ChessData, Placement, Side, Star } from '../../lib/autochess/types'
+import { bondCount, bondLevel } from '../../lib/autochess/bondEffects'
+import { ActiveBonds, BondLevels } from './BondLevels'
 import { BondIcon, ChessFace } from './ChessArt'
 
 // 用羈絆找機師（PLAN-071 B-3）：順序、成員、底色都照遊戲的「單位圖鑑 › 羈絆」，玩家照著遊戲畫面找最快。
-// 點一下放上場，再點同一位就加一星。
+// 點一下放上場，再點同一位就加一星。選到的羈絆會列出各等級效果，最下面是這一方已經啟動的。
 
 const ALL = 0
 
@@ -21,14 +23,12 @@ export function BondPicker({ data, side, team, star, onStar, onPick }: {
   const bond = data.bonds.find((b) => b.id === bondId)
   const pilots = useMemo(() => new Map(data.units.map((u) => [u.id, u])), [data])
   const members = bond ? bond.members.map((id) => pilots.get(id)!) : [...data.units].sort((a, b) => b.cost - a.cost || a.id - b.id)
-  const has = new Set(team.map((p) => p.pilot))
-  const count = (ids: number[]) => ids.filter((id) => has.has(id)).length
 
   return (
     <div>
       <div className="grid grid-cols-7 gap-1" role="group" aria-label="用羈絆找機師">
         {[...data.bonds, null].map((b) => {
-          const id = b?.id ?? ALL, n = b ? count(b.members) : 0, active = !!b && n >= b.steps[0]
+          const id = b?.id ?? ALL, n = b ? bondCount(b, team) : 0, active = !!b && !!bondLevel(b, team)
           return (
             <button
               key={id}
@@ -47,7 +47,7 @@ export function BondPicker({ data, side, team, star, onStar, onPick }: {
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <p className="text-[13px] font-bold">
-          {bond ? <>{bond.name}<span className="ml-2 font-normal text-text-secondary">{bond.steps.join('／')} 人生效</span></> : '全部機師（依花費）'}
+          {bond ? <>{bond.name}<span className="ml-2 font-normal text-text-secondary">場上 {bondCount(bond, team)} 人</span></> : '全部機師（依花費）'}
         </p>
         <div className="flex items-center gap-1.5 text-[12px] text-text-secondary">
           放上時
@@ -56,7 +56,7 @@ export function BondPicker({ data, side, team, star, onStar, onPick }: {
           ))}
         </div>
       </div>
-      {bond && <p className="mt-1 text-[12px] leading-relaxed text-text-secondary">{bond.desc}</p>}
+      {bond && <div className="mt-2"><BondLevels bond={bond} data={data} team={team} /></div>}
 
       <div className={`mt-2 grid grid-cols-5 gap-1.5 sm:grid-cols-7 ${bond ? '' : 'max-h-80 overflow-y-auto pr-1'}`}>
         {members.map((p) => {
@@ -76,6 +76,8 @@ export function BondPicker({ data, side, team, star, onStar, onPick }: {
           )
         })}
       </div>
+
+      <ActiveBonds data={data} team={team} side={side} />
     </div>
   )
 }

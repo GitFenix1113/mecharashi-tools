@@ -148,7 +148,7 @@ export function RulesTab({ engine, season }: { engine: ChessEngine; season: Ches
           <p><b>{season.name}還沒有和實戰核對過。</b>選人的規則沿用前一屆確認過的，新機師與新羈絆的部分可能不準，歡迎回報。</p>
         )}
         <ul className="flex list-disc flex-col gap-1.5 pl-5">
-          <li>誰會倒下是粗略估的：有算羈絆的耐久、護盾、增傷與減傷，但不分招式，也沒算多數被動和征服領袖。</li>
+          <li>誰會倒下是粗略估的：有算羈絆的耐久、護盾、增傷與減傷，但不分招式，也沒算多數被動。有些羈絆沒有算進去，排陣頁的「已啟動的羈絆」會標明。</li>
           {season.gaps.map((gap) => <li key={gap}>{gap}</li>)}
           {checked && <li>核對用的實戰幾乎都來自同一個帳號，我方陣容偏固定幾套。</li>}
         </ul>

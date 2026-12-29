@@ -4,6 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
+import { BOND_ID, activeBonds, bondCount, bondLevel, notCounted, rallyBonus, type Tiers } from './bondEffects.ts'
 import { BOND, FLOOR, cellOf, createEngine, distance, inZone, seeded, yOf, type Battle } from './engine.ts'
 import { explain } from './explain.ts'
 import { decodeFormation, encodeFormation, formationSeason } from './formationCode.ts'
@@ -53,6 +54,15 @@ test('每一屆：引擎都會算、技能與羈絆成員都有資料、圖示�
     for (const b of data.bonds) {
       for (const id of b.members) assert.ok(pilots.has(id), `${name} ${b.name} 的成員 ${id} 沒有資料`)
       assert.ok(existsSync(new URL(`../../../public/images/game/icons/autochess/Icon_AutoChess_${1000 + b.id}.webp`, import.meta.url)), `${name} ${b.name} 沒有圖示`)
+    }
+    // 各等級：人數遞增、說明都是完整句子；推演用的門檻要和畫面上寫的人數相同
+    for (const b of data.bonds) {
+      assert.ok(b.levels.length && b.levels.every((l, i) => l.text.length > 10 && l.need > (b.levels[i - 1]?.need ?? 0) && l.need <= b.members.length), `${name} ${b.name} 的等級`)
+      assert.ok(!b.solo || b.solo.length === b.members.length && b.solo.every((s) => b.members.includes(s.pilot)), `${name} ${b.name} 的個別效果`)
+    }
+    for (const [key, steps] of Object.entries(tiers) as [keyof typeof BOND_ID, Tiers<unknown>][]) {
+      const bond = data.bonds.find((b) => b.id === BOND_ID[key])!
+      assert.deepEqual(steps.map(([need]) => need), bond.levels.map((l) => l.need), `${name} ${bond.name} 的門檻`)
     }
     // 各招的傷害刻意不進公開資料：分招式不會比較準（見 engine.ts 的 HITS）
     for (const [id, s] of Object.entries(data.skills)) assert.ok(!('dmg' in s) && !('heal' in s), `技能 ${id} 帶了傷害數字`)
@@ -197,6 +207,24 @@ test('羈絆：耐久與減傷依人數生效', () => {
   // 韌甲 2 人：全隊少受 8%；覆盾 2 人：開場有護盾
   assert.ok(board(...members(8).slice(0, 2).map((n, i) => `a ${n} ${i} 2`)).units.every((u) => u.bond!.take <= 0.92))
   assert.ok(board(...members(6).slice(0, 2).map((n, i) => `a ${n} ${i} 2`)).units.every((u) => u.shield![0] > 0))
+})
+
+test('羈絆等級：依不同成員的人數；同一位放兩台只算一位，三星加成也一樣', () => {
+  const bond = (id: number) => data.bonds.find((b) => b.id === id)!
+  const team = (id: number, n: number, star: 1 | 2 | 3 = 1) => bond(id).members.slice(0, n).map((pilot) => ({ pilot, star }))
+  // 獵金者 2／4／6 人
+  assert.deepEqual([1, 2, 3, 5, 6, 7].map((n) => bondLevel(bond(14), team(14, n))?.need), [undefined, 2, 2, 4, 6, 6])
+  assert.equal(bondLevel(bond(14), [...team(14, 1), ...team(14, 1)]), undefined)
+  const active = activeBonds(data.bonds, team(14, 6))
+  assert.equal(active[0].bond.name, '獵金者')
+  assert.ok(active.every(({ bond: b, level }) => bondCount(b, team(14, 6)) >= level.need))
+  assert.deepEqual(activeBonds(data.bonds, []), [])
+  const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} ≠ ${b}`)
+  near(rallyBonus(bond(15), team(15, 3, 3)), 0)
+  near(rallyBonus(bond(15), team(15, 4, 3)), 0.24)
+  near(rallyBonus(bond(15), team(15, 6, 3)), 1.26)
+  near(rallyBonus(bond(15), [...team(15, 6, 3), ...team(15, 1, 3)]), 1.26)
+  assert.deepEqual([1, 14, 17, 18].map(notCounted), [null, '推演沒有計入', '推演只算艾米莉的加成', '推演沒有計入'])
 })
 
 test('場地只有 8×8：不會退到佈陣區下面的場邊', () => {
