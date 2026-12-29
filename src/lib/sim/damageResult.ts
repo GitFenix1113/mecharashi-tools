@@ -91,7 +91,7 @@ export function changeOf(now: SimResultV1 | undefined, before: SimResultV1 | und
 
 const UNAVAILABLE: Readonly<Record<string, string>> = {
   transformSourceMissing: '這是形態自帶的武器，數值要從其他幾套裝備的武器換算；其他套還沒有裝上對得上的武器。',
-  // 有幾個會攻擊的技能（彈藥全部射出、固定傷害等）引擎也回這個代碼，別寫成「不會攻擊」
+  // 0.20 以前的後端，少數會攻擊的技能（彈藥全部射出、固定傷害等）也回這個代碼；以後新增的技能也可能，別寫成「不會攻擊」
   skillHasNoAttack: '這個技能不是攻擊，或還不支援計算它的傷害。',
   skillWeaponMismatch: '這個技能不能用這把武器施放。',
   skillNotOwned: '這位機師沒有帶這個技能。',

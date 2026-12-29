@@ -23,6 +23,7 @@ const change = (v: number): string => (percent(v - 1) === '0%' ? NONE : `${v > 1
 /** 由上到下的順序；沒列在這裡的不顯示（每下的浮動平均起來沒有影響，後端以後多的也要先有名稱才列）。 */
 const SUBTOTALS: ReadonlyArray<{ key: string; label: string; text: (v: number) => string }> = [
   { key: 'atkPanel', label: '武器攻擊力', text: whole },
+  { key: 'ownHpFlat', label: '固定傷害（看自己的耐久）', text: whole }, // 這種招式只有這一項
   { key: 'skillMulti', label: '技能倍率', text: percent },
   { key: 'dmgMerged', label: '傷害加成', text: change },
   { key: 'dmgIndependent', label: '獨立傷害加成', text: change },

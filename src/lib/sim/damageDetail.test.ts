@@ -22,6 +22,7 @@ test('subtotals：照固定順序；沒有影響的組不列，還沒算好的�
   ])
   assert.deepEqual(subtotals([a, undefined]).map((r) => r.cells[1]), [undefined, undefined, undefined, undefined])
   assert.deepEqual([subtotals([]), subtotals([undefined, undefined])], [[], []])
+  assert.deepEqual(subtotals([zones(['ownHpFlat', 16757.3])]), [{ key: 'ownHpFlat', label: '固定傷害（看自己的耐久）', cells: ['16,757'] }])
 })
 
 test('damageDetail：三份清單各列各的，同一個來源可以都出現', () => {
