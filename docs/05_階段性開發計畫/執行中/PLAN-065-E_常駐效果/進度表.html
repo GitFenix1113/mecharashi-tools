@@ -165,14 +165,14 @@
   <div class="section-label purple">Progress</div>
   <div class="section-title">總進度</div>
   <div class="summary-row">
-    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">21</div><div class="summary-lbl">已完成</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">22</div><div class="summary-lbl">已完成</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">2</div><div class="summary-lbl">進行中</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">0</div><div class="summary-lbl">待開始</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">23</div><div class="summary-lbl">工作項</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">24</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
-    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">21 / 23</span></div>
-    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 91%"></div></div>
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">22 / 24</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 92%"></div></div>
   </div>
   <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
 </section>
@@ -505,6 +505,21 @@
       <div>
         <div class="task-name">期望值（自 PLAN-065-F 提前）</div>
         <div class="task-desc">站長 2026-12-28 決定接著做。每一種「哪些發生、哪些沒發生」都算過再照機率平均；玩家逐項指定的以指定為準。<b>2026-12-29 程式完成</b>：和逐一列舉每種結果的答案相同，選「不發生／發生」時的傷害完全不變；日誌裡實際發生的次數也和算的機率相符。站上加回「照機率平均」並改成預設，後端還是舊版時會照實寫「當作不發生」。同日部署 0.15.0 並驗收，線上結果和本機一致。開放給玩家前再重估一次計算用量。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-7 &nbsp; 追擊、連續攻擊與再攻擊</div>
+      <div class="task-group-meta">mecharashi-sim（私有）、mecharashi-tools/src/lib/sim</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">打完接著打的那幾下（自 PLAN-065-F 提前）</div>
+        <div class="task-desc">站長 2026-12-29 決定接著做。追擊與連續攻擊算進「一次行動」，再攻擊另外列；明細寫出每一段的機率、武器與來源。<b>2026-12-29 程式完成</b>：主攻擊的結果和前一版相同，海莉絲木樁的連續攻擊三個實測數字都相同；日誌裡追擊有沒有發生、給不給再攻擊，和引擎的說法沒有相反的，追擊的攻擊值全部一致。單擊倍率還有一部分沒對上，原因列在私有庫。過程中另外補了兩種漏算的擊數，瑪阿特疊滿的傷害因此變大。後端還是舊版時，畫面會照實寫只算主攻擊。<b>還沒部署</b>；開放給玩家前要重估最重的幾套配裝。協力攻擊、反擊與技能打完接著放的另一招不在內。</div>
       </div>
       <div class="task-assignee">開發者</div>
       <span class="status done">已完成</span>
