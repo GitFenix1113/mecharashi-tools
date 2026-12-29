@@ -84,6 +84,9 @@ test('volleyRows：主攻擊拆成幾份；只有一份的不拆，濺射不算�
     { label: '終末之嘆追加 5 輪', text: '共 60 下，每下約 15', expected: 900 },
     { label: '另一把武器濺射', text: '旁邊的部位共 3 次，每次約 1,200', expected: 600 },
   ])
+  // 先打一圈、再打主目標：兩輪是同一把，標第幾輪
+  const twice = [seg.volleys[0], { ...seg.volleys[0], hits: 15, expected: 3300 }, seg.volleys[2]]
+  assert.deepEqual(volleyRows({ ...seg, volleys: twice }, () => '晝夜雙分').map((r) => r.label), ['晝夜雙分第 1 輪', '晝夜雙分第 2 輪', '晝夜雙分濺射'])
   const base = ok(1)
   assert.deepEqual([figuresOf(base)?.splash, figuresOf({ ...base, L0: { ...base.L0!, segments: [seg] } })?.splash], [false, true])
 })

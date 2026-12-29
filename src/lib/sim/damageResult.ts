@@ -59,9 +59,13 @@ export interface VolleyRow {
 export function volleyRows({ volleys = [] }: SimSegmentV1, weaponName: (key: string) => string | undefined): VolleyRow[] {
   if (volleys.length < 2) return []
   const each = (n: number) => `約 ${Math.round(n).toLocaleString('zh-TW')}`
-  return volleys.map(({ kind, weaponKey, times, hits, perHitMean, expected }) => {
+  // 同一把武器分好幾輪、每輪不一樣多的，標第幾輪才分得出來
+  const rounds = volleys.filter((v) => v.kind === 'strike')
+  return volleys.map((v) => {
+    const { kind, weaponKey, times, hits, perHitMean, expected } = v
     const count = tenth(times * hits)
-    const name = weaponName(weaponKey) ?? '另一把武器'
+    const mine = kind === 'strike' ? rounds.filter((x) => x.weaponKey === weaponKey) : []
+    const name = `${weaponName(weaponKey) ?? '另一把武器'}${mine.length > 1 ? `第 ${mine.indexOf(v) + 1} 輪` : ''}`
     if (kind === 'splash') return { label: `${name}濺射`, text: `旁邊的部位共 ${count} 次，每次${each(perHitMean)}`, expected }
     return { label: kind === 'echo' ? `${name}追加 ${tenth(times)} 輪` : name, text: `共 ${count} 下，每下${each(perHitMean)}`, expected }
   })

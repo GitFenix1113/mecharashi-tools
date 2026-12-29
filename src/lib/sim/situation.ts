@@ -216,6 +216,8 @@ export function switchLabel(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, st
   if (count) return `${count[1] ? '目標' : '自己'}身上的${COUNTED[count[2]] ?? '特定效果'}數`
   const buff = /^(stack|layers|layers:target):(\d+)$/.exec(s.id)
   const name = buff && buffNames.get(Number(buff[2]))
+  const beside = /^layers:beside:(\d+)$/.exec(s.id)
+  if (beside) return `一起被打到的其他敵人身上〈${buffNames.get(Number(beside[1])) ?? '標記'}〉共幾層`
   // stack 後面是「組別」編號，常常剛好等於第 1 級的效果編號：等級不是它的，拿掉
   if (name) return buff[1] === 'stack' ? name.replace(/ Lv\.\d+$/, '') : name
   return s.tier === 'T1b' ? `${sourceText}（靠運氣）` : `${sourceText} 的效果`

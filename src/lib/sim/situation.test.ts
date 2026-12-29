@@ -143,6 +143,8 @@ test('switchLabel：常見的鍵有說法；BUFF 查名稱；認不得就用來�
   assert.equal(label('count:68'), '自己身上的特定效果數')
   assert.equal(label('layers:7100109'), '蓄勢')
   assert.equal(label('layers:target:7100109'), '蓄勢')
+  assert.equal(label('layers:beside:7100109'), '一起被打到的其他敵人身上〈蓄勢〉共幾層')
+  assert.equal(label('layers:beside:9'), '一起被打到的其他敵人身上〈標記〉共幾層')
   assert.equal(label('stack:5'), '模組〈甲〉 的效果')
   // stack 是組別編號，剛好等於第 1 級的效果編號時不能標成第 1 級
   assert.equal(switchLabel(sw('stack:205314'), new Map([[205314, '裂解核心·解 Lv.1']]), ''), '裂解核心·解')
