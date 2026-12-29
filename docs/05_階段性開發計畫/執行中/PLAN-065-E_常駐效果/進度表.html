@@ -165,13 +165,13 @@
   <div class="section-label purple">Progress</div>
   <div class="section-title">總進度</div>
   <div class="summary-row">
-    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">26</div><div class="summary-lbl">已完成</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">27</div><div class="summary-lbl">已完成</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">2</div><div class="summary-lbl">進行中</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">0</div><div class="summary-lbl">待開始</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">28</div><div class="summary-lbl">工作項</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">29</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
-    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">26 / 28</span></div>
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">27 / 29</span></div>
     <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 93%"></div></div>
   </div>
   <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
@@ -580,6 +580,21 @@
       <div>
         <div class="task-name">〈全彈傾瀉〉、〈緋紅輪舞〉、〈捨身決意〉算得出傷害</div>
         <div class="task-desc">站長 2026-12-29 決定接著做。這三招原本只顯示「算不了」；現在會依彈藥與 AP 算〈全彈傾瀉〉打幾發、把〈緋紅輪舞〉兩把武器都算進去、照自己剩下的耐久算〈捨身決意〉。<b>2026-12-29 完成並上線</b>（引擎 0.21.0；結果和本機逐字相同，量用量時沒有請求被擋）：〈全彈傾瀉〉的發數與濺射和戰鬥日誌全部相同，另外兩招沒有日誌可對，只和官方說明核對過；其他核對結果和前一版一樣。站上 188 套公開配裝裡，只有亞瑟、弗雷姬塔、零的動作改變。明細的小計多一種「固定傷害（看自己的耐久）」。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-12 &nbsp; 掛出效果時會多疊一層的模組與天賦</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">〈裂解核心〉、〈R型超腦〉等，打出減益時自動多疊的層數</div>
+        <div class="task-desc">站長 2026-12-29 決定接著做，起因是芙烈達的追擊算出來偏低。原本這幾層要玩家自己填，打完主攻擊才多疊的更是算不到；現在引擎會自己算，玩家填的是出手前的層數。<b>2026-12-29 程式完成</b>（引擎 0.22.0，尚未部署）：芙烈達的主攻擊與追擊和戰鬥日誌全部對上，其他核對結果沒有退步。站上 188 套公開配裝裡，只有帶這類效果的芙烈達、安、菲婭、洛莎·審判、淬鋒·凱登改變，都是開場的數字變大，層數疊滿時不變。</div>
       </div>
       <div class="task-assignee">開發者</div>
       <span class="status done">已完成</span>
