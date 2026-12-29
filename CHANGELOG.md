@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2026-12-28
+## [Unreleased] - 2026-12-29
 
 ### ⚠ 重大變更
 
@@ -12,6 +12,7 @@
 
 ### ✨ 新功能
 
+- **simulator**: 傷害模式把追擊與連續攻擊算進一次行動（PLAN-065-E） (`1ccadb7`)
 - **simulator**: 傷害模式可以填武器隨機詞條（PLAN-065-E） (`35737f8`)
 - **simulator**: 傷害模式的靠運氣效果預設照機率平均（PLAN-065-E D-6） (`dd135e1`)
 - **simulator**: 傷害模式寫明只算主攻擊，戰況欄位加上「這次出手」一組（PLAN-065-E D-5） (`1c5e150`)
