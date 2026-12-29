@@ -375,6 +375,7 @@
 
 ### ⚡ 效能優化
 
+- **simulator**: 傷害模式把計算量大的配裝分成開場與疊滿兩個請求（PLAN-065-E） (`e0e8fee`)
 - 字體改自託管，移除中國被封鎖且阻塞渲染的 Google Fonts (`b1be98c`)
 - PLAN-017 每集合版本號＋編輯者就地同步快取 (`8677fae`)
 - 消除首頁 Quick Table 的 Firestore 全集合讀取 (`067ee4e`)
