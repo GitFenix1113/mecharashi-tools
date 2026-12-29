@@ -46,8 +46,8 @@ export function fullStacks(result: SimResultV1): Stacks {
   return out
 }
 
-/** 工作量到多少就把開場與疊滿分開送。 */
-const SPLIT_WORK = 4
+/** 工作量到多少就把開場與疊滿分開送。只打一段、沒有靠運氣的才合成一個；再低（一律分開）幾乎沒有更輕，請求卻多很多。 */
+const SPLIT_WORK = 2
 
 /** 從回應粗估這一筆有多少要算；只用來決定分不分開送。 */
 function workOf({ L0, switches }: SimResultV1): number {
