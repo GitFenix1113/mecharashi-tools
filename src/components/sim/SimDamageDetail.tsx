@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { HUD } from '../loadout/loadoutTheme'
 import type { SimResultV1, SourceRef } from '../../lib/sim/contract'
+import { STAGE_TEXT } from '../../lib/sim/damageResult'
 import { damageDetail, rowCount, subtotals, type DetailTab } from '../../lib/sim/damageDetail'
 import type { Stacks } from '../../lib/sim/weaponDamage'
 import { Segments } from './Segments'
@@ -33,6 +34,48 @@ export function SimSubtotals({ columns }: { columns: ReadonlyArray<{ label: stri
         ))}
       </tbody>
     </table>
+  )
+}
+
+const percent = (n: number): string => `${Math.round(n * 100)}%`
+const whole = (n: number): string => Math.round(n).toLocaleString('zh-TW')
+
+/** 這次出手打了哪幾段：主攻擊、連續攻擊、追擊，以及可不可以再攻擊。只有主攻擊時不列。 */
+export function SimStrikes({ result, sourceText, weaponName }: { result: SimResultV1; sourceText: (src: SourceRef) => string; weaponName: (key: string) => string | undefined }) {
+  const { segments = [], again } = result.L0 ?? {}
+  if (segments.length < 2 && !again) return null
+  const askable = result.switches.some((s) => s.id === 'broke' || s.id === 'kill')
+  const line = 'border-t border-border/40 py-1 text-[12px] leading-[18px] break-words'
+  return (
+    <section aria-label="這次出手打了哪幾段">
+      <h3 className="text-[12px] leading-[20px] text-text-dim">這次出手打了哪幾段</h3>
+      <ul>
+        {segments.map((s, i) => (
+          <li key={i} className={line}>
+            <div className="flex items-baseline justify-between gap-2 text-text-primary">
+              <span>{STAGE_TEXT[s.stage] ?? s.stage}{s.weaponKey && <span className="text-text-dim">（{weaponName(s.weaponKey) ?? '另一把武器'}）</span>}</span>
+              <span className={`${HUD.numSm} shrink-0`}>{whole(s.expected)}</span>
+            </div>
+            <div className="text-text-secondary">
+              {s.occurProb < 1 && `${percent(s.occurProb)} 會發生・`}每下 {whole(s.perHitMean)} × {Math.round(s.hits * 10) / 10}・命中 {percent(s.hitRate)}・暴擊 {percent(s.critRate)}
+            </div>
+            {s.src && <div className="text-text-dim">來自{sourceText(s.src)}</div>}
+          </li>
+        ))}
+        {again && (
+          <li className={line}>
+            <div className="flex items-baseline justify-between gap-2 text-text-primary">
+              <span>再攻擊<span className="text-text-dim">（不在一次行動裡）</span></span>
+              {again.mean !== undefined && <span className={`${HUD.numSm} shrink-0`}>{whole(again.mean)}</span>}
+            </div>
+            <div className="text-text-secondary">
+              {again.occurProb === 0 ? `條件還沒成立${askable ? '；在戰況的「這次出手」填有沒有打壞部位、擊毀目標，成立時就會列出傷害' : ''}。` : `${again.occurProb < 1 ? `${percent(again.occurProb)} 會發生・` : ''}以同一招再打同一個目標計算`}
+            </div>
+            <div className="text-text-dim">來自{[...new Set(again.sources.map(sourceText))].join('、')}</div>
+          </li>
+        )}
+      </ul>
+    </section>
   )
 }
 

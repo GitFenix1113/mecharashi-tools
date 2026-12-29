@@ -7,10 +7,13 @@ import type { SimResultV1, SimScenarioV1 } from './contract.ts'
 import { REFIT_MAX, type GrowthMemory } from './growthMemory.ts'
 import type { WeaponDamage } from './weaponDamage.ts'
 
+/** 攻擊段的名稱；認不得的照原樣寫 */
+export const STAGE_TEXT: Readonly<Record<string, string>> = { first: '主攻擊', combo: '連續攻擊', pursuit: '追擊' }
+
 export interface DamageFigures {
-  /** 一次行動的傷害 */
+  /** 一次行動的傷害：主攻擊加上平均起來的追擊、連續攻擊 */
   total: number
-  /** 打中時每一下的傷害 */
+  /** 主攻擊打中時每一下的傷害；以下到暴擊率都只看主攻擊 */
   perHit: number
   /** 打幾下；有靠運氣才多打的，平均下來會有小數（到 0.1） */
   hits: number
@@ -18,6 +21,10 @@ export interface DamageFigures {
   hitRate: number
   /** 0–1 */
   critRate: number
+  /** 打完接著打的，照機率平均後有多少（已經算在 total 裡）；沒有時是 null */
+  follow: { name: string; mean: number } | null
+  /** 可以再攻擊：機率（0＝條件還沒成立）與再打一次的傷害（不在 total 裡）；沒有時是 null */
+  again: { prob: number; mean?: number } | null
 }
 
 /** 算不出來（沒有 L0）時是 null，原因見 whyNoDamage。 */
@@ -25,7 +32,13 @@ export function figuresOf(result: SimResultV1 | undefined): DamageFigures | null
   const L0 = result?.L0
   const seg = L0?.segments[0]
   if (!L0 || !seg) return null
-  return { total: Math.round(L0.perAction.mean), perHit: Math.round(seg.perHitMean), hits: Math.round(seg.hits * 10) / 10, hitRate: seg.hitRate, critRate: seg.critRate }
+  const more = L0.segments.slice(1).filter((s) => s.occurProb > 0)
+  return {
+    total: Math.round(L0.perAction.mean), perHit: Math.round(seg.perHitMean), hits: Math.round(seg.hits * 10) / 10, hitRate: seg.hitRate, critRate: seg.critRate,
+    // 用總數去減，兩格加起來才會剛好；各段的機率是取整過的，自己乘會差一點
+    follow: more.length ? { name: [...new Set(more.map((s) => STAGE_TEXT[s.stage] ?? s.stage))].join('、'), mean: Math.max(0, Math.round(L0.perAction.mean) - Math.round(seg.expected)) } : null,
+    again: L0.again ? { prob: L0.again.occurProb, ...(L0.again.mean !== undefined && { mean: Math.round(L0.again.mean) }) } : null,
+  }
 }
 
 /** 疊滿那一欄用哪個結果：沒有東西可以疊時，疊滿就是開場。還在算就是 undefined。 */
@@ -76,6 +89,13 @@ export const whyNoDamageShort = (result: SimResultV1): string =>
 /** 整個技能都不能用時，寫在技能按鈕上的提示 */
 export const skillBlockText = (code: string): string => UNAVAILABLE[code] ?? '這個技能目前還算不出來。'
 
+/**
+ * 後端會不會算追擊那些：0.15 以前只算主攻擊，問它「主攻擊加追擊」時會附上 timingAssumedFirst。
+ * 網站和後端分開更新，畫面照這個寫才不會說錯。
+ */
+export const FOLLOW_UP_TIMING: SimScenarioV1['attack']['timing'] = 'firstPlusFollowUps'
+export const mainOnly = (results: readonly SimResultV1[]): boolean => results.some((r) => r.warnings.some((w) => w.code === 'timingAssumedFirst'))
+
 export interface Assumptions {
   growth: Pick<GrowthMemory, 'research' | 'refit'>
   /** 武器隨機詞條算進去幾條 */
@@ -84,6 +104,8 @@ export interface Assumptions {
   chips: number
   panel: number
   luck: Luck
+  /** 後端只算主攻擊 */
+  mainOnly?: boolean
 }
 
 /** 靠運氣才發生的效果，沒有逐項指定時怎麼算：照機率平均、都當作不發生、都當作發生。 */
@@ -99,7 +121,7 @@ export const luckUsed = (asked: Luck, results: readonly SimResultV1[]): Luck =>
   asked === 'expected' && results.some((r) => r.warnings.some((w) => w.code === 'probabilityAssumed')) ? 'never' : asked
 
 /** 這些數字是在什麼假設下算的；固定寫在結果旁邊。 */
-export function assumptionText({ growth: { research, refit }, affixes, chips, panel, luck }: Assumptions): string {
+export function assumptionText({ growth: { research, refit }, affixes, chips, panel, luck, mainOnly: main = false }: Assumptions): string {
   const { normal, advanced } = refit
   const maxed = normal === REFIT_MAX.normal && advanced === REFIT_MAX.advanced
   const text = [
@@ -109,5 +131,6 @@ export function assumptionText({ growth: { research, refit }, affixes, chips, pa
     chips > 0 ? `晶片已填 ${chips} 項` : '沒有晶片',
     ...(panel > 0 ? [`面板改用你填的 ${panel} 項`] : []),
   ].join('、')
-  return `只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以${text}計算；靠運氣的效果沒有指定的${LUCK_TEXT[luck]}。`
+  const scope = main ? '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。' : '一次行動含追擊與連續攻擊；再攻擊另外列，協力攻擊、反擊和打完接著放的另一招不在內。'
+  return `${scope}以${text}計算；靠運氣的效果沒有指定的${LUCK_TEXT[luck]}。`
 }

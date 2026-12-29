@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { SimResultV1 } from './contract.ts'
-import { assumptionText, changeOf, DEFAULT_LUCK, figuresOf, fullResult, luckUsed, skillBlockText, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
+import { assumptionText, changeOf, DEFAULT_LUCK, figuresOf, fullResult, luckUsed, mainOnly, skillBlockText, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
 import { DEFAULT_GROWTH } from './growthMemory.ts'
 
 const ok = (mean: number): SimResultV1 => ({
@@ -18,7 +18,7 @@ const none = (...codes: string[]): SimResultV1 =>
   ({ job: 0, status: 'unsupported', switches: [], derived: { panel: {} }, warnings: codes.map((code) => ({ code })) })
 
 test('figuresOf：取整數；算不出來或沒有攻擊段是 null', () => {
-  assert.deepEqual(figuresOf(ok(1000.4)), { total: 1000, perHit: 260, hits: 4, hitRate: 0.96, critRate: 0.38 })
+  assert.deepEqual(figuresOf(ok(1000.4)), { total: 1000, perHit: 260, hits: 4, hitRate: 0.96, critRate: 0.38, follow: null, again: null })
   assert.equal(figuresOf(none('x')), null)
   assert.equal(figuresOf(undefined), null)
   const empty = ok(1)
@@ -58,9 +58,9 @@ test('武器旁的短說法與技能按鈕的提示', () => {
 
 test('assumptionText：預設、自訂改裝、沒有科研與改裝、填了晶片與面板、靠運氣的都發生', () => {
   const base = { growth: DEFAULT_GROWTH, affixes: 0, chips: 0, panel: 0, luck: DEFAULT_LUCK } as const
-  assert.equal(assumptionText(base), '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以科研全滿、改裝全滿（不含隨機詞條）、沒有晶片計算；靠運氣的效果沒有指定的照機率平均。')
-  assert.equal(assumptionText({ ...base, growth: { ...DEFAULT_GROWTH, refit: { normal: 8, advanced: 2 } }, affixes: 3, chips: 3, panel: 2, luck: 'never' }), '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以科研全滿、一般改裝 8 階、進階改裝 2 階（隨機詞條已填 3 條）、晶片已填 3 項、面板改用你填的 2 項計算；靠運氣的效果沒有指定的當作不發生。')
-  assert.equal(assumptionText({ ...base, growth: { research: 'none', refit: { normal: 0, advanced: 0 } }, luck: 'always' }), '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以沒有科研、沒有改裝、沒有晶片計算；靠運氣的效果沒有指定的當作發生。')
+  assert.equal(assumptionText(base), '一次行動含追擊與連續攻擊；再攻擊另外列，協力攻擊、反擊和打完接著放的另一招不在內。以科研全滿、改裝全滿（不含隨機詞條）、沒有晶片計算；靠運氣的效果沒有指定的照機率平均。')
+  assert.equal(assumptionText({ ...base, growth: { ...DEFAULT_GROWTH, refit: { normal: 8, advanced: 2 } }, affixes: 3, chips: 3, panel: 2, luck: 'never' }), '一次行動含追擊與連續攻擊；再攻擊另外列，協力攻擊、反擊和打完接著放的另一招不在內。以科研全滿、一般改裝 8 階、進階改裝 2 階（隨機詞條已填 3 條）、晶片已填 3 項、面板改用你填的 2 項計算；靠運氣的效果沒有指定的當作不發生。')
+  assert.equal(assumptionText({ ...base, growth: { research: 'none', refit: { normal: 0, advanced: 0 } }, luck: 'always' }), '一次行動含追擊與連續攻擊；再攻擊另外列，協力攻擊、反擊和打完接著放的另一招不在內。以沒有科研、沒有改裝、沒有晶片計算；靠運氣的效果沒有指定的當作發生。')
 })
 
 test('luckUsed：後端說它當作不發生，就照它說的寫；自己選的不改', () => {
@@ -71,4 +71,25 @@ test('luckUsed：後端說它當作不發生，就照它說的寫；自己選的
 test('figuresOf：平均下來的擊數留一位小數', () => {
   const r = { L0: { perAction: { mean: 100.4 }, segments: [{ hits: 10.3567, perHitMean: 9.6, hitRate: 0.5, critRate: 0.1 }] }, warnings: [] } as unknown as SimResultV1
   assert.deepEqual([figuresOf(r)?.hits, figuresOf(r)?.total], [10.4, 100])
+})
+
+test('figuresOf：打完接著打的平均加進一次行動；再攻擊另外列', () => {
+  const r = ok(1000)
+  r.L0!.perAction.mean = 1300
+  r.L0!.segments.push(
+    { stage: 'pursuit', occurProb: 0.5, hits: 4, expected: 500, perHitMean: 125, hitRate: 1, critRate: 0, src: { kind: 'talent', id: 1, owner: 'atk' }, weaponKey: 'w2' },
+    { stage: 'pursuit', occurProb: 0.1, hits: 4, expected: 500, perHitMean: 125, hitRate: 1, critRate: 0 },
+    { stage: 'combo', occurProb: 0, hits: 4, expected: 900, perHitMean: 225, hitRate: 1, critRate: 0 },
+  )
+  r.L0!.again = { occurProb: 0.4, sources: [], mean: 1299.6 }
+  const f = figuresOf(r)!
+  assert.deepEqual([f.total, f.follow, f.again], [1300, { name: '追擊', mean: 300 }, { prob: 0.4, mean: 1300 }])
+  r.L0!.again = { occurProb: 0, sources: [] }
+  assert.deepEqual(figuresOf(r)!.again, { prob: 0 })
+})
+
+test('mainOnly：後端說它只算主攻擊，就照它說的寫', () => {
+  assert.deepEqual([mainOnly([none(), none('timingAssumedFirst')]), mainOnly([none()]), mainOnly([])], [true, false, false])
+  const text = assumptionText({ growth: DEFAULT_GROWTH, affixes: 0, chips: 0, panel: 0, luck: DEFAULT_LUCK, mainOnly: true })
+  assert.match(text, /^只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。以/)
 })

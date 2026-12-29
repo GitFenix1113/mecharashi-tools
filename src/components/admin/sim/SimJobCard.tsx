@@ -1,4 +1,5 @@
 import type { SimResultV1, SourceRef } from '../../../lib/sim/contract'
+import { STAGE_TEXT } from '../../../lib/sim/damageResult'
 import { compareJob, hasMismatch, type CompareRow, type JobMeasure } from '../../../lib/sim/verifyCase'
 import { SimMeasureEditor } from './SimMeasureEditor'
 import { SimJsonTree } from './SimJsonTree'
@@ -80,13 +81,19 @@ export function SimJobCard({ index, title, result, measure, onMeasure, situation
               <tbody className="text-text-primary">
                 {l0.segments.map((s, i) => (
                   <tr key={i} className="border-t border-border/40">
-                    <td>{s.stage}</td><td className="text-right">{pct(s.occurProb)}</td><td className="text-right">{s.hits}</td>
+                    <td>{STAGE_TEXT[s.stage] ?? s.stage}{s.src && <span className="text-text-dim">（{sourceText(s.src)}）</span>}</td><td className="text-right">{pct(s.occurProb)}</td><td className="text-right">{s.hits}</td>
                     <td className="text-right">{num(s.perHitMean, 2)}</td><td className="text-right">{pct(s.hitRate)}</td>
                     <td className="text-right">{pct(s.critRate)}</td><td className="text-right">{num(s.expected, 0)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
+          )}
+          {l0?.again && (
+            <div className="text-[11.5px] text-text-secondary">
+              再攻擊：{l0.again.occurProb === 0 ? '條件還沒成立' : `${pct(l0.again.occurProb)}，再打一次 ${num(l0.again.mean ?? 0, 0)}（不在一次行動裡）`}
+              <span className="text-text-dim">・{[...new Set(l0.again.sources.map(sourceText))].join('、')}</span>
+            </div>
           )}
           {result && Object.keys(result.derived.panel).length > 0 && (
             <div className="text-[11px] text-text-secondary">

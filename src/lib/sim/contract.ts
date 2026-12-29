@@ -408,10 +408,12 @@ export interface SimResultV1 {
 }
 
 export interface SimL0V1 {
-  /** 一次行動的傷害：期望值；需要抽樣時另給分位數。 */
+  /** 一次行動的傷害：期望值，各段乘上發生的機率後相加，不含再攻擊；需要抽樣時另給分位數。 */
   perAction: { mean: number; p10?: number; p50?: number; p90?: number }
   /** 這次行動內的各攻擊段。 */
   segments: SimSegmentV1[]
+  /** 帶著會給〔再攻擊〕的效果、而且這一招用得上時才有。 */
+  again?: SimAgainV1
   /** 擊殺所需行動數 */
   killActions?: { p50: number; p90?: number }
   /** 結果為約略值（標「約」）。 */
@@ -421,15 +423,29 @@ export interface SimL0V1 {
 }
 
 export interface SimSegmentV1 {
-  /** 攻擊段名稱（顯示用） */
+  /** 'first'＝主攻擊、'combo'＝連續攻擊（敵方反擊之前）、'pursuit'＝追擊（敵方反擊之後） */
   stage: string
   /** 這段發生的機率 0–1 */
   occurProb: number
   hits: number
+  /** 有發生時，這一段的傷害 */
   expected: number
   perHitMean: number
   hitRate: number
   critRate: number
+  /** 主攻擊以外的段：由哪個效果帶來的、用哪一把打（SimWeaponV1.key）。 */
+  src?: SourceRef
+  weaponKey?: string
+}
+
+/** 這次打完可以再攻擊。 */
+export interface SimAgainV1 {
+  /** 現在的情境下會發生的機率 0–1；0＝條件還沒成立（或還有數字沒送），看 sources 與 switches。 */
+  occurProb: number
+  /** 哪些效果給的。 */
+  sources: SourceRef[]
+  /** 用同一招對同一個目標再打一次的傷害（含那一次的追擊等）；occurProb 是 0 時沒有。 */
+  mean?: number
 }
 
 export interface SimL1V1 {

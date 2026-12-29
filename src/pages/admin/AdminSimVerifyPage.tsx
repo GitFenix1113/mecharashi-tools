@@ -398,7 +398,7 @@ export default function AdminSimVerifyPage() {
           </span>
           <label className="flex items-center gap-1">攻擊段
             <select value={s.timing} onChange={(e) => patch({ timing: e.target.value as Persisted['timing'] })} className={INPUT}>
-              <option value="auto">自動</option><option value="first">只算首擊</option><option value="firstPlusFollowUps">首擊＋追擊</option><option value="extraStrikeOnly">只算額外打擊</option>
+              <option value="auto">自動（含追擊、連續攻擊）</option><option value="first">只算主攻擊</option><option value="firstPlusFollowUps">主攻擊＋追擊、連續攻擊</option><option value="extraStrikeOnly">只算額外打擊（還不支援）</option>
             </select>
           </label>
           <label className="flex items-center gap-1">機率效果

@@ -1,5 +1,5 @@
 import { Segments } from '../../components/sim/Segments'
-import { SimDetailList, SimSubtotals } from '../../components/sim/SimDamageDetail'
+import { SimDetailList, SimStrikes, SimSubtotals } from '../../components/sim/SimDamageDetail'
 import { fullResult, whyNoDamage } from '../../lib/sim/damageResult'
 import { Panel } from './LoadoutWidgets'
 import type { DamageCalc } from './useDamageCalc'
@@ -35,7 +35,7 @@ export function DamageDetailPanel({ calc, damage: mode, bare }: { calc: DamageCa
         <div className={`space-y-3 ${old ? 'opacity-60' : ''}`}>
           <div>
             <SimSubtotals columns={[{ label: first, result: damage.opening }, { label: '疊滿', result: full }]} />
-            <p className="mt-1 text-[11px] text-text-dim leading-relaxed">同一類效果合起來有多少，看得出疊滿多在哪裡；不是完整算式。</p>
+            <p className="mt-1 text-[11px] text-text-dim leading-relaxed">同一類效果合起來有多少，看得出疊滿多在哪裡；只列主攻擊，不是完整算式。</p>
           </div>
           <div className="space-y-2">
             <Segments
@@ -45,6 +45,7 @@ export function DamageDetailPanel({ calc, damage: mode, bare }: { calc: DamageCa
                 { key: 'full', label: '疊滿', on: detailFull, onSelect: () => setDetailFull(true) },
               ]}
             />
+            {shown && <SimStrikes result={shown} sourceText={names.sourceText} weaponName={(key) => weapons.find((w) => w.key === key)?.name} />}
             {shown
               ? <SimDetailList result={shown} given={(detailFull && damage.given.stacked) || damage.given.opening} {...names} tab={detailTab} onTab={setDetailTab} />
               : <p className="text-[12px] text-text-dim">{busy ? '疊滿還在計算…' : '疊滿還沒有算好。'}</p>}

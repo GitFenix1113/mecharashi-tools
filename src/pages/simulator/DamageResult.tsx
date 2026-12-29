@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { DamageEntry } from '../../lib/sim/damageScheduler'
-import { changeOf, figuresOf, fullResult, whyNoDamage, type DamageChange, type DamageFigures } from '../../lib/sim/damageResult'
+import { changeOf, figuresOf, fullResult, mainOnly, whyNoDamage, type DamageChange, type DamageFigures } from '../../lib/sim/damageResult'
 import { HUD, HUD_READONLY } from '../../components/loadout/loadoutTheme'
 
 // 傷害模式的結果列（PLAN-065-D C-3）：目前選的武器，「開場」與「疊滿」各一欄。
@@ -36,6 +36,8 @@ export function DamageResult({ entry, busy, assumptions, custom }: { entry: Dama
     { key: 'full', figures: figuresOf(full), change: changeOf(full, previous && fullResult(previous)), accent: 'text-accent-orange' },
   ]
   const waiting = busy ? '計算中…' : '—'
+  /** 後端還不會算追擊那些：不能寫成「沒有」 */
+  const unknown = d !== undefined && mainOnly([d.opening])
   const row = (label: string, cell: (f: DamageFigures, c: (typeof columns)[number]) => ReactNode, height = 'h-[22px]') => (
     <tr className={height}>
       <th scope="row" className="pr-2 sm:pr-3 font-normal text-left text-text-dim whitespace-nowrap">{label}</th>
@@ -58,13 +60,17 @@ export function DamageResult({ entry, busy, assumptions, custom }: { entry: Dama
           <tbody>
             {row('一次行動', (f, c) => <About><span className={`${HUD.numMd} ${c.accent}`}>{whole(f.total)}</span></About>, 'h-[30px]')}
             {row('和上一次比', (_, c) => (old ? waiting : <Change change={c.change} />), 'h-[22px] max-sm:h-[42px]')}
-            {row('單擊', (f) => <><About><span className={HUD.num}>{whole(f.perHit)}</span></About>{f.hits > 1 && <>，<span className="whitespace-nowrap">{Number.isInteger(f.hits) ? '共' : '平均'} <span className={HUD.num}>{f.hits}</span> 下</span></>}</>)}
+            {row('其中追加', (f) => (unknown ? '還不會算' : f.follow ? <>{f.follow.name} <About><span className={HUD.num}>{whole(f.follow.mean)}</span></About></> : '沒有'))}
+            {row('再攻擊', (f) => (unknown ? '還不會算' : !f.again ? '沒有' : f.again.prob === 0 || f.again.mean === undefined ? '條件還沒成立' : (
+              <span className="whitespace-nowrap">{f.again.prob < 1 && <><span className={HUD.num}>{percent(f.again.prob)}</span> 可再打 </>}<About><span className={HUD.num}>{whole(f.again.mean)}</span></About></span>
+            )))}
+            {row('主攻擊單擊', (f) => <><About><span className={HUD.num}>{whole(f.perHit)}</span></About>{f.hits > 1 && <>，<span className="whitespace-nowrap">{Number.isInteger(f.hits) ? '共' : '平均'} <span className={HUD.num}>{f.hits}</span> 下</span></>}</>)}
             {row('命中率', (f) => <span className={HUD.num}>{percent(f.hitRate)}</span>)}
             {row('暴擊率', (f) => <span className={HUD.num}>{percent(f.critRate)}</span>)}
           </tbody>
         </table>
         {/* 固定留兩行：換改裝、填晶片會讓這段變長，下面的東西不能跟著跳 */}
-        <p className="mt-1 min-h-[2lh] text-[11px] text-text-dim leading-relaxed">{assumptions}單擊是打中時每一下的平均。</p>
+        <p className="mt-1 min-h-[2lh] text-[11px] text-text-dim leading-relaxed">{assumptions}單擊是打中時每一下的平均，命中率與暴擊率也只看主攻擊。</p>
       </div>
     </div>
   )

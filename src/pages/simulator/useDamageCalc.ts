@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { assumptionText, luckUsed } from '../../lib/sim/damageResult'
+import { assumptionText, FOLLOW_UP_TIMING, luckUsed, mainOnly } from '../../lib/sim/damageResult'
 import { createDamageScheduler, type DamagePlan } from '../../lib/sim/damageScheduler'
 import { growthAssumptions } from '../../lib/sim/growthMemory'
 import { panelOverridesOf, type PanelInput } from '../../lib/sim/panelInput'
@@ -121,7 +121,7 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
 
   // ── 戰況 ──
   const mine = useMemo(() => situationFor(situation, draft.pilotId), [situation, draft.pilotId])
-  const scenario = useMemo(() => ({ ...defaultScenario(), probability: luck, ...situationScenario(mine) }), [mine, luck])
+  const scenario = useMemo(() => ({ ...defaultScenario(), attack: { timing: FOLLOW_UP_TIMING }, probability: luck, ...situationScenario(mine) }), [mine, luck])
 
   /** 資料還有沒載入的就先不送：少一塊的配裝算出來是錯的，而且看不出來 */
   const partial = built?.unmapped.some((u) => u.reason === 'notLoaded') ?? false
@@ -188,7 +188,7 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
 
   /** 這些數字是在什麼養成假設下算的，固定寫在結果旁邊 */
   const assumptions = assumptionText({
-    growth, affixes: loadout?.weapons.reduce((n, w) => n + (w.randomEntries?.length ?? 0), 0) ?? 0, luck: luckUsed(luck, latest), chips: Object.keys(loadout?.growth.chips ?? {}).length, panel: overriding ? Object.keys(overrides).length : 0,
+    growth, affixes: loadout?.weapons.reduce((n, w) => n + (w.randomEntries?.length ?? 0), 0) ?? 0, luck: luckUsed(luck, latest), mainOnly: mainOnly(latest), chips: Object.keys(loadout?.growth.chips ?? {}).length, panel: overriding ? Object.keys(overrides).length : 0,
   })
 
   const conditions = filledCount(mine)

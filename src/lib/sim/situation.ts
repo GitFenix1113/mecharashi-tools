@@ -160,6 +160,8 @@ const FIXED: Readonly<Record<string, string>> = {
   'ap:spent': '這次花掉的 AP',
   ammo: '出手前彈倉剩幾發',
   extra: '這次是再攻擊',
+  broke: '這次主攻擊打壞了目標的部位',
+  kill: '這次主攻擊擊毀了目標',
   sameTarget: '和上次攻擊同一個目標',
   spend: '這次要消耗幾層',
   'counter:yes': '目標可以反擊',
@@ -293,6 +295,6 @@ export const SWITCH_GROUPS: ReadonlyArray<{ key: SwitchGroup; title: string }> =
   { key: 'target', title: '目標身上' },
   { key: 'luck', title: '靠運氣' },
 ]
-const ABOUT_ACT = /^(ammo|spend|extra|sameTarget|counter:.*|reloading:.*)$/
+const ABOUT_ACT = /^(ammo|spend|extra|broke|kill|sameTarget|counter:.*|reloading:.*)$/
 export const switchGroup = (s: ScenarioSwitch): SwitchGroup =>
   ABOUT_ACT.test(s.id) ? 'act' : s.id.startsWith('tempHp:') ? 'self' : s.tier === 'num' ? 'num' : s.tier === 'T1b' ? 'luck' : s.side === 'def' ? 'target' : 'self'
