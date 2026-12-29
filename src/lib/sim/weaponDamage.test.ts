@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import type { ScenarioSwitch, SimLoadoutV1, SimRequestV1, SimResponseV1, SimResultV1 } from './contract.ts'
 import { defaultScenario } from './requestBuilder.ts'
 import { EMPTY_SITUATION, fillStacks, situationScenario } from './situation.ts'
-import { evaluateWeapon, fullStacks, weaponRequest, type DamageConditions, type Stacks, type WeaponDamage } from './weaponDamage.ts'
+import { evaluateWeapon, fullStacks, isHeavy, weaponRequest, type DamageConditions, type Stacks, type WeaponDamage } from './weaponDamage.ts'
 
 const COND: DamageConditions = {
   loadout: { pilot: { pilotInfoId: 1 } } as unknown as SimLoadoutV1,
@@ -72,6 +72,26 @@ test('猜中：一個請求算完兩種，不回報中間結果', async () => {
   const { damage, stacks } = await evaluateWeapon(COND, ACTION, { send: e.send, guess: { 'stack:1': 5 }, onOpening: () => assert.fail('不該有中間結果') })
   assert.deepEqual(e.sent.map((x) => x.length), [2])
   assert.deepEqual([damage.stacked?.L0?.perAction.mean, stacks], [108, { 'stack:1': 5 }])
+})
+
+test('很重的分兩個請求送：猜中只送兩次，猜錯從頭疊，結果都和沒猜一樣', async () => {
+  const cold = await evaluateWeapon(COND, ACTION, { send: engine(() => [STACK]).send })
+  for (const [guess, sizes] of [[{ 'stack:1': 5 }, [1, 1]], [{ 'stack:1': 9 }, [1, 1]], [{ 'stack:1': 5, 'stack:8': 2 }, [1, 1, 1]]] as Array<[Stacks, number[]]>) {
+    const e = engine(() => [STACK])
+    let early = 0
+    assert.deepEqual(await evaluateWeapon(COND, ACTION, { send: e.send, guess, heavy: true, onOpening: () => early++ }), cold)
+    assert.deepEqual([e.sent.map((x) => x.length), early], [sizes, 1])
+  }
+})
+
+test('重不重：看靠運氣的效果有幾個、打完還接著打幾段，任一種戰況重就算', () => {
+  const r = (luck: number, segments: number, again?: number) => ({
+    switches: Array.from({ length: luck }, (_, i) => sw(`proc:${i}`, { kind: 'bool', tier: 'T1b' })),
+    L0: { segments: Array(segments).fill({}), ...(again === undefined ? {} : { again: { occurProb: 1, sources: [], mean: again } }) },
+  }) as unknown as SimResultV1
+  assert.deepEqual([isHeavy([r(2, 1)]), isHeavy([r(3, 1)]), isHeavy([r(1, 1, 500)]), isHeavy([r(0, 3)])], [false, true, true, false])
+  assert.equal(isHeavy([r(0, 1), r(1, 2)]), true)
+  assert.equal(isHeavy([r(0, 1), undefined, { switches: [] } as unknown as SimResultV1]), false)
 })
 
 test('猜錯（上限變了、多一項、少一項）：從頭疊，結果和沒猜一樣', async () => {

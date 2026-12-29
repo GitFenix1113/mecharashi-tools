@@ -16,7 +16,7 @@
 
 import type { SimRequestV1, SimResponseV1 } from './contract.ts'
 import { getLatestSimLimits, SimApiError } from './simClient.ts'
-import { evaluateWeapon, type DamageConditions, type Stacks, type WeaponAction, type WeaponDamage } from './weaponDamage.ts'
+import { evaluateWeapon, isHeavy, type DamageConditions, type Stacks, type WeaponAction, type WeaponDamage } from './weaponDamage.ts'
 
 /** 停手多久才送（毫秒）。 */
 export const SEND_DELAY_MS = 500
@@ -110,7 +110,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
   const finished = new Map<string, Array<{ key: string; damage: WeaponDamage }>>()
   /** 武器 → 最近一次的結果；換機師才清掉 */
   const latest = new Map<string, NonNullable<DamageEntry['latest']>>()
-  const guesses = new Map<string, Stacks>()
+  const guesses = new Map<string, { guess: Stacks; heavy: boolean }>()
   /** 不能這樣出手的回應；鍵見 blockKeys */
   const blocks = new Map<string, { skill: WeaponAction['skill']; pilot: number; damage: WeaponDamage }>()
   const listeners = new Set<() => void>()
@@ -224,7 +224,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
     publish()
     try {
       const { damage, stacks } = await evaluateWeapon(plan, item.action, {
-        guess: guesses.get(item.guess),
+        ...guesses.get(item.guess),
         onOpening: (partial) => {
           if (ctrl.signal.aborted) return
           show(item, partial)
@@ -240,7 +240,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
         },
       })
       ctrl.signal.throwIfAborted()
-      if (Object.keys(stacks).length > 0) guesses.set(item.guess, stacks)
+      if (Object.keys(stacks).length > 0) guesses.set(item.guess, { guess: stacks, heavy: isHeavy([damage.opening, damage.stacked]) })
       else guesses.delete(item.guess)
       finish(item, damage)
       learnBlock(item, plan, damage)

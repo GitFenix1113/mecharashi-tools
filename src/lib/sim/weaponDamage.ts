@@ -3,6 +3,7 @@
 // 傷害模式一次只算一把武器，兩種戰況：照目前填的（沒填就是剛開場），以及能疊的層數與狀態全部到上限。
 // 能疊哪些要引擎算過開場才知道（回應的 switches），所以第一次分兩個請求；
 // 之後拿上次疊的內容先猜，猜中就一個請求算完兩種，沒猜中再補算。
+// 算起來比較重的（isHeavy）一律分兩個請求，單一請求才不會太大。
 //
 // 什麼時候送、先送哪把在 damageScheduler.ts。純函式，送出由參數傳入，可單測（npm test）。
 
@@ -45,6 +46,18 @@ export function fullStacks(result: SimResultV1): Stacks {
   return out
 }
 
+/** 工作量到多少就把開場與疊滿分開送。 */
+const SPLIT_WORK = 4
+
+/** 從回應粗估這一筆有多少要算；只用來決定分不分開送。 */
+function workOf({ L0, switches }: SimResultV1): number {
+  const luck = switches.filter((s) => s.tier === 'T1b').length
+  return (1 + luck) * ((L0?.segments.length ?? 0) + (L0?.again?.mean === undefined ? 0 : 1))
+}
+
+/** 這把武器下次要不要分兩個請求。 */
+export const isHeavy = (results: ReadonlyArray<SimResultV1 | undefined>): boolean => results.some((r) => r && workOf(r) >= SPLIT_WORK)
+
 const sameStacks = (a: Stacks, b: Stacks): boolean => {
   const keys = Object.keys(a)
   return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k])
@@ -71,13 +84,15 @@ export interface EvaluateOptions {
   send: (req: SimRequestV1) => Promise<SimResponseV1>
   /** 上次疊滿時送的內容；拿來先猜，沒有就分兩次算 */
   guess?: Stacks
+  /** 上次算起來很重（isHeavy）：猜得到也分兩個請求 */
+  heavy?: boolean
   /** 開場先算完、疊滿還要再送時呼叫，畫面可以先顯示開場 */
   onOpening?: (partial: WeaponDamage) => void
 }
 
 /** 算一把武器。回傳的 stacks 是這次疊了什麼，留給下一次猜；沒有東西可以疊時是空的。 */
-export async function evaluateWeapon(cond: DamageConditions, action: WeaponAction, { send, guess, onOpening }: EvaluateOptions): Promise<{ damage: WeaponDamage; stacks: Stacks }> {
-  const first = await send(weaponRequest(cond, action, guess ? [null, guess] : [null]))
+export async function evaluateWeapon(cond: DamageConditions, action: WeaponAction, { send, guess, heavy, onOpening }: EvaluateOptions): Promise<{ damage: WeaponDamage; stacks: Stacks }> {
+  const first = await send(weaponRequest(cond, action, guess && !heavy ? [null, guess] : [null]))
   const opening = first.results[0]
   const base = fullStacks(opening)
   const { switches } = cond.scenario
@@ -92,6 +107,11 @@ export async function evaluateWeapon(cond: DamageConditions, action: WeaponActio
   if (guess && guessed && sameStacks(guess, { ...base, ...fullStacks(guessed) })) return done(guessed, guess)
 
   onOpening?.(partial)
+  // 分開送的：猜的內容蓋得住這次列出來的，就直接拿它當第一輪；沒猜中照樣從頭疊
+  if (guess && heavy && Object.keys(base).every((k) => guess[k] === base[k])) {
+    const tried = (await send(weaponRequest(cond, action, [guess]))).results[0]
+    if (sameStacks(guess, { ...base, ...fullStacks(tried) })) return done(tried, guess)
+  }
   let used = base
   for (let round = 1; ; round++) {
     const stacked = (await send(weaponRequest(cond, action, [used]))).results[0]

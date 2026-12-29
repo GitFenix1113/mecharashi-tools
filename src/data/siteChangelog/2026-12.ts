@@ -3,6 +3,7 @@ import type { ChangelogMonth } from './types'
 const dec2026: ChangelogMonth = {
   month: '2026-12',
   entries: [
+    { date: '2026-12-29', type: 'perf', summary: '配裝模擬器的傷害模式（開發中，管理員限定）遇到計算量比較大的配裝時，<b>先算開場、再算疊滿</b>，減少算不出來的情況。' },
     { date: '2026-12-29', type: 'feat', summary: '配裝模擬器的傷害模式（開發中，管理員限定）<b>把追擊與連續攻擊算進一次行動的傷害</b>，明細列出每一段的機率、傷害與來源；'
       + '能再攻擊的配裝另外列出再打一次的傷害。' },
     { date: '2026-12-29', type: 'fix', summary: '配裝模擬器的傷害模式（開發中，管理員限定）修正<b>裝了影雷共振器的部分配裝開場傷害偏低</b>，'

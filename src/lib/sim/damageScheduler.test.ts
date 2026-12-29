@@ -4,7 +4,7 @@
 
 import { afterEach, beforeEach, mock, test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { ScenarioSwitch, SimLoadoutV1, SimRequestV1, SimResponseV1, SimResultV1 } from './contract.ts'
+import type { ScenarioSwitch, SimLoadoutV1, SimRequestV1, SimResponseV1, SimResultV1, SimSegmentV1 } from './contract.ts'
 import { createDamageScheduler, SEND_DELAY_MS, type DamagePlan } from './damageScheduler.ts'
 import { defaultScenario } from './requestBuilder.ts'
 import { resetSimClientState, SimApiError } from './simClient.ts'
@@ -30,8 +30,11 @@ const plan = (power: number, weapons: string[] = ['a'], over: { pilot?: number; 
 
 const STACK: ScenarioSwitch = { id: 'stack:1', kind: 'stacks', side: 'atk', default: 0, min: 0, max: 5, sources: [], tier: 'T2c' }
 
-/** 假後端：傷害＝power，疊滿加 5。manual 時要自己呼叫 replies 才會回應 */
-function backend({ manual = false, stack = false } = {}) {
+/** 三個靠運氣的效果：算起來比較重 */
+const LUCK = [1, 2, 3].map((i): ScenarioSwitch => ({ id: `proc:${i}`, kind: 'bool', side: 'atk', default: false, sources: [], tier: 'T1b' }))
+
+/** 假後端：傷害＝power，疊滿加 5。manual 時要自己呼叫 replies 才會回應；heavy 時回應裡有好幾個靠運氣的效果 */
+function backend({ manual = false, stack = false, heavy = false } = {}) {
   const sent: string[] = []
   const replies: Array<() => void> = []
   /** block：這次請求不能這樣出手的原因代碼 */
@@ -53,8 +56,8 @@ function backend({ manual = false, stack = false } = {}) {
     return {
       engineVersion: state.version,
       results: req.jobs.map((j, job): SimResultV1 => ({
-        job, status: 'ok', switches: stack ? [STACK] : [], derived: { panel: {} }, warnings: [],
-        L0: { perAction: { mean: power + Number(req.scenarios[j.s].switches['stack:1'] ?? 0) }, segments: [], approx: true, badge: 'approx' },
+        job, status: 'ok', switches: [...(stack ? [STACK] : []), ...(heavy ? LUCK : [])], derived: { panel: {} }, warnings: [],
+        L0: { perAction: { mean: power + Number(req.scenarios[j.s].switches['stack:1'] ?? 0) }, segments: heavy ? [{} as SimSegmentV1] : [], approx: true, badge: 'approx' },
       })),
     } as unknown as SimResponseV1
   }
@@ -110,6 +113,15 @@ test('換裝備後用上次疊的內容先猜：一個請求算完兩種', async
   b.s.update(plan(2)); await advance(5000)
   b.s.update(plan(2, ['a'], { boss: 2 })); await advance(5000)
   assert.deepEqual([b.sent, b.view()], [['a1', 'a1疊', 'a2＋', 'a2＋'], { a: '2/7' }])
+})
+
+test('算起來很重的：換裝備後照樣先猜，但開場與疊滿分兩個請求', async () => {
+  const b = backend({ stack: true, heavy: true })
+  b.s.update(plan(1))
+  await advance(SEND_DELAY_MS + GAP)
+  b.s.update(plan(2))
+  await advance(SEND_DELAY_MS + GAP * 2)
+  assert.deepEqual([b.sent, b.view()], [['a1', 'a1疊', 'a2', 'a2疊'], { a: '2/7' }])
 })
 
 test('相同條件用上次的結果：馬上顯示、不送請求；只換目前選的武器也一樣', async () => {
