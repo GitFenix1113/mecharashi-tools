@@ -107,7 +107,7 @@ export default function LoadoutPage() {
   const damageNote = (
     <>
       傷害是依遊戲資料<strong className="text-text-primary">推算</strong>的，還沒有逐項實測。
-      目前算一次主動攻擊，連同它帶出來的追擊與連續攻擊；<strong className="text-text-primary">協力攻擊、反擊不會自動加進來，整場總傷害</strong>也還沒算。
+      目前算一次主動攻擊，連同它帶出來的追擊、連續攻擊等；<strong className="text-text-primary">協力攻擊、反擊不會自動加進來，整場總傷害</strong>也還沒算。
     </>
   )
 

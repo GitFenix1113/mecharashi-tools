@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { assumptionText, FOLLOW_UP_TIMING, knowsReactions, luckUsed, mainOnly, REACTIONS, reactionOf, STAGE_TEXT } from '../../lib/sim/damageResult'
+import { assumptionText, FOLLOW_UP_TIMING, knowsCasts, knowsReactions, luckUsed, mainOnly, REACTIONS, reactionOf, STAGE_TEXT } from '../../lib/sim/damageResult'
 import { createDamageScheduler, type DamagePlan } from '../../lib/sim/damageScheduler'
 import { growthAssumptions } from '../../lib/sim/growthMemory'
 import { panelOverridesOf, type PanelInput } from '../../lib/sim/panelInput'
@@ -189,7 +189,7 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
 
   /** 這些數字是在什麼養成假設下算的，固定寫在結果旁邊 */
   const basis = {
-    growth, affixes: loadout?.weapons.reduce((n, w) => n + (w.randomEntries?.length ?? 0), 0) ?? 0, luck: luckUsed(luck, latest), mainOnly: mainOnly(latest), reactions, chips: Object.keys(loadout?.growth.chips ?? {}).length, panel: overriding ? Object.keys(overrides).length : 0,
+    growth, affixes: loadout?.weapons.reduce((n, w) => n + (w.randomEntries?.length ?? 0), 0) ?? 0, luck: luckUsed(luck, latest), mainOnly: mainOnly(latest), reactions, casts: knowsCasts(engine), chips: Object.keys(loadout?.growth.chips ?? {}).length, panel: overriding ? Object.keys(overrides).length : 0,
   }
   const assumptions = assumptionText({ ...basis, reaction: reactionOf(skill) })
   /** 一般出手時的說明；看協力攻擊、反擊時用它留位置 */

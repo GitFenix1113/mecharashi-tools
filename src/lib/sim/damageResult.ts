@@ -8,20 +8,24 @@ import { REFIT_MAX, type GrowthMemory } from './growthMemory.ts'
 import type { WeaponDamage } from './weaponDamage.ts'
 
 /** 攻擊段的名稱；認不得的照原樣寫 */
-export const STAGE_TEXT: Readonly<Record<string, string>> = { first: '主攻擊', combo: '連續攻擊', pursuit: '追擊', link: '協力攻擊', counter: '反擊' }
+export const STAGE_TEXT: Readonly<Record<string, string>> = { first: '主攻擊', combo: '連續攻擊', pursuit: '追擊', cast: '接著放的招', link: '協力攻擊', counter: '反擊' }
 
 /** 不是自己主動出手的兩種攻擊；每把武器都能問，沒有的武器後端會說。 */
 export const REACTIONS = ['link', 'counter'] as const
 export type Reaction = (typeof REACTIONS)[number]
 export const reactionOf = (skill: ActionSpecV1['skill'] | undefined): Reaction | undefined => REACTIONS.find((r) => r === skill)
-/** 後端會不會算協力與反擊：0.24 以前不收這兩種出手方式，整個請求會失敗，所以不列出來。 */
-export function knowsReactions(engine: string | undefined): boolean {
+/** 網站和後端分開更新：後端是不是 0.x 以後的版本。還不知道版本時當作不是。 */
+const since = (engine: string | undefined, x: number): boolean => {
   const [major, minor] = (engine ?? '').split('.').map(Number)
-  return major > 0 || minor >= 25
+  return major > 0 || minor >= x
 }
+/** 後端會不會算協力與反擊：0.24 以前不收這兩種出手方式，整個請求會失敗，所以不列出來。 */
+export const knowsReactions = (engine: string | undefined): boolean => since(engine, 25)
+/** 後端會不會把打完接著放的招算進一次行動。 */
+export const knowsCasts = (engine: string | undefined): boolean => since(engine, 26)
 
 export interface DamageFigures {
-  /** 一次行動的傷害：主攻擊加上平均起來的追擊、連續攻擊 */
+  /** 一次行動的傷害：主攻擊加上平均起來的追擊、連續攻擊、接著放的招 */
   total: number
   /** 主攻擊打中時每一下的傷害；以下到暴擊率都只看主攻擊 */
   perHit: number
@@ -163,6 +167,8 @@ export interface Assumptions {
   reaction?: Reaction
   /** 後端會算協力與反擊，可以另外選來看 */
   reactions?: boolean
+  /** 後端會把打完接著放的招算進來 */
+  casts?: boolean
 }
 
 /** 靠運氣才發生的效果，沒有逐項指定時怎麼算：照機率平均、都當作不發生、都當作發生。 */
@@ -178,7 +184,7 @@ export const luckUsed = (asked: Luck, results: readonly SimResultV1[]): Luck =>
   asked === 'expected' && results.some((r) => r.warnings.some((w) => w.code === 'probabilityAssumed')) ? 'never' : asked
 
 /** 這些數字是在什麼假設下算的；固定寫在結果旁邊。 */
-export function assumptionText({ growth: { research, refit }, affixes, chips, panel, luck, mainOnly: main = false, reaction, reactions = false }: Assumptions): string {
+export function assumptionText({ growth: { research, refit }, affixes, chips, panel, luck, mainOnly: main = false, reaction, reactions = false, casts = false }: Assumptions): string {
   const { normal, advanced } = refit
   const maxed = normal === REFIT_MAX.normal && advanced === REFIT_MAX.advanced
   const text = [
@@ -188,8 +194,9 @@ export function assumptionText({ growth: { research, refit }, affixes, chips, pa
     chips > 0 ? `晶片已填 ${chips} 項` : '沒有晶片',
     ...(panel > 0 ? [`面板改用你填的 ${panel} 項`] : []),
   ].join('、')
+  const out = [...(reactions ? [] : ['協力攻擊', '反擊']), ...(casts ? [] : ['打完接著放的招'])]
   const scope = reaction ? ''
     : main ? '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。'
-    : `一次行動含追擊與連續攻擊；再攻擊另外列，${reactions ? '協力攻擊、反擊要另外選出手方式，打完接著放的另一招不在內' : '協力攻擊、反擊和打完接著放的另一招不在內'}。`
+    : `一次行動含${casts ? '追擊、連續攻擊和打完接著放的招' : '追擊與連續攻擊'}；再攻擊另外列${reactions ? '，協力攻擊、反擊要另外選出手方式' : ''}${out.length ? `，${out.length > 1 ? `${out.slice(0, -1).join('、')}和${out.at(-1)}` : out[0]}不在內` : ''}。`
   return `${scope}以${text}計算；靠運氣的效果沒有指定的${LUCK_TEXT[luck]}。`
 }

@@ -423,7 +423,7 @@ export interface SimL0V1 {
 }
 
 export interface SimSegmentV1 {
-  /** 'first'＝主攻擊、'combo'＝連續攻擊（敵方反擊之前）、'pursuit'＝追擊（敵方反擊之後）；'link'＝協力攻擊、'counter'＝反擊（出手方式選它們時只有這一段） */
+  /** 'first'＝主攻擊、'combo'＝連續攻擊（敵方反擊之前）、'pursuit'＝追擊（敵方反擊之後）、'cast'＝打完接著放的招；'link'＝協力攻擊、'counter'＝反擊（出手方式選它們時只有這一段） */
   stage: string
   /** 這段發生的機率 0–1 */
   occurProb: number
