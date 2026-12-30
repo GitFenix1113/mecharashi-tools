@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2026-12-29
+## [Unreleased] - 2026-12-30
 
 ### ⚠ 重大變更
 
@@ -414,6 +414,7 @@
 
 ### 📚 文件
 
+- **plan**: PLAN-065-E 新增 D-15「壓低最重配裝的計算量」 (`c2c88af`)
 - **plan**: PLAN-065-E 記錄後端 0.24.0 部署與驗收，履歷拿掉「尚未生效」 (`50f77dc`)
 - **plan**: PLAN-065-E 記錄後端 0.23.0 部署與驗收，履歷拿掉「尚未生效」 (`621370c`)
 - **plan**: PLAN-065-E 記錄後端 0.22.0 部署與驗收，履歷拿掉「尚未生效」 (`9b06326`)
