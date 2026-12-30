@@ -529,7 +529,7 @@ export interface NotCounted {
  * - 'targetHpAssumed'：有效果要看目標剩多少耐久，但沒送 numeric.targetHpPct，以開場的耐久計
  * - 'selfHpAssumed'：有效果要看自己剩多少耐久，但沒送 numeric.selfHpPct／partHpPct，以滿耐久計
  * - 'stackAssumed'：有效果要看累積了多少、疊了幾層，但沒送對應的 switches（鍵與範圍見回應的 switches），以開場的量計
- * - 'multiTargetFirstPick'：這個技能可以重複選同一個目標，只算第一次選到的那一段
+ * - 'multiTargetFirstPick'：這個技能可以重複選同一個目標，只算第一次選到的那一段（引擎 0.27.0 起每一次都算，不再送）
  * - `flagPending:${開關 ID}`：結果受某個待驗證開關影響
  */
 export interface SimWarningV1 {
