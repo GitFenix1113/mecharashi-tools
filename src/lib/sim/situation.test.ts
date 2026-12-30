@@ -110,6 +110,14 @@ test('出手時的情況：不跟著「全部疊滿」打開；自成一組，�
   assert.deepEqual([yesNo(HAS), yesNo(PROC)], [['有', '沒有'], ['發生', '不發生']])
 })
 
+test('隨機抽到才有的狀態：和其他狀態列在一起、答有或沒有，但不跟著「全部疊滿」打開', () => {
+  const mine = flag('layers:7100304')
+  const theirs = { ...flag('layers:target:7101804'), side: 'def' as const }
+  assert.deepEqual(fillStacks({ ...EMPTY_SITUATION, asked: [asked(mine), asked(theirs)] }), {})
+  assert.deepEqual([mine, theirs].map(switchGroup), ['self', 'target'])
+  assert.deepEqual([yesNo(mine), givenText(mine, undefined)], [['有', '沒有'], '沒填，當作沒有'])
+})
+
 test('buildBuffNames：分級用該級名稱；好幾級共用編號時用總名', () => {
   const names = buildBuffNames([
     { name: '傷害提升', levels: [{ level: 1, name: '傷害提升Ⅰ', gameRef: { bufIds: [1] } }, { level: 2, gameRef: { bufIds: [2] } }] },

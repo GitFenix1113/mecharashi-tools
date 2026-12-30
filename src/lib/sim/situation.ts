@@ -123,7 +123,7 @@ export function filledCount(input: SituationInput): number {
   return Object.keys(switches).length + Object.keys(numeric).length
 }
 
-/** 會疊的層數、狀態有沒有在身上，全部填成上限（看「疊滿」時是多少）。距離、地形、耐久、靠運氣的不動。 */
+/** 會疊的層數、狀態有沒有在身上，全部填成上限（看「疊滿」時是多少）。距離、地形、耐久、靠運氣的、隨機抽到才有的不動。 */
 export function fillStacks(input: SituationInput): Record<string, string> {
   const values = { ...input.values }
   for (const s of input.asked) {
@@ -262,9 +262,12 @@ export function splitWarnings(result: SimResultV1, values: Readonly<Record<strin
   }
 }
 
+/** 從好幾種裡隨機抽到才有的狀態：和其他狀態列在一起，但引擎把它歸在 num，「疊滿」才不會假設每一種都抽到了。 */
+const isDrawn = (s: ScenarioSwitch): boolean => s.tier === 'num' && /^layers:(target:)?\d+$/.test(s.id)
+
 /** 是非題的兩個答案怎麼寫：靠運氣的、出手時的情況、有沒有某個狀態，說法不同。 */
 export const yesNo = (s: ScenarioSwitch): readonly [yes: string, no: string] =>
-  s.tier === 'T1b' ? ['發生', '不發生'] : s.tier === 'num' ? ['是', '否'] : ['有', '沒有']
+  s.tier === 'T1b' ? ['發生', '不發生'] : s.tier === 'num' && !isDrawn(s) ? ['是', '否'] : ['有', '沒有']
 
 const AVERAGED = '照機率平均'
 
@@ -299,4 +302,4 @@ export const SWITCH_GROUPS: ReadonlyArray<{ key: SwitchGroup; title: string }> =
 ]
 const ABOUT_ACT = /^(ammo|spend|extra|broke|kill|sameTarget|counter:.*|reloading:.*)$/
 export const switchGroup = (s: ScenarioSwitch): SwitchGroup =>
-  ABOUT_ACT.test(s.id) ? 'act' : s.id.startsWith('tempHp:') ? 'self' : s.tier === 'num' ? 'num' : s.tier === 'T1b' ? 'luck' : s.side === 'def' ? 'target' : 'self'
+  ABOUT_ACT.test(s.id) ? 'act' : s.id.startsWith('tempHp:') ? 'self' : s.tier === 'num' && !isDrawn(s) ? 'num' : s.tier === 'T1b' ? 'luck' : s.side === 'def' ? 'target' : 'self'
