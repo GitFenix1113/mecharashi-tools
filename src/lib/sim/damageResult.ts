@@ -3,12 +3,22 @@
 // 把引擎的回應整理成玩家看得懂的幾格：一次行動、每一下、命中、暴擊、和上一次差多少、為什麼算不了。
 // 只挑欄位與換說法，不做任何傷害計算。純函式，可單測（npm test）。
 
-import type { SimResultV1, SimScenarioV1, SimSegmentV1 } from './contract.ts'
+import type { ActionSpecV1, SimResultV1, SimScenarioV1, SimSegmentV1 } from './contract.ts'
 import { REFIT_MAX, type GrowthMemory } from './growthMemory.ts'
 import type { WeaponDamage } from './weaponDamage.ts'
 
 /** 攻擊段的名稱；認不得的照原樣寫 */
-export const STAGE_TEXT: Readonly<Record<string, string>> = { first: '主攻擊', combo: '連續攻擊', pursuit: '追擊' }
+export const STAGE_TEXT: Readonly<Record<string, string>> = { first: '主攻擊', combo: '連續攻擊', pursuit: '追擊', link: '協力攻擊', counter: '反擊' }
+
+/** 不是自己主動出手的兩種攻擊；每把武器都能問，沒有的武器後端會說。 */
+export const REACTIONS = ['link', 'counter'] as const
+export type Reaction = (typeof REACTIONS)[number]
+export const reactionOf = (skill: ActionSpecV1['skill'] | undefined): Reaction | undefined => REACTIONS.find((r) => r === skill)
+/** 後端會不會算協力與反擊：0.24 以前不收這兩種出手方式，整個請求會失敗，所以不列出來。 */
+export function knowsReactions(engine: string | undefined): boolean {
+  const [major, minor] = (engine ?? '').split('.').map(Number)
+  return major > 0 || minor >= 25
+}
 
 export interface DamageFigures {
   /** 一次行動的傷害：主攻擊加上平均起來的追擊、連續攻擊 */
@@ -95,6 +105,8 @@ const UNAVAILABLE: Readonly<Record<string, string>> = {
   skillHasNoAttack: '這個技能不是攻擊，或還不支援計算它的傷害。',
   skillWeaponMismatch: '這個技能不能用這把武器施放。',
   skillNotOwned: '這位機師沒有帶這個技能。',
+  weaponCannotLink: '這種武器不會協力攻擊。',
+  weaponCannotCounter: '這種武器不會反擊。',
   fixedArmamentUnsupported: '還不支援計算這種武器。',
   weaponTypeUnsupported: '還不支援計算這種武器。',
   unknownWeapon: '計算用的資料還沒有收錄這把武器。',
@@ -113,8 +125,19 @@ export function whyNoDamage(result: SimResultV1): string {
 }
 
 /** 武器旁邊那一小格放得下的說法；完整原因在結果列 */
-export const whyNoDamageShort = (result: SimResultV1): string =>
-  result.warnings.some((w) => w.code === 'skillWeaponMismatch') ? '這招不能用' : '算不了'
+export function whyNoDamageShort(result: SimResultV1): string {
+  const has = (code: string) => result.warnings.some((w) => w.code === code)
+  return has('skillWeaponMismatch') ? '這招不能用' : has('weaponCannotLink') ? '不會協力' : has('weaponCannotCounter') ? '不會反擊' : '算不了'
+}
+
+/** 協力攻擊、反擊的數字要在什麼情況下才成立；一般出手沒有。 */
+export function reactionNote(skill: ActionSpecV1['skill'] | undefined, result: SimResultV1 | undefined): string | undefined {
+  const kind = reactionOf(skill)
+  if (!kind) return undefined
+  if (kind === 'counter') return '被打之後打回去的這一下。被打時才疊的層數要在戰況欄填，沒填的當作還沒疊。'
+  const own = '隊友攻擊時跟著打的這一下，算的是這回合第一次協力。'
+  return result?.warnings.some((w) => w.code === 'linkNotOwned') ? `${own}這套配裝自己沒有協力的效果，要靠隊友給才會發生；隊友的效果另外加的倍率沒有算進去。` : own
+}
 
 /** 整個技能都不能用時，寫在技能按鈕上的提示 */
 export const skillBlockText = (code: string): string => UNAVAILABLE[code] ?? '這個技能目前還算不出來。'
@@ -136,6 +159,10 @@ export interface Assumptions {
   luck: Luck
   /** 後端只算主攻擊 */
   mainOnly?: boolean
+  /** 看的是協力攻擊或反擊：算到哪裡由 reactionNote 說明 */
+  reaction?: Reaction
+  /** 後端會算協力與反擊，可以另外選來看 */
+  reactions?: boolean
 }
 
 /** 靠運氣才發生的效果，沒有逐項指定時怎麼算：照機率平均、都當作不發生、都當作發生。 */
@@ -151,7 +178,7 @@ export const luckUsed = (asked: Luck, results: readonly SimResultV1[]): Luck =>
   asked === 'expected' && results.some((r) => r.warnings.some((w) => w.code === 'probabilityAssumed')) ? 'never' : asked
 
 /** 這些數字是在什麼假設下算的；固定寫在結果旁邊。 */
-export function assumptionText({ growth: { research, refit }, affixes, chips, panel, luck, mainOnly: main = false }: Assumptions): string {
+export function assumptionText({ growth: { research, refit }, affixes, chips, panel, luck, mainOnly: main = false, reaction, reactions = false }: Assumptions): string {
   const { normal, advanced } = refit
   const maxed = normal === REFIT_MAX.normal && advanced === REFIT_MAX.advanced
   const text = [
@@ -161,6 +188,8 @@ export function assumptionText({ growth: { research, refit }, affixes, chips, pa
     chips > 0 ? `晶片已填 ${chips} 項` : '沒有晶片',
     ...(panel > 0 ? [`面板改用你填的 ${panel} 項`] : []),
   ].join('、')
-  const scope = main ? '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。' : '一次行動含追擊與連續攻擊；再攻擊另外列，協力攻擊、反擊和打完接著放的另一招不在內。'
+  const scope = reaction ? ''
+    : main ? '只算主攻擊，追擊、再攻擊、協力攻擊等另外打的不在內。'
+    : `一次行動含追擊與連續攻擊；再攻擊另外列，${reactions ? '協力攻擊、反擊要另外選出手方式，打完接著放的另一招不在內' : '協力攻擊、反擊和打完接著放的另一招不在內'}。`
   return `${scope}以${text}計算；靠運氣的效果沒有指定的${LUCK_TEXT[luck]}。`
 }

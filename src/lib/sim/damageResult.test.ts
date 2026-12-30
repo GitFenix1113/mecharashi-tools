@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { SimResultV1 } from './contract.ts'
-import { assumptionText, changeOf, DEFAULT_LUCK, figuresOf, fullResult, luckUsed, mainOnly, skillBlockText, volleyRows, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
+import { assumptionText, changeOf, DEFAULT_LUCK, figuresOf, fullResult, knowsReactions, luckUsed, mainOnly, reactionNote, reactionOf, skillBlockText, volleyRows, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
 import { DEFAULT_GROWTH } from './growthMemory.ts'
 
 const ok = (mean: number): SimResultV1 => ({
@@ -61,6 +61,19 @@ test('assumptionText：預設、自訂改裝、沒有科研與改裝、填了晶
   assert.equal(assumptionText(base), '一次行動含追擊與連續攻擊；再攻擊另外列，協力攻擊、反擊和打完接著放的另一招不在內。以科研全滿、改裝全滿（不含隨機詞條）、沒有晶片計算；靠運氣的效果沒有指定的照機率平均。')
   assert.equal(assumptionText({ ...base, growth: { ...DEFAULT_GROWTH, refit: { normal: 8, advanced: 2 } }, affixes: 3, chips: 3, panel: 2, luck: 'never' }), '一次行動含追擊與連續攻擊；再攻擊另外列，協力攻擊、反擊和打完接著放的另一招不在內。以科研全滿、一般改裝 8 階、進階改裝 2 階（隨機詞條已填 3 條）、晶片已填 3 項、面板改用你填的 2 項計算；靠運氣的效果沒有指定的當作不發生。')
   assert.equal(assumptionText({ ...base, growth: { research: 'none', refit: { normal: 0, advanced: 0 } }, luck: 'always' }), '一次行動含追擊與連續攻擊；再攻擊另外列，協力攻擊、反擊和打完接著放的另一招不在內。以沒有科研、沒有改裝、沒有晶片計算；靠運氣的效果沒有指定的當作發生。')
+})
+
+test('協力攻擊與反擊：後端會算才列出來，說明寫清楚什麼時候打得出來', () => {
+  assert.deepEqual([undefined, '', '0.24.1', '0.25.0', '0.26.3', '1.0.0'].map(knowsReactions), [false, false, false, true, true, true])
+  assert.deepEqual([reactionOf('link'), reactionOf('counter'), reactionOf('default'), reactionOf(200708), reactionOf(undefined)], ['link', 'counter', undefined, undefined, undefined])
+  assert.deepEqual([reactionNote('default', none()), reactionNote(undefined, undefined)], [undefined, undefined])
+  assert.match(reactionNote('counter', undefined)!, /被打/)
+  assert.doesNotMatch(reactionNote('link', none())!, /靠隊友給/)
+  assert.match(reactionNote('link', none('linkNotOwned'))!, /靠隊友給/)
+  assert.deepEqual(['weaponCannotLink', 'weaponCannotCounter'].map((c) => [whyNoDamageShort(none(c)), whyNoDamage(none(c))]), [['不會協力', '這種武器不會協力攻擊。'], ['不會反擊', '這種武器不會反擊。']])
+  const base = { growth: DEFAULT_GROWTH, affixes: 0, chips: 0, panel: 0, luck: DEFAULT_LUCK } as const
+  assert.match(assumptionText({ ...base, reactions: true }), /協力攻擊、反擊要另外選出手方式/)
+  assert.match(assumptionText({ ...base, reactions: true, reaction: 'link' }), /^以科研全滿/)
 })
 
 test('luckUsed：後端說它當作不發生，就照它說的寫；自己選的不改', () => {

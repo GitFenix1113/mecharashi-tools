@@ -1,4 +1,4 @@
-import { skillBlockText } from '../../lib/sim/damageResult'
+import { reactionNote, skillBlockText } from '../../lib/sim/damageResult'
 import { simErrorText } from '../../lib/sim/simClient'
 import { DAMAGE_DIFFICULTIES } from '../../lib/sim/target'
 import { Segments } from '../../components/sim/Segments'
@@ -45,7 +45,7 @@ const estimated = <span className="px-1 rounded border border-border text-[11px]
 
 /** 目前看的那把武器打多痛，以及用哪一招；手機版放在最上面，標題併進武器名那一行省一點高度 */
 export function DamageReadout({ damage: { catalogLoading, target }, calc }: { damage: DamageMode; calc: DamageCalc }) {
-  const { weapons, skills, pickSkill, entries, focus, busy, error, retry, problem, assumptions } = calc
+  const { weapons, skills, pickSkill, entries, focus, busy, error, retry, problem, assumptions, usualText } = calc
   const weapon = weapons.find((w) => w.key === focus?.weaponKey)
   return (
     <div className="min-w-0 space-y-1.5" aria-busy={busy}>
@@ -71,7 +71,7 @@ export function DamageReadout({ damage: { catalogLoading, target }, calc }: { da
             {weapon.name}<span className="text-[12px] font-normal text-text-dim">（{weapon.where}）</span>
             <span className="ml-1 lg:hidden">{estimated}</span>
           </p>
-          <DamageResult entry={entries.get(weapon.key)} busy={busy} assumptions={assumptions} custom={calc.situation.custom} />
+          <DamageResult entry={entries.get(weapon.key)} busy={busy} assumptions={assumptions} usualText={usualText} note={reactionNote(focus?.skill, entries.get(weapon.key)?.damage?.opening)} custom={calc.situation.custom} />
         </>
       )}
       {error != null && (

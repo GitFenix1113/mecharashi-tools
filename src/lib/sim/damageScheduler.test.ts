@@ -8,6 +8,7 @@ import type { ScenarioSwitch, SimLoadoutV1, SimRequestV1, SimResponseV1, SimResu
 import { createDamageScheduler, SEND_DELAY_MS, type DamagePlan } from './damageScheduler.ts'
 import { defaultScenario } from './requestBuilder.ts'
 import { resetSimClientState, SimApiError } from './simClient.ts'
+import type { WeaponAction } from './weaponDamage.ts'
 
 beforeEach(() => { resetSimClientState(); mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 }) })
 afterEach(() => mock.timers.reset())
@@ -21,7 +22,7 @@ async function advance(ms: number) {
 }
 
 /** power 代表裝備；換一個值就是換了裝備 */
-const plan = (power: number, weapons: string[] = ['a'], over: { pilot?: number; boss?: number; part?: 'leg'; skill?: number; kinds?: number[] } = {}): DamagePlan => ({
+const plan = (power: number, weapons: string[] = ['a'], over: { pilot?: number; boss?: number; part?: 'leg'; skill?: WeaponAction['skill']; kinds?: number[] } = {}): DamagePlan => ({
   loadout: { pilot: { pilotInfoId: over.pilot ?? 1 }, power, weapons: [...weapons].sort().map((key, i) => ({ key, weaponInfoId: over.kinds?.[i] ?? i + 1 })) } as unknown as SimLoadoutV1,
   target: { kind: 'training', battleMapId: 1, templateId: over.boss ?? 1, ...(over.part && { part: over.part }) },
   scenario: defaultScenario(),
@@ -334,6 +335,16 @@ test('這種武器用不了：只跳過同一種武器，別種照算；同一�
   assert.deepEqual([b.sent, b.view(), b.s.getSnapshot().blocked.size], [['a1', 'b1'], { a: 'undefined', b: '1', c: 'undefined' }, 0])
   b.s.update(plan(2, ['a', 'b'], { skill: 7, kinds: [2, 1] })); await advance(10_000)
   assert.deepEqual([b.sent, b.view()], [['a1', 'b1', 'a2'], { a: '2', b: 'undefined' }])
+})
+
+test('不會協力或反擊的武器只問一次，不算整種出手方式都不能用；snapshot 帶著引擎版本', async () => {
+  const b = backend()
+  assert.equal(b.s.getSnapshot().engine, undefined)
+  b.state.block = (skill, weapon) => (skill === 'link' && weapon === 1 ? 'weaponCannotLink' : skill === 'counter' ? 'weaponCannotCounter' : undefined)
+  for (const power of [1, 2]) { b.s.update(plan(power, ['a', 'b'], { skill: 'link', kinds: [1, 2] })); await advance(10_000) }
+  assert.deepEqual([b.sent, b.view(), b.s.getSnapshot().blocked.size, b.s.getSnapshot().engine], [['a1', 'b1', 'b2'], { a: 'undefined', b: '2' }, 0, '1'])
+  b.s.update(plan(2, ['a'], { skill: 'counter', kinds: [1] })); await advance(10_000)
+  assert.equal(b.sent.length, 4)
 })
 
 test('別的原因算不出來：不記住，條件變了要重問；引擎換版也重問', async () => {

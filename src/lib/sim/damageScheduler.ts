@@ -50,7 +50,7 @@ export interface DamageEntry {
 /** 整個技能都不能用（和拿哪把武器無關）的原因代碼 */
 const SKILL_BLOCKS = ['skillHasNoAttack', 'skillNotOwned']
 /** 只是這種武器用不了 */
-const WEAPON_BLOCK = 'skillWeaponMismatch'
+const WEAPON_BLOCKS = ['skillWeaponMismatch', 'weaponCannotLink', 'weaponCannotCounter']
 
 export interface DamageSnapshot {
   /** weaponKey → 結果，依計算順序 */
@@ -61,6 +61,8 @@ export interface DamageSnapshot {
   error: unknown
   /** 目前這位機師已經問過、拿哪把武器都不能用的技能 → 原因代碼 */
   blocked: ReadonlyMap<WeaponAction['skill'], string>
+  /** 後端最近一次回應的引擎版本；還沒收過回應時沒有 */
+  engine?: string
 }
 
 export interface DamageScheduler {
@@ -119,6 +121,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
   let subject = ''
   let pilot: number | undefined
   let version = ''
+  let engine: string | undefined
   let running: { key: string; ctrl: AbortController } | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
   let error: unknown = null
@@ -149,6 +152,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
             const code = b.damage.opening.warnings.find((w) => SKILL_BLOCKS.includes(w.code))?.code
             return code && b.pilot === pilotOf(current!.plan) ? [[b.skill, code]] : []
           })),
+          engine,
         }
       : EMPTY
     for (const l of listeners) l()
@@ -203,10 +207,10 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
 
   /** 這次的回應如果是「不能這樣出手」就記住 */
   function learnBlock(item: Item, plan: DamagePlan, damage: WeaponDamage) {
-    if (damage.opening.L0 || typeof item.action.skill !== 'number') return
+    if (damage.opening.L0) return
     const has = (codes: string[]) => damage.opening.warnings.some((w) => codes.includes(w.code))
     const [bySkill, byWeapon] = blockKeys(item, pilotOf(plan))
-    const key = has(SKILL_BLOCKS) ? bySkill : has([WEAPON_BLOCK]) ? byWeapon : null
+    const key = has(SKILL_BLOCKS) ? bySkill : has(WEAPON_BLOCKS) ? byWeapon : null
     if (key) blocks.set(key, { skill: item.action.skill, pilot: pilotOf(plan), damage })
   }
 
@@ -236,6 +240,7 @@ export function createDamageScheduler({ send }: { send: (req: SimRequestV1, sign
           const res = await send(req, ctrl.signal)
           ctrl.signal.throwIfAborted()
           if (versionOf(res) !== version) { version = versionOf(res); cache.clear(); finished.clear(); blocks.clear() }
+          engine = res.engineVersion
           return res
         },
       })

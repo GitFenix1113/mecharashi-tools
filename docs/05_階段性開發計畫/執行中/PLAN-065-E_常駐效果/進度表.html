@@ -171,7 +171,7 @@
     <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">32</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
-    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">30 / 32</span></div>
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">31 / 33</span></div>
     <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 94%"></div></div>
   </div>
   <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
@@ -640,6 +640,21 @@
       <div>
         <div class="task-name">同樣的中間結果只算一次；查清線上忽快忽慢的原因</div>
         <div class="task-desc">站長 2026-12-30 決定接著做。<b>2026-12-30 完成並上線</b>（引擎 0.24.1；結果和本機逐字相同，量用量時沒有請求被擋）：每次行動裡重複算的部分改成共用，同一套配裝接著算時也不必重新展開。站上 188 套公開配裝新舊比對，網站拿到的回應逐字相同，戰鬥日誌的核對結果也沒有變。本機估計最重的一套少約四成，平均少半成到一成半。另外比較了 16 輪線上量測，前兩次部署看起來變慢不是新版造成的。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-16 &nbsp; 協力攻擊、反擊，以及被效果換成別招的一般攻擊</div>
+      <div class="task-group-meta">mecharashi-sim（私有）、mecharashi-tools/src/lib/sim、src/pages/simulator</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">出手方式多了「協力攻擊」「反擊」兩個選項</div>
+        <div class="task-desc">站長 2026-12-30 決定接著做。<b>2026-12-30 程式完成，後端還沒部署</b>（引擎 0.25.0）：選了才算，只看那一段，不加進「一次行動」；沒有這種攻擊的武器會寫明原因，自己沒有協力效果的配裝會註明要靠隊友。計算服務更新前，網站不會列出這兩個選項。查的時候發現有些效果會把一般攻擊換成別招（例如鄭樂萱兩手都拿機槍時改成雙槍一起打），原本沒算，一起修正。日誌裡 77 段協力與反擊的攻擊值全部相同，解得出來的單擊 179 擊有 177 擊在 ±1 以內；一般攻擊用哪一招 162 次全部相同；其他核對結果沒有退步。站上 188 套公開配裝裡，只有鄭樂萱的一般攻擊數字改變，其他完全相同。</div>
       </div>
       <div class="task-assignee">開發者</div>
       <span class="status done">已完成</span>

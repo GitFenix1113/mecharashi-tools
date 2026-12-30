@@ -268,8 +268,8 @@ export interface SimCustomTargetV1 {
 export interface ActionSpecV1 {
   /** 指向 SimWeaponV1.key */
   weaponKey: string
-  /** 'default' 一般攻擊、'equipment' 武器技能、'command' 指令技能；數字＝直接指定技能 ID。 */
-  skill: 'default' | 'equipment' | 'command' | GameId
+  /** 'default' 一般攻擊、'link' 協力攻擊、'counter' 反擊、'equipment' 武器技能、'command' 指令技能；數字＝直接指定技能 ID。 */
+  skill: 'default' | 'link' | 'counter' | 'equipment' | 'command' | GameId
   aimPart?: AimPart
   /** 與目標的距離（格）。 */
   distance?: number
@@ -423,7 +423,7 @@ export interface SimL0V1 {
 }
 
 export interface SimSegmentV1 {
-  /** 'first'＝主攻擊、'combo'＝連續攻擊（敵方反擊之前）、'pursuit'＝追擊（敵方反擊之後） */
+  /** 'first'＝主攻擊、'combo'＝連續攻擊（敵方反擊之前）、'pursuit'＝追擊（敵方反擊之後）；'link'＝協力攻擊、'counter'＝反擊（出手方式選它們時只有這一段） */
   stage: string
   /** 這段發生的機率 0–1 */
   occurProb: number

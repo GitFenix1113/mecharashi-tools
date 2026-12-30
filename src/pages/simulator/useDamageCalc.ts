@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { assumptionText, FOLLOW_UP_TIMING, luckUsed, mainOnly } from '../../lib/sim/damageResult'
+import { assumptionText, FOLLOW_UP_TIMING, knowsReactions, luckUsed, mainOnly, REACTIONS, reactionOf, STAGE_TEXT } from '../../lib/sim/damageResult'
 import { createDamageScheduler, type DamagePlan } from '../../lib/sim/damageScheduler'
 import { growthAssumptions } from '../../lib/sim/growthMemory'
 import { panelOverridesOf, type PanelInput } from '../../lib/sim/panelInput'
@@ -35,7 +35,7 @@ export interface DamageWeapon {
   affix?: { key: string; kind: string }
 }
 
-/** 出手方式：一般攻擊，或配裝帶著的指令技能、EX 技能 */
+/** 出手方式：一般攻擊、配裝帶著的指令技能與 EX 技能，以及不是自己主動出手的協力攻擊、反擊 */
 export interface DamageSkill {
   id: WeaponAction['skill']
   name: string
@@ -76,7 +76,8 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
 
   // ── 出手方式：同一個技能套到每一把武器，不能用的那幾把會自己標出來 ──
   const [pickedSkill, setPickedSkill] = useState<WeaponAction['skill']>('default')
-  const { entries, blocked } = snapshot
+  const { entries, blocked, engine } = snapshot
+  const reactions = knowsReactions(engine)
   const skills = useMemo<DamageSkill[]>(() => {
     // 站上一個技能可能對到兩個官方編號，其中只有一個是這位機師的；先用第一個，後端說不是他的就換下一個
     const all = built?.commandSkills ?? []
@@ -84,11 +85,11 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
       const same = all.filter((s) => s.name === name)
       const { id } = same.find((s) => blocked.get(s.id) !== 'skillNotOwned') ?? same[0]
       return { id, name, blocked: blocked.get(id) }
-    })]
-  }, [built, blocked])
+    }), ...(reactions ? REACTIONS.map((id): DamageSkill => ({ id, name: STAGE_TEXT[id] })) : [])]
+  }, [built, blocked, reactions])
   /** 選過的技能後來沒帶了，就回到一般攻擊；同名的換了編號也算同一個 */
   const pickedName = built?.commandSkills.find((s) => s.id === pickedSkill)?.name
-  const skill = skills.find((s) => s.name === pickedName)?.id ?? 'default'
+  const skill = skills.find((s) => (pickedName === undefined ? s.id === pickedSkill : s.name === pickedName))?.id ?? 'default'
 
   // ── 目前看哪一把：沒選過、或那一格已經沒有武器時用第一把 ──
   // exact＝玩家自己點的那一把，就算不能用也照樣顯示原因；只換出手方式時則自動改看第一把能用的
@@ -187,13 +188,16 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
     : null
 
   /** 這些數字是在什麼養成假設下算的，固定寫在結果旁邊 */
-  const assumptions = assumptionText({
-    growth, affixes: loadout?.weapons.reduce((n, w) => n + (w.randomEntries?.length ?? 0), 0) ?? 0, luck: luckUsed(luck, latest), mainOnly: mainOnly(latest), chips: Object.keys(loadout?.growth.chips ?? {}).length, panel: overriding ? Object.keys(overrides).length : 0,
-  })
+  const basis = {
+    growth, affixes: loadout?.weapons.reduce((n, w) => n + (w.randomEntries?.length ?? 0), 0) ?? 0, luck: luckUsed(luck, latest), mainOnly: mainOnly(latest), reactions, chips: Object.keys(loadout?.growth.chips ?? {}).length, panel: overriding ? Object.keys(overrides).length : 0,
+  }
+  const assumptions = assumptionText({ ...basis, reaction: reactionOf(skill) })
+  /** 一般出手時的說明；看協力攻擊、反擊時用它留位置 */
+  const usualText = assumptionText(basis)
 
   const conditions = filledCount(mine)
   return {
-    ...snapshot, retry: scheduler.retry, weapons, weaponAt, pickWeapon, skills, skill, pickSkill, focus, problem, assumptions, names,
+    ...snapshot, retry: scheduler.retry, weapons, weaponAt, pickWeapon, skills, skill, pickSkill, focus, problem, assumptions, usualText, names,
     situation: {
       view, update: updateSituation, fillAll, hp, note, filled: conditions,
       /** 有沒有填任何會影響「開場」那一欄的東西；有填就不再是剛開場 */
