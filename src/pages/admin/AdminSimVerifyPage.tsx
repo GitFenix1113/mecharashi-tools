@@ -15,7 +15,7 @@ import { TRAININGS } from '../../lib/trainings'
 import { buildNdAbilityMap } from '../../utils/neuralDriveAbilities'
 import { getRaidDrafts, getRaidOverrides, getRaidTerms } from '../../lib/api/raids'
 import { buildRaidDocs, indexTerms } from '../../utils/raidDraft'
-import type { ActionSpecV1, ChipStatKey, SimRequestV1, SimResponseV1, SimScenarioV1, SourceRef, WeaponSlot } from '../../lib/sim/contract'
+import type { ActionSpecV1, ChipStatKey, SimRequestV1, SimResponseV1, SimScenarioV1, WeaponSlot } from '../../lib/sim/contract'
 import { buildSimLoadout, buildSingleRequest, defaultScenario, type BuiltSimLoadout, type GrowthAssumptions } from '../../lib/sim/requestBuilder'
 import { chipTotals } from '../../lib/sim/chips'
 import { REFIT_MAX } from '../../lib/sim/growthMemory'
@@ -23,7 +23,7 @@ import { cleanAffixBook, type AffixInput } from '../../lib/sim/weaponAffixes'
 import { panelOverridesOf } from '../../lib/sim/panelInput'
 import { pingSim, runSim, SimApiError } from '../../lib/sim/simClient'
 import { buildCaseFile, caseFileName, emptyMeasure, type JobMeasure } from '../../lib/sim/verifyCase'
-import { buildSourceNameIndex, SOURCE_SLOT_LABEL, sourceLabel } from '../../lib/sim/sourceNames'
+import { buildSourceNameIndex, loadoutSourceNames, skillName as nameOfSkill } from '../../lib/sim/sourceNames'
 import { buildBuffNames, EMPTY_SITUATION, mergeAsked, situationFor, situationScenario, type SituationInput } from '../../lib/sim/situation'
 import { buildBuffTexts } from '../../lib/sim/allyEffects'
 import type { RaidCatalogSeason } from '../../lib/sim/target'
@@ -177,9 +177,6 @@ export default function AdminSimVerifyPage() {
     return `${world.weapons.get(e.weaponDocId)?.name ?? e.weaponDocId}（${e.set ? `${e.set.name}・` : ''}${e.set?.fixed ? '自帶' : e.bank === 'backup' ? '第二組' : '第一組'}${SLOT_LABEL[e.simSlot]}）`
   }, [built, world])
 
-  const skillName = useCallback((skill: ActionSpecV1['skill']) =>
-    skill === 'default' ? '一般攻擊' : built?.commandSkills.find((x) => x.id === skill)?.name ?? `技能 #${skill}（這套配裝沒帶）`, [built])
-
   // 機師或武器換了（換配裝）就把動作清單重設成每把武器一般攻擊
   const keySig = built ? [draft?.pilotId, ...built.weaponKeys.map((w) => w.key)].join(',') : ''
   const lastSig = useRef<string | null>(null)
@@ -281,15 +278,25 @@ export default function AdminSimVerifyPage() {
 
   const names = useMemo(() => buildSourceNameIndex({
     pilots: data.pilots, mechs: data.mechs, weapons: data.weapons, modules: data.modules, components: data.components,
-    backpacks: data.backpacks, pilotSkills: gd.pilotSkills, exSkills: EX_SKILLS, trainings: TRAININGS, forms: data.forms, bosses: catalog.flatMap((c) => c.bosses),
-  }), [data, gd.pilotSkills, catalog])
+    backpacks: data.backpacks, pilotSkills: gd.pilotSkills, exSkills: EX_SKILLS, trainings: TRAININGS, forms: data.forms, bosses: catalog.flatMap((c) => c.bosses), buffs: gd.buffs,
+  }), [data, gd.pilotSkills, catalog, gd.buffs])
 
   /** 效果來源 → 站上名稱（查不到的寫遊戲編號）；槽位代號換成武器名、部位、神經驅動分區 */
-  const sourceText = useCallback((src: SourceRef) => sourceLabel(src, names, (slot) => {
-    const zone = /^zone(\d+)$/.exec(slot)
-    if (zone) return world.pilots.get(draft?.pilotId ?? '')?.neuralDrive?.[Number(zone[1])]?.name
-    return SOURCE_SLOT_LABEL[slot] ?? (built?.weaponKeys.some((w) => w.key === slot) ? weaponName(slot) : undefined)
-  }, { showCodes: true }), [names, world, draft?.pilotId, built, weaponName])
+  const { sourceText, sourceEffect } = useMemo(() => loadoutSourceNames(names, {
+    pilot: world.pilots.get(draft?.pilotId ?? ''),
+    ndAbilities,
+    weaponName: (key) => (built?.weaponKeys.some((w) => w.key === key) ? weaponName(key) : undefined),
+  }, { showCodes: true }), [names, world, draft?.pilotId, ndAbilities, built, weaponName])
+
+  /** 可以選的指令：配裝帶著的，加上最近一次計算時後端說天賦、神經驅動給的（換了機師就不算） */
+  const commands = useMemo(() => {
+    const samePilot = run && run.request.loadouts[0].pilot.pilotInfoId === built?.loadout?.pilot.pilotInfoId
+    const out = new Map(built?.commandSkills.map((x) => [x.id, x.name]))
+    for (const id of samePilot ? run.response.results.flatMap((r) => r.grantedSkills ?? []) : []) if (!out.has(id)) out.set(id, `${nameOfSkill(names, id) ?? `技能 #${id}`}（效果給的）`)
+    return out
+  }, [built, run, names])
+  const skillName = (skill: ActionSpecV1['skill']) =>
+    typeof skill !== 'number' ? '一般攻擊' : commands.get(skill) ?? `${nameOfSkill(names, skill) ?? `技能 #${skill}`}（這套配裝沒帶）`
 
   /** 回應裡各結果的引擎面板合併（填入面板覆寫的起點） */
   const enginePanel = useMemo(() => Object.assign({}, ...(run?.response.results.map((r) => r.derived.panel) ?? [])) as Record<string, number>, [run])
@@ -451,8 +458,8 @@ export default function AdminSimVerifyPage() {
                 {(built?.weaponKeys ?? []).map((w) => <option key={w.key} value={w.key}>{weaponName(w.key)}</option>)}
               </select>
               <select value={j.skill} onChange={(e) => patch({ jobs: s.jobs.map((x, k) => (k === i ? { ...x, skill: e.target.value === 'default' ? 'default' : Number(e.target.value) } : x)) })} className={INPUT}>
-                {['default' as const, ...(built?.commandSkills ?? []).map((x) => x.id)].map((k) => <option key={k} value={k}>{skillName(k)}</option>)}
-                {j.skill !== 'default' && !built?.commandSkills.some((x) => x.id === j.skill) && <option value={j.skill}>{skillName(j.skill)}</option>}
+                {['default' as const, ...commands.keys()].map((k) => <option key={k} value={k}>{skillName(k)}</option>)}
+                {j.skill !== 'default' && !commands.has(j.skill) && <option value={j.skill}>{skillName(j.skill)}</option>}
               </select>
               <button type="button" className={BTN} onClick={() => patch({ jobs: s.jobs.filter((_, k) => k !== i), measures: s.measures.filter((_, k) => k !== i) })}>移除</button>
             </div>
@@ -480,6 +487,7 @@ export default function AdminSimVerifyPage() {
               buffNames={buffNames}
               buffTexts={buffTexts}
               sourceText={sourceText}
+              sourceEffect={sourceEffect}
               showCodes
               note={(s) => s.jobs.map((j) => `#${j + 1}`).join(' ')}
               emptyText="先按一次「計算」，這裡會列出這套配裝還要知道的戰況（層數、距離、狀態…）；填好再算一次。"
@@ -526,6 +534,7 @@ export default function AdminSimVerifyPage() {
                 situationValues={run.values}
                 buffNames={buffNames}
                 sourceText={sourceText}
+                sourceEffect={sourceEffect}
                 panelOverridden={run.request.loadouts[0]?.panelOverrides !== undefined}
               />
             )

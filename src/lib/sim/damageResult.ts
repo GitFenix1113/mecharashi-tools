@@ -3,7 +3,7 @@
 // 把引擎的回應整理成玩家看得懂的幾格：一次行動、每一下、命中、暴擊、和上一次差多少、為什麼算不了。
 // 只挑欄位與換說法，不做任何傷害計算。純函式，可單測（npm test）。
 
-import type { ActionSpecV1, SimResultV1, SimScenarioV1, SimSegmentV1 } from './contract.ts'
+import type { ActionSpecV1, SimResultV1, SimScenarioV1, SimSegmentV1, SourceRef } from './contract.ts'
 import { REFIT_MAX, type GrowthMemory } from './growthMemory.ts'
 import type { WeaponDamage } from './weaponDamage.ts'
 
@@ -41,6 +41,8 @@ export interface DamageFigures {
   follow: { name: string; mean: number } | null
   /** 可以再攻擊：機率（0＝條件還沒成立）與再打一次的傷害（不在 total 裡）；沒有時是 null */
   again: { prob: number; mean?: number } | null
+  /** 另外還會扣固定傷害：不在 total、perHit 裡，內容見 fixedRows */
+  fixed: boolean
 }
 
 const tenth = (n: number): number => Math.round(n * 10) / 10
@@ -56,7 +58,31 @@ export function figuresOf(result: SimResultV1 | undefined): DamageFigures | null
     // 用總數去減，兩格加起來才會剛好；各段的機率是取整過的，自己乘會差一點
     follow: more.length ? { name: [...new Set(more.map((s) => STAGE_TEXT[s.stage] ?? s.stage))].join('、'), mean: Math.max(0, Math.round(L0.perAction.mean) - Math.round(seg.expected)) } : null,
     again: L0.again ? { prob: L0.again.occurProb, ...(L0.again.mean !== undefined && { mean: Math.round(L0.again.mean) }) } : null,
+    fixed: fixedRows(result).length > 0,
   }
+}
+
+/** 另外扣的固定傷害什麼時候扣 */
+export const FIXED_WHEN: Readonly<Record<string, string>> = { before: '打之前先扣', after: '整招結束後才扣' }
+
+export interface FixedRow {
+  /** 什麼時候扣、會不會發生、扣目標幾個部位 */
+  text: string
+  /** 有發生時，目標合計扣多少 */
+  target: number
+  /** 自己也會扣時，自己合計扣多少 */
+  self?: number
+  src: SourceRef
+}
+
+/** 另外扣的固定傷害，一筆一列；後端還不會算、或這招沒有時是空的。只列出來，不加進任何一個數字。 */
+export function fixedRows(result: SimResultV1 | undefined): FixedRow[] {
+  return (result?.L0?.fixed ?? []).map(({ when, occurProb, parts, expected, self, src }) => ({
+    text: [FIXED_WHEN[when] ?? '另外扣', occurProb < 1 ? `${Math.round(occurProb * 100)}% 會發生` : '每次都會', `目標 ${parts} 個部位合計`].join('・'),
+    target: Math.round(expected),
+    ...(self !== undefined && { self: Math.round(self) }),
+    src,
+  }))
 }
 
 /** 主攻擊拆開來的每一份是哪一種；認不得的照原樣寫 */
@@ -109,6 +135,10 @@ const UNAVAILABLE: Readonly<Record<string, string>> = {
   skillHasNoAttack: '這個技能不是攻擊，或還不支援計算它的傷害。',
   skillWeaponMismatch: '這個技能不能用這把武器施放。',
   skillNotOwned: '這位機師沒有帶這個技能。',
+  skillUnsupported: '還不支援計算這個技能的傷害。',
+  shouldersRequired: '要左右肩都裝同一類武器。',
+  shoulderBroken: '有一側手臂壞了，那一側的肩武器不能用。',
+  ammoShort: '肩武器彈藥不夠，或還在裝填。',
   weaponCannotLink: '這種武器不會協力攻擊。',
   weaponCannotCounter: '這種武器不會反擊。',
   fixedArmamentUnsupported: '還不支援計算這種武器。',
@@ -128,11 +158,16 @@ export function whyNoDamage(result: SimResultV1): string {
   return '這個組合目前還算不出來。'
 }
 
-/** 武器旁邊那一小格放得下的說法；完整原因在結果列 */
-export function whyNoDamageShort(result: SimResultV1): string {
-  const has = (code: string) => result.warnings.some((w) => w.code === code)
-  return has('skillWeaponMismatch') ? '這招不能用' : has('weaponCannotLink') ? '不會協力' : has('weaponCannotCounter') ? '不會反擊' : '算不了'
+/** 武器旁邊那一小格放得下的說法；沒列的寫「算不了」，完整原因在結果列 */
+const SHORT: Readonly<Record<string, string>> = {
+  skillWeaponMismatch: '這招不能用', weaponCannotLink: '不會協力', weaponCannotCounter: '不會反擊',
+  shouldersRequired: '兩肩要同類', shoulderBroken: '手臂壞了', ammoShort: '彈藥不夠',
 }
+export const whyNoDamageShort = (result: SimResultV1): string => SHORT[result.warnings.find((w) => Object.hasOwn(SHORT, w.code))?.code ?? ''] ?? '算不了'
+
+/** 這把武器能用這招，只是兩肩的武器、手臂或彈藥現在不行。 */
+export const shoulderReason = (result: SimResultV1 | undefined): boolean =>
+  !!result && !result.L0 && result.warnings.some((w) => ['shouldersRequired', 'shoulderBroken', 'ammoShort'].includes(w.code))
 
 /** 協力攻擊、反擊的數字要在什麼情況下才成立；一般出手沒有。 */
 export function reactionNote(skill: ActionSpecV1['skill'] | undefined, result: SimResultV1 | undefined): string | undefined {

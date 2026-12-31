@@ -10,6 +10,7 @@
 //     跨源模式要 Worker 回 `access-control-expose-headers: retry-after` 才讀得到（065-C 起）；讀不到時退回預設間隔。
 //   · 節流：批與批之間依 limits.maxRps 留間隔。
 //   · 錯誤：最後仍不是 200 時拋 SimApiError（帶 HTTP 狀態、錯誤碼、detail）。
+//     200 但少了畫面一定會讀的欄位也算失敗（intact）：照收的話會讓整頁壞掉，或顯示 NaN。
 //     斷線照原樣拋 TypeError；呼叫端中止拋中止原因；逾時拋 name 為 'TimeoutError' 的 DOMException。
 //   · 管理者：admin＝true 時帶 `Authorization: Bearer <Firebase ID token>`。token 不記錄、不放進錯誤訊息。
 //     沒有登入使用者時照一般請求送出（Worker 會把 L2 降為 L1 並附 'levelDowngraded'）。
@@ -17,7 +18,7 @@
 // 依賴（fetch／sleep／now／random／getIdToken）全部可注入，測試不打網路、不真的等。
 
 import type {
-  SimBudgetV1, SimErrorCode, SimErrorV1, SimLimits, SimPingV1, SimRequestV1, SimResponseV1, SimResultV1,
+  SimBudgetV1, SimErrorCode, SimErrorV1, SimLimits, SimPingV1, SimRequestV1, SimResponseV1, SimResultV1, SourceRef,
 } from './contract.ts'
 import { fetchWithRetry, retryAfterMs, workerUrl, type RetryDeps } from '../api/workerData.ts'
 
@@ -199,6 +200,17 @@ export async function pingSim(opts: SimCallOptions = {}): Promise<SimPingV1> {
   return readJson<SimPingV1>(res)
 }
 
+/** 一筆結果裡，畫面一定會讀的都在；選填的欄位（後端比網站舊時沒有）不看。 */
+function intact({ switches, warnings, derived, L0, L1 }: SimResultV1): boolean {
+  const lists = (...xs: unknown[]) => xs.every(Array.isArray)
+  const numbers = (...xs: unknown[]) => xs.every(Number.isFinite)
+  const named = (src: SourceRef | undefined) => typeof src?.kind === 'string' && typeof src.owner === 'string'
+  return lists(switches, warnings) && !!derived?.panel
+    && switches.every((s) => typeof s.id === 'string' && lists(s.sources) && s.sources.every(named))
+    && (!L0 || (numbers(L0.perAction?.mean) && lists(L0.segments) && L0.segments.every((s) => numbers(s.occurProb, s.hits, s.expected, s.perHitMean, s.hitRate, s.critRate))))
+    && (!L1 || (lists(L1.zones, L1.counted, L1.notCounted) && L1.zones.every((z) => numbers(z.value)) && L1.counted.every((x) => named(x.src) && lists(x.bufIds)) && L1.notCounted.every((x) => named(x.src))))
+}
+
 // ── POST /sim/v1/run ─────────────────────────────────────────────────────────
 
 const clampChunk = (n: number | undefined): number =>
@@ -266,6 +278,7 @@ export async function runSim(req: SimRequestV1, opts: RunSimOptions = {}): Promi
         if (!Number.isInteger(r?.job) || r.job < 0 || r.job >= slice.length) throw invalid(`job 索引 ${String(r?.job)} 超出範圍`)
         const idx = start + r.job
         if (results[idx]) throw invalid(`job ${idx} 重複`)
+        if (!intact(r)) throw invalid(`job ${idx} 的欄位不完整`)
         results[idx] = { ...r, job: idx }
       }
       units += data.budget?.units ?? 0

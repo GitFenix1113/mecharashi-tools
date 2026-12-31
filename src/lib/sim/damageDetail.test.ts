@@ -39,13 +39,29 @@ test('damageDetail：三份清單各列各的，同一個來源可以都出現',
   ])
   // 送超過上限以上限計；沒有名稱的不重複寫來源
   assert.deepEqual(d.asked[0].rows, [{ name: '模組〈1〉', lines: [
-    { text: '破甲：3 層' }, { text: '效果（1）：5 層' }, { text: '效果（2）：沒填，當作 0 層' }, { text: '靠運氣的效果：沒填，當作不發生' },
+    { text: '破甲：3 層' }, { text: '層數（1）：5 層' }, { text: '層數（2）：沒填，當作 0 層' }, { text: '靠運氣的效果：沒填，當作不發生' },
   ] }])
   assert.deepEqual(d.missing[0].rows, [{ name: '模組〈1〉', lines: [
     // 原因的先後固定，和後端列的順序無關
     { text: '還不支援這種效果' }, { text: '要看戰鬥怎麼進行，只看一次出手算不出來', effects: '破甲' },
   ] }])
   assert.deepEqual([rowCount(d.counted), rowCount(d.asked), rowCount(d.missing)], [3, 1, 1])
+})
+
+test('damageDetail：看戰況的名稱裡，寫在上一行的來源不重複', () => {
+  const sourceText = (s: SourceRef) => `${KIND[s.kind]}〈${s.id}〉${s.slot ? `（${s.slot}）` : ''}`
+  const flag = { kind: 'bool', default: false } as const
+  const both = [src('weapon', 1, { slot: '左手' }), src('weapon', 1, { slot: '右手' })]
+  const d = damageDetail(result({}, { switches: [
+    sw('stack:11', src('wapEntryLevel')), sw('stack:12', src('activeSkill')),
+    sw('proc:7', both[0], { ...flag, tier: 'T1b', sources: both }), sw('layers:9', both[1], { ...flag, tier: 'T2b' }),
+  ] }), {}, { ...NAMES, sourceText })
+  assert.deepEqual(d.asked.flatMap((g) => g.rows), [
+    { name: '出手的技能〈1〉', lines: [{ text: '增傷：沒填，當作 0 層' }] },
+    { name: '模組〈1〉', lines: [{ text: '增傷：沒填，當作 0 層' }] },
+    { name: '武器〈1〉（左手）', lines: [{ text: '靠運氣的效果：沒填，當作不發生' }] },
+    { name: '武器〈1〉（右手）', lines: [{ text: '靠運氣的效果：沒填，當作不發生' }, { text: '效果：沒填，當作沒有' }] },
+  ])
 })
 
 test('damageDetail：同名的來源併成一列；技能與科研整體沒算的另外列，計算假設不列', () => {

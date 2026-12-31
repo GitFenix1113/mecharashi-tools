@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { SimResultV1, SourceRef } from '../../lib/sim/contract'
 import { buildLedger, byReason, effectNames, type LedgerRow } from '../../lib/sim/ledger'
-import { currentText, switchLabels, type CodeOption } from '../../lib/sim/situation'
+import { currentText, switchLabels, type LabelOption } from '../../lib/sim/situation'
 import { reasonText } from '../../lib/sim/sourceNames'
 
 // ─── 效果去處（PLAN-065-E E-2；065-D B-2 起共用）────────────────────────────────────
@@ -9,7 +9,7 @@ import { reasonText } from '../../lib/sim/sourceNames'
 // 每個來源一列：已計入、看戰況、未計入。改戰況在上面的「戰況」區，這裡只顯示目前採用的值，
 // 而且是**算這次結果時**的值，不是改到一半的輸入。
 
-interface Props extends CodeOption {
+interface Props extends LabelOption {
   result: SimResultV1
   /** 算這次結果時填的戰況 */
   values: Readonly<Record<string, string>>
@@ -17,9 +17,9 @@ interface Props extends CodeOption {
   sourceText: (src: SourceRef) => string
 }
 
-export function SimEffectLedger({ result, values, buffNames, sourceText, showCodes }: Props) {
+export function SimEffectLedger({ result, values, buffNames, sourceText, sourceEffect, showCodes }: Props) {
   const groups = useMemo(() => buildLedger(result), [result])
-  const labels = useMemo(() => switchLabels(result.switches, buffNames, sourceText, { showCodes }), [result, buffNames, sourceText, showCodes])
+  const labels = useMemo(() => switchLabels(result.switches, buffNames, sourceText, { showCodes, sourceEffect }), [result, buffNames, sourceText, showCodes, sourceEffect])
   const [onlyMissing, setOnlyMissing] = useState(false)
   const show = (r: LedgerRow) => !onlyMissing || r.notCounted.length > 0
   const names = (ids: readonly number[]) => effectNames(ids, buffNames, { showCodes })

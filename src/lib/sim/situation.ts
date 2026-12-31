@@ -10,8 +10,9 @@
 // 純函式，可單測（npm test）。
 
 import type { GameBuff } from '../../types/index.ts'
-import { declaredOf, type AllyPick } from './allyEffects.ts'
+import { allyLabel, declaredOf, type AllyPick } from './allyEffects.ts'
 import type { GameId, ScenarioSwitch, SimNumericInputsV1, SimResultV1, SimScenarioV1, SourceRef, SimWarningV1 } from './contract.ts'
+import type { SourceEffect } from './sourceNames.ts'
 
 /** 引擎問過的一個開關；jobs＝最近一次計算裡哪幾個動作用得到（空的＝這次沒問到，但還留著填過的值）。 */
 export interface AskedSwitch extends ScenarioSwitch {
@@ -72,9 +73,15 @@ const sameSource = (a: ScenarioSwitch['sources'][number], b: ScenarioSwitch['sou
 /** 換了機師時只留位置與數量（層數、狀態、彈藥是那位機師的配裝才有的）；同一位機師換裝備不動，方便比較。 */
 export function situationFor(input: SituationInput, pilotId: string | undefined): SituationInput {
   if (input.pilotId === pilotId || pilotId === undefined) return input
-  const asked = input.asked.filter((s) => switchGroup(s) === 'num')
+  const asked = input.asked.filter((s) => switchGroup(s) === 'num' && s.tier === 'num')
   const keep = new Set(asked.map((s) => s.id))
   return { ...input, pilotId, asked, values: Object.fromEntries(Object.entries(input.values).filter(([k]) => keep.has(k))) }
+}
+
+/** 拿掉後端不再問的欄位（排程的 gone）；沒有要拿掉的就原樣交回。 */
+export function withoutGone(input: SituationInput, gone: ReadonlySet<string>): SituationInput {
+  if (!input.asked.some((s) => gone.has(s.id))) return input
+  return { ...input, asked: input.asked.filter((s) => !gone.has(s.id)), values: Object.fromEntries(Object.entries(input.values).filter(([id]) => !gone.has(id))) }
 }
 
 /** 0–100 的百分比；空的回 null，填錯回 undefined。 */
@@ -135,18 +142,30 @@ export function fillStacks(input: SituationInput): Record<string, string> {
 
 // ─── 顯示 ────────────────────────────────────────────────────────────────────
 
-/** 官方 BUFF 編號 → 站上名稱（分級的用那一級的名稱）。 */
+const PARTS = ['軀幹', '左臂', '右臂', '腿部']
+
+/** 寫著「部位被…」的效果，遊戲裡一個部位一個編號、依軀幹、左臂、右臂、腿部連號，站上收在同一級。不是這種就回空的。 */
+function partsOf(ids: readonly number[], description: string | undefined): ReadonlyMap<GameId, string> {
+  const sorted = [...ids].sort((a, b) => a - b)
+  const inFours = sorted.length > 0 && sorted.length % 4 === 0 && sorted.every((id, i) => i % 4 === 0 || id === sorted[i - 1] + 1)
+  return new Map(inFours && description?.startsWith('部位被') ? sorted.map((id, i) => [id, PARTS[i % 4]]) : [])
+}
+/** 名稱後面的部位 */
+export const PART_TAIL = new RegExp(`（(${PARTS.join('|')})）$`)
+
+/** 官方 BUFF 編號 → 站上名稱（分級的用那一級的名稱，一個部位一個編號的附上部位）。 */
 export function buildBuffNames(buffs: Iterable<GameBuff>): ReadonlyMap<GameId, string> {
   const out = new Map<GameId, string>()
-  const add = (ids: readonly number[] | undefined, name: string) => {
-    for (const id of ids ?? []) if (!out.has(id)) out.set(id, name)
+  const add = (ids: readonly number[] = [], name: string, description?: string) => {
+    const parts = partsOf(ids, description)
+    for (const id of ids) if (!out.has(id)) out.set(id, parts.has(id) ? `${name}（${parts.get(id)}）` : name)
   }
   for (const b of buffs) {
     // 好幾級共用同一個編號時分不出是哪一級，用總名
     const all = (b.levels ?? []).flatMap((l) => l.gameRef?.bufIds ?? [])
     add(all.filter((id, i) => all.indexOf(id) !== i), b.name)
-    for (const l of b.levels ?? []) add(l.gameRef?.bufIds, l.name ?? `${b.name} Lv.${l.level}`)
-    add(b.gameRef?.bufIds, b.name)
+    for (const l of b.levels ?? []) add(l.gameRef?.bufIds, l.name ?? `${b.name} Lv.${l.level}`, l.description)
+    add(b.gameRef?.bufIds, b.name, b.description)
   }
   return out
 }
@@ -180,9 +199,21 @@ const WHO: Readonly<Record<string, string>> = { ally: '友軍', enemy: '敵機',
 const SLOT: Readonly<Record<string, string>> = { 0: '左手', 1: '右手', 2: '左肩', 3: '右肩', 4: '背部' }
 const TERRAIN: Readonly<Record<string, string>> = { 0: '地形效果', 4: '燃燒地形', 5: '領域', 7: '煙幕' }
 const COUNTED: Readonly<Record<string, string>> = { 1: '增益效果', 2: '減益效果', 3: '增益與減益效果' }
+/** 和 COUNTED 同一種編號，問的是某一個標記 */
+const COUNTED_MARK: Readonly<Record<string, string>> = { 59: '〔戰損〕' }
+/** marks、marked 用的是另一種編號，不能和 COUNTED 共用。perUnit＝要填的是有幾台 */
+const MARKS: Readonly<Record<string, { name: string; perUnit?: true }>> = {
+  1: { name: '增益效果' }, 2: { name: '減益效果' },
+  26: { name: '〔膽怯〕' }, 72: { name: '〔戰損〕' }, 73: { name: '〔任命〕', perUnit: true }, 75: { name: '〔磁能鎖定〕' }, 85: { name: '〔仇楔〕', perUnit: true },
+}
+const TERRAIN_EFFECT: Readonly<Record<string, string>> = { 4003081: '燃燒地形' }
 
 /** 要不要把查不到名稱的東西寫成遊戲編號。預設不寫，玩家看不懂；驗證台對帳要用，才打開。 */
 export interface CodeOption { showCodes?: boolean }
+export interface LabelOption extends CodeOption {
+  /** 站上沒對到編號的效果，從來源的說明找名稱（見 sourceNames.ts） */
+  sourceEffect?: SourceEffect
+}
 
 /** 範圍編號 → 說明。 */
 function areaText(n: number, showCodes: boolean): string {
@@ -194,14 +225,49 @@ function areaText(n: number, showCodes: boolean): string {
 }
 
 /**
- * 開關的顯示名稱。認不得的鍵、站上沒建檔的 BUFF 都改用來源當名稱。
+ * 數場上有幾台、幾個、幾格的開關：名稱與單位；不是這一類就回 undefined。
+ * 鍵寫了數誰、在哪個範圍、數哪一種，照著組字；認不得是哪一種時寫是誰的條件（fit）。
+ */
+function tally(id: string, fit = '', showCodes = false): { name: string; unit: string } | undefined {
+  const [, how, who, shape, kind] = /^(marks|marked):(\w+):(-?\d+):(\d+)$/.exec(id) ?? []
+  if (how) {
+    const [area, on, mark] = [areaText(Number(shape), showCodes), who === 'us' ? '友軍' : WHO[who] ?? '機體', MARKS[kind]]
+    if (how === 'marked' || mark?.perUnit) return { name: `${area}攜帶${mark?.name ?? `${fit}效果`}的${on}數`, unit: '台' }
+    return { name: `${area}${on}${mark ? `的${mark.name}` : `身上${fit}效果`}總數`, unit: '個' }
+  }
+  const [, terrain, side] = /^terrain:count:(\d+):(\d)$/.exec(id) ?? []
+  if (terrain) return { name: `場上${side === '1' ? '友方' : side === '2' ? '敵方' : ''}${TERRAIN_EFFECT[terrain] ?? `${fit}地形`}數`, unit: '格' }
+  const [, target, set] = /^count:(target:)?(\d+)$/.exec(id) ?? []
+  return COUNTED_MARK[set] ? { name: `${target ? '目標' : '自己'}身上的${COUNTED_MARK[set]}數`, unit: '個' } : undefined
+}
+
+/** 這個開關問的是哪個效果：站上的 BUFF → 隊友效果清單 → 來源說明裡提到的。都沒有就回 undefined。 */
+function effectName(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, string>, sourceEffect?: SourceEffect): string | undefined {
+  const [, kind, id] = /^(stack|layers|layers:target):(\d+)$/.exec(s.id) ?? []
+  if (!kind) return undefined
+  // stack 後面是「組別」編號，常常剛好等於第 1 級的效果編號：等級不是它的，拿掉
+  if (kind === 'stack') return buffNames.get(Number(id))?.replace(/ Lv\.\d+$/, '') ?? sourceEffect?.(s.sources, 'stack')
+  return buffNames.get(Number(id)) ?? allyLabel(Number(id)) ?? (s.kind === 'bool' ? sourceEffect?.(s.sources, kind === 'layers' ? 'self' : 'target') : undefined)
+}
+
+/**
+ * 開關的顯示名稱。認不得的鍵、查不到名稱的效果都改用來源當名稱。
  * @param sourceText 這個開關的來源（已轉成站上名稱）
  */
-export function switchLabel(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, string>, sourceText: string, { showCodes = false }: CodeOption = {}): string {
+export function switchLabel(
+  s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, string>, sourceText: string, { showCodes = false, sourceEffect }: LabelOption = {},
+): string {
   const fixed = FIXED[s.id]
   if (fixed) return fixed
+  /** 要符合什麼條件只有那個來源知道：寫出是誰的條件，玩家才查得到 */
+  const fit = `符合${sourceText}條件的`
+  const tallied = tally(s.id, fit, showCodes)
+  if (tallied) return `${tallied.name}（${tallied.unit}）`
   const near = /^near:(\w+):(-?\d+)$/.exec(s.id)
-  if (near) return `${areaText(Number(near[2]), showCodes)}的${WHO[near[1]] ?? '符合條件的機體'}數`
+  if (near) {
+    const area = areaText(Number(near[2]), showCodes)
+    return WHO[near[1]] ? `${area}的${WHO[near[1]]}數` : `${area}${fit}機體數`
+  }
   const besideTarget = /^near:target:(ally|foe):(\d+)$/.exec(s.id)
   if (besideTarget) return `目標${areaText(Number(besideTarget[2]), showCodes)}的其他${besideTarget[1] === 'foe' ? '敵機' : '友軍'}數`
   const reloading = /^reloading:(\d+)$/.exec(s.id)
@@ -213,31 +279,55 @@ export function switchLabel(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, st
     return `${who === 'self' ? '自己' : '目標'}站在${own ? '自己製造的' : side === '1' ? '友方' : side === '2' ? '敵方' : ''}${TERRAIN[type] ?? '特定地形效果'}上`
   }
   const count = /^count:(target:)?(\d+)$/.exec(s.id)
-  if (count) return `${count[1] ? '目標' : '自己'}身上的${COUNTED[count[2]] ?? '特定效果'}數`
-  const buff = /^(stack|layers|layers:target):(\d+)$/.exec(s.id)
-  const name = buff && buffNames.get(Number(buff[2]))
+  if (count) {
+    const who = count[1] ? '目標' : '自己'
+    const one = COUNTED[count[2]] ? undefined : sourceEffect?.(s.sources, 'stack')
+    return one ? `${who}身上〈${one}〉共幾層` : `${who}身上${COUNTED[count[2]] ? `的${COUNTED[count[2]]}` : `${fit}效果`}數`
+  }
   const beside = /^layers:beside:(\d+)$/.exec(s.id)
   if (beside) return `一起被打到的其他敵人身上〈${buffNames.get(Number(beside[1])) ?? '標記'}〉共幾層`
-  // stack 後面是「組別」編號，常常剛好等於第 1 級的效果編號：等級不是它的，拿掉
-  if (name) return buff[1] === 'stack' ? name.replace(/ Lv\.\d+$/, '') : name
-  return s.tier === 'T1b' ? `${sourceText}（靠運氣）` : `${sourceText} 的效果`
+  return effectName(s, buffNames, sourceEffect) ?? `${sourceText}${s.tier === 'T1b' ? '（靠運氣）' : s.kind === 'stacks' ? ' 的層數' : ' 的效果'}`
+}
+
+/** 當名稱用的來源。同一個效果裝在好幾把武器上時不寫是哪一把（這一格問的不只那一把），寫成一句話的那幾種也不寫。 */
+function namedSource({ id, sources: [first, ...rest] }: ScenarioSwitch): SourceRef | undefined {
+  if (!first || first.kind === 'ndEffect') return first // 神經驅動的槽位是分區，沒有它就認不出是哪一個
+  const everywhere = rest.length > 0 && rest.every((x) => x.kind === first.kind && x.id === first.id && x.level === first.level)
+  return everywhere || /^(near|count|marks|marked|terrain:count):/.test(id) ? { ...first, slot: undefined } : first
+}
+
+/** 同名的幾格各自從哪裡來：找只有自己才有的來源；最多一格沒有，那一格寫它的第一個來源。分不出來就回 undefined。 */
+function tellApart(same: readonly ScenarioSwitch[], sourceText: (src: SourceRef) => string): string[] | undefined {
+  const from = same.map((s) => s.sources.map(sourceText))
+  const own = from.map((mine, i) => mine.find((t) => from.every((x, k) => k === i || !x.includes(t))))
+  const out = own.map((t, i) => t ?? from[i][0])
+  return own.filter((t) => t === undefined).length <= 1 && out.every((t) => t !== undefined) ? out : undefined
 }
 
 /**
- * 一整份清單的顯示名稱。同名的（同一個 BUFF 的好幾級、同一顆模組的好幾個狀態）在後面附「（1）（2）」，才分得出誰是誰。
+ * 一整份清單的顯示名稱。同名的寫等級，或附上各自的來源；來源也一樣的（同一顆模組的好幾個狀態）附「（1）（2）」，才分得出誰是誰。
  * 序號依編號大小排，和清單的順序無關：戰況區與效果去處各自列一份，同一項要拿到同一個序號。
  */
 export function switchLabels(
-  list: readonly ScenarioSwitch[], buffNames: ReadonlyMap<GameId, string>, sourceText: (src: SourceRef) => string, { showCodes = false }: CodeOption = {},
+  list: readonly ScenarioSwitch[], buffNames: ReadonlyMap<GameId, string>, sourceText: (src: SourceRef) => string, option: LabelOption = {},
 ): ReadonlyMap<string, string> {
-  const plain = list.map((s) => switchLabel(s, buffNames, s.sources[0] ? sourceText(s.sources[0]) : showCodes ? s.id : '其他', { showCodes }))
+  const { showCodes = false } = option
+  const plain = list.map((s) => {
+    const src = namedSource(s)
+    return switchLabel(s, buffNames, src ? sourceText(src) : showCodes ? s.id : '其他', option)
+  })
   const code = (id: string) => /(\d+)$/.exec(id)?.[1] ?? id
   return new Map(list.map((s, i) => {
-    const same = list.filter((_, k) => plain[k] === plain[i]).map((x) => x.id)
+    const same = list.filter((_, k) => plain[k] === plain[i])
     if (same.length === 1) return [s.id, plain[i]]
     if (showCodes) return [s.id, `${plain[i]} #${code(s.id)}`]
-    same.sort((a, b) => Number(code(a)) - Number(code(b)) || a.localeCompare(b))
-    return [s.id, `${plain[i]}（${same.indexOf(s.id) + 1}）`]
+    // 站上分得出等級的：一級一組各疊各的（「特種彈 Lv.1」「特種彈 Lv.2」），寫等級就好
+    const levels = same.map((x) => buffNames.get(Number(/^stack:(\d+)$/.exec(x.id)?.[1])))
+    if (!levels.includes(undefined) && new Set(levels).size === same.length) return [s.id, levels[same.indexOf(s)]!]
+    const from = tellApart(same, sourceText)?.[same.indexOf(s)]
+    if (from) return [s.id, plain[i].startsWith(from) ? plain[i] : `${plain[i]}（${from}）`]
+    const order = same.map((x) => x.id).sort((a, b) => Number(code(a)) - Number(code(b)) || a.localeCompare(b))
+    return [s.id, `${plain[i]}（${order.indexOf(s.id) + 1}）`]
   }))
 }
 
@@ -271,11 +361,13 @@ export const yesNo = (s: ScenarioSwitch): readonly [yes: string, no: string] =>
 
 const AVERAGED = '照機率平均'
 
+const amount = (s: ScenarioSwitch, n: unknown): string => `${n} ${tally(s.id)?.unit ?? '層'}`
+
 /** 沒填時引擎採用什麼。 */
 export function defaultText(s: ScenarioSwitch): string {
   if (s.kind === 'bool') return s.default === 'expected' ? AVERAGED : yesNo(s)[s.default ? 0 : 1]
   if (s.default === -1) return '不計入'
-  return s.kind === 'percent' ? `${s.default}%` : s.kind === 'stacks' ? `${s.default} 層` : String(s.default)
+  return s.kind === 'percent' ? `${s.default}%` : s.kind === 'stacks' ? amount(s, s.default) : String(s.default)
 }
 
 /** 目前採用的值（填了就是填的，沒填寫「沒填，當作…」）。 */
@@ -289,7 +381,7 @@ export function givenText(s: ScenarioSwitch, v: boolean | number | string | unde
   if (v === undefined) return s.default === -1 ? '沒填，不計入' : s.default === 'expected' ? `沒填，${AVERAGED}` : `沒填，當作${/^\d/.test(defaultText(s)) ? ' ' : ''}${defaultText(s)}`
   if (typeof v === 'boolean') return yesNo(s)[v ? 0 : 1]
   if (s.kind === 'percent') return `${v}%`
-  return s.kind === 'stacks' ? `${Math.min(Number(v), s.max ?? Infinity)} 層` : String(v)
+  return s.kind === 'stacks' ? amount(s, Math.min(Number(v), s.max ?? Infinity)) : String(v)
 }
 
 export type SwitchGroup = 'num' | 'act' | 'self' | 'target' | 'luck'
@@ -301,5 +393,7 @@ export const SWITCH_GROUPS: ReadonlyArray<{ key: SwitchGroup; title: string }> =
   { key: 'luck', title: '靠運氣' },
 ]
 const ABOUT_ACT = /^(ammo|spend|extra|broke|kill|sameTarget|counter:.*|reloading:.*)$/
+/** 數場上別台身上的：就算會越疊越多，也不是「自己身上」 */
+const ON_FIELD = /^(marks|marked):/
 export const switchGroup = (s: ScenarioSwitch): SwitchGroup =>
-  ABOUT_ACT.test(s.id) ? 'act' : s.id.startsWith('tempHp:') ? 'self' : s.tier === 'num' && !isDrawn(s) ? 'num' : s.tier === 'T1b' ? 'luck' : s.side === 'def' ? 'target' : 'self'
+  ABOUT_ACT.test(s.id) ? 'act' : ON_FIELD.test(s.id) ? 'num' : s.id.startsWith('tempHp:') ? 'self' : s.tier === 'num' && !isDrawn(s) ? 'num' : s.tier === 'T1b' ? 'luck' : s.side === 'def' ? 'target' : 'self'

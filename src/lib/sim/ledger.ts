@@ -6,7 +6,7 @@
 // 純函式，可單測（npm test）。
 
 import { allyLabel } from './allyEffects.ts'
-import { openSwitches, type CodeOption } from './situation.ts'
+import { openSwitches, PART_TAIL, type CodeOption } from './situation.ts'
 import type { GameId, NotCounted, ReasonCode, ScenarioSwitch, SimResultV1, SourceRef } from './contract.ts'
 
 export interface LedgerRow {
@@ -63,8 +63,8 @@ export function buildLedger(result: SimResultV1): LedgerGroup[] {
 
 /** 一串效果編號 → 「形態增益·先鋒、其他 2 個效果」。站上沒建檔的只寫個數；showCodes 時照順序逐個寫編號。 */
 export function effectNames(ids: readonly GameId[], buffNames: ReadonlyMap<GameId, string>, { showCodes = false }: CodeOption = {}): string {
-  const names = ids.map((id) => buffNames.get(id) ?? allyLabel(id) ?? (showCodes ? `#${id}` : undefined))
-  // 不同編號可能是同一個名稱（好幾級各一個）；要看編號時才逐個列
+  const names = ids.map((id) => (showCodes ? buffNames.get(id) : buffNames.get(id)?.replace(PART_TAIL, '')) ?? allyLabel(id) ?? (showCodes ? `#${id}` : undefined))
+  // 不同編號可能是同一個名稱（好幾級、四個部位各一個）；要看編號時才逐個列
   const known = names.filter((x, i) => x !== undefined && (showCodes || names.indexOf(x) === i))
   const rest = names.filter((x) => x === undefined).length
   if (rest > 0) known.push(`${known.length > 0 ? '其他 ' : ''}${rest} 個效果`)

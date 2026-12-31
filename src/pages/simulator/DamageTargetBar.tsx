@@ -54,13 +54,14 @@ export function DamageReadout({ damage: { catalogLoading, target }, calc }: { da
       {!problem && !target.target && !catalogLoading && <p className="text-[12px] text-text-dim">還沒有選好目標。</p>}
       {!problem && target.target && weapon && (
         <>
-          {/* 已知不能用的照樣可以點：手機看不到提示文字，點了才看得到原因 */}
+          {/* 已知不能用的照樣可以點：手機看不到提示文字，點了才看得到原因。
+              用刪除線標，不加字：按鈕一變寬，這一排在某些寬度會折成兩行，下面整個往下跳 */}
           {skills.length > 1 && (
             <Segments
               label="出手方式"
               choices={skills.map((s) => ({
                 key: String(s.id),
-                label: s.blocked ? <span className="opacity-60">{s.name}・算不了</span> : s.name,
+                label: s.blocked ? <span className="opacity-60 line-through">{s.name}<span className="sr-only">（算不了）</span></span> : s.name,
                 title: s.blocked && skillBlockText(s.blocked),
                 on: s.id === focus?.skill,
                 onSelect: () => pickSkill(s.id),

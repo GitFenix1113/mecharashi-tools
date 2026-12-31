@@ -210,6 +210,31 @@ test('回應的 job 索引越界：視為不合契約', async () => {
     e instanceof SimApiError && e.error === 'unknown')
 })
 
+test('回應少了畫面一定會讀的欄位：視為不合契約；選填的沒有照收', async () => {
+  const src = { kind: 'talent', id: 1, owner: 'atk' }
+  const full = {
+    switches: [{ id: 'extra', kind: 'bool', side: 'atk', default: false, tier: 'num', sources: [src] }], derived: { panel: { a: 1 } }, warnings: [],
+    L0: { perAction: { mean: 1 }, approx: true, badge: 'approx', segments: [{ stage: 'first', occurProb: 1, hits: 1, expected: 1, perHitMean: 1, hitRate: 1, critRate: 0 }] },
+    L1: { zones: [{ zone: 'x', value: 1 }], counted: [{ src, bufIds: [] }], notCounted: [{ src, reason: 'x' }] },
+  }
+  const run = (body: unknown) => {
+    resetSimClientState()
+    const w = fakeWorker([{ status: 200, body: { engineVersion: '1', results: [{ job: 0, status: 'ok', ...(body as object) }] } }])
+    return runSim(requestWith(1), { deps: deps(w.fetchImpl).d })
+  }
+  assert.equal((await run(full)).results.length, 1)
+  assert.equal((await run({ ...full, L0: undefined, L1: undefined })).results.length, 1)
+  for (const path of [
+    'switches', 'switches.0.id', 'switches.0.sources', 'switches.0.sources.0.kind', 'switches.0.sources.0.owner', 'derived', 'derived.panel', 'warnings',
+    'L0.perAction', 'L0.perAction.mean', 'L0.segments', ...['occurProb', 'hits', 'expected', 'perHitMean', 'hitRate', 'critRate'].map((k) => `L0.segments.0.${k}`),
+    'L1.zones', 'L1.zones.0.value', 'L1.counted', 'L1.counted.0.src', 'L1.counted.0.bufIds', 'L1.notCounted', 'L1.notCounted.0.src', 'L1.notCounted.0.src.kind',
+  ]) {
+    const broken = structuredClone(full), keys = path.split('.'), last = keys.pop()!
+    delete keys.reduce((o, k) => (o as Record<string, object>)[k], broken as object)[last as keyof object]
+    await assert.rejects(run(broken), (e: unknown) => e instanceof SimApiError && e.error === 'unknown', path)
+  }
+})
+
 test('jobs 為空：不送出', async () => {
   resetSimClientState()
   const w = fakeWorker()

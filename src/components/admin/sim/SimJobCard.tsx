@@ -1,6 +1,7 @@
 import { Fragment } from 'react'
 import type { SimResultV1, SourceRef } from '../../../lib/sim/contract'
-import { STAGE_TEXT, VOLLEY_TEXT } from '../../../lib/sim/damageResult'
+import type { SourceEffect } from '../../../lib/sim/sourceNames'
+import { FIXED_WHEN, STAGE_TEXT, VOLLEY_TEXT } from '../../../lib/sim/damageResult'
 import { compareJob, hasMismatch, type CompareRow, type JobMeasure } from '../../../lib/sim/verifyCase'
 import { SimMeasureEditor } from './SimMeasureEditor'
 import { SimJsonTree } from './SimJsonTree'
@@ -22,6 +23,7 @@ interface Props {
   situationValues: Readonly<Record<string, string>>
   buffNames: ReadonlyMap<number, string>
   sourceText: (src: SourceRef) => string
+  sourceEffect: SourceEffect
   /** 這次請求有沒有帶面板覆寫 */
   panelOverridden: boolean
 }
@@ -40,7 +42,7 @@ function cell(row: CompareRow, v: number) {
   return row.unit === 'pct' ? `${num(v, 2)}%` : num(v, row.unit === 'count' ? 0 : 2)
 }
 
-export function SimJobCard({ index, title, result, measure, onMeasure, situationValues, buffNames, sourceText, panelOverridden }: Props) {
+export function SimJobCard({ index, title, result, measure, onMeasure, situationValues, buffNames, sourceText, sourceEffect, panelOverridden }: Props) {
   const rows = result ? compareJob(result, measure) : []
   const mismatch = hasMismatch(rows)
   const l0 = result?.L0
@@ -105,6 +107,12 @@ export function SimJobCard({ index, title, result, measure, onMeasure, situation
               <span className="text-text-dim">・{[...new Set(l0.again.sources.map(sourceText))].join('、')}</span>
             </div>
           )}
+          {l0?.fixed?.map((f, i) => (
+            <div key={i} className="text-[11.5px] text-text-secondary">
+              固定傷害（不在一次行動裡）：{FIXED_WHEN[f.when] ?? f.when}，發生 {pct(f.occurProb)}，目標 {f.parts} 個部位共扣 {num(f.expected, 0)}{f.self !== undefined && `，自己共扣 ${num(f.self, 0)}`}
+              <span className="text-text-dim">・{sourceText(f.src)}</span>
+            </div>
+          ))}
           {result && Object.keys(result.derived.panel).length > 0 && (
             <div className="text-[11px] text-text-secondary">
               引擎面板：{Object.entries(result.derived.panel).map(([k, v]) => `${k} ${num(v as number, 0)}`).join('・')}
@@ -156,7 +164,7 @@ export function SimJobCard({ index, title, result, measure, onMeasure, situation
             效果去處：未計入 {l1.notCounted.length} 項・看戰況 {asked} 項・已計入 {l1.counted.length} 個來源
           </summary>
           <div className="mt-1.5 space-y-3">
-            <SimEffectLedger result={result!} values={situationValues} buffNames={buffNames} sourceText={sourceText} showCodes />
+            <SimEffectLedger result={result!} values={situationValues} buffNames={buffNames} sourceText={sourceText} sourceEffect={sourceEffect} showCodes />
             <div className="max-w-sm">
               <div className="text-text-dim mb-0.5">分組小計</div>
               {l1.zones.map((z) => (

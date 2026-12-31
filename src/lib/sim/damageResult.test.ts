@@ -4,7 +4,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import type { SimResultV1 } from './contract.ts'
-import { assumptionText, changeOf, DEFAULT_LUCK, figuresOf, fullResult, knowsCasts, knowsReactions, luckUsed, mainOnly, reactionNote, reactionOf, skillBlockText, volleyRows, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
+import { assumptionText, changeOf, DEFAULT_LUCK, figuresOf, fixedRows, fullResult, knowsCasts, knowsReactions, luckUsed, mainOnly, reactionNote, reactionOf, shoulderReason, skillBlockText, volleyRows, whyNoDamage, whyNoDamageShort } from './damageResult.ts'
 import { DEFAULT_GROWTH } from './growthMemory.ts'
 
 const ok = (mean: number): SimResultV1 => ({
@@ -18,7 +18,7 @@ const none = (...codes: string[]): SimResultV1 =>
   ({ job: 0, status: 'unsupported', switches: [], derived: { panel: {} }, warnings: codes.map((code) => ({ code })) })
 
 test('figuresOf：取整數；算不出來或沒有攻擊段是 null', () => {
-  assert.deepEqual(figuresOf(ok(1000.4)), { total: 1000, perHit: 260, hits: 4, splash: false, hitRate: 0.96, critRate: 0.38, follow: null, again: null })
+  assert.deepEqual(figuresOf(ok(1000.4)), { total: 1000, perHit: 260, hits: 4, splash: false, hitRate: 0.96, critRate: 0.38, follow: null, again: null, fixed: false })
   assert.equal(figuresOf(none('x')), null)
   assert.equal(figuresOf(undefined), null)
   const empty = ok(1)
@@ -47,6 +47,22 @@ test('whyNoDamage：從附註裡找認得的原因；認不得的不把代碼寫
   assert.match(whyNoDamage(none('refitAssumedMax', 'transformSourceMissing')), /其他幾套裝備/)
   assert.match(whyNoDamage(none('unknownTarget')), /目標/)
   for (const r of [none(), none('internalError'), none('constructor')]) assert.equal(whyNoDamage(r), '這個組合目前還算不出來。')
+})
+
+test('兩肩一起打的、還不支援的：結果列與武器旁各有說法，挑得出是兩肩的問題', () => {
+  for (const [code, full, short, shoulder] of [
+    ['shouldersRequired', '要左右肩都裝同一類武器。', '兩肩要同類', true],
+    ['shoulderBroken', '有一側手臂壞了，那一側的肩武器不能用。', '手臂壞了', true],
+    ['ammoShort', '肩武器彈藥不夠，或還在裝填。', '彈藥不夠', true],
+    ['skillUnsupported', '還不支援計算這個技能的傷害。', '算不了', false],
+    ['skillWeaponMismatch', '這個技能不能用這把武器施放。', '這招不能用', false],
+  ] as const) {
+    const r = none('refitAssumedMax', code)
+    assert.deepEqual([whyNoDamage(r), skillBlockText(code), whyNoDamageShort(r), shoulderReason(r)], [full, full, short, shoulder], code)
+  }
+  assert.equal(shoulderReason(undefined), false)
+  assert.equal(shoulderReason({ ...ok(1), warnings: [{ code: 'ammoShort' }] }), false, '有數字就不是放不出來')
+  assert.equal(whyNoDamageShort(none('constructor')), '算不了')
 })
 
 test('武器旁的短說法與技能按鈕的提示', () => {
@@ -127,6 +143,26 @@ test('figuresOf：打完接著打的平均加進一次行動；再攻擊另外�
   assert.deepEqual(figuresOf(r)!.again, { prob: 0 })
   r.L0!.segments.push({ stage: 'cast', occurProb: 1, hits: 12, expected: 200, perHitMean: 17, hitRate: 1, critRate: 0 })
   assert.equal(figuresOf(r)!.follow!.name, '追擊、接著放的招')
+})
+
+test('fixedRows：另外扣的固定傷害自成一列，不加進任何一個數字', () => {
+  const src = { kind: 'activeSkill', id: 1, owner: 'atk' } as const
+  const [plain, r] = [ok(1000), ok(1000)]
+  assert.deepEqual([fixedRows(undefined), fixedRows(none('x')), fixedRows(plain)], [[], [], []])
+  r.L0!.fixed = [
+    { when: 'before', src, occurProb: 1, parts: 4, expected: 5000.4, self: 2999.6 },
+    { when: 'after', src: { ...src, id: 2 }, occurProb: 0.5, parts: 3, expected: 700 },
+    { when: '以後才有的', src, occurProb: 0, parts: 1, expected: 1, self: 0 },
+  ]
+  assert.deepEqual(fixedRows(r), [
+    { text: '打之前先扣・每次都會・目標 4 個部位合計', target: 5000, self: 3000, src },
+    { text: '整招結束後才扣・50% 會發生・目標 3 個部位合計', target: 700, src: { ...src, id: 2 } },
+    { text: '另外扣・0% 會發生・目標 1 個部位合計', target: 1, self: 0, src },
+  ])
+  // 有沒有這一筆，其他數字都一樣，和上一次也沒有差
+  assert.deepEqual(figuresOf(r), { ...figuresOf(plain), fixed: true })
+  assert.deepEqual(changeOf(r, plain), { diff: 0, ratio: 0 })
+  assert.equal(figuresOf({ ...r, L0: { ...r.L0!, fixed: [] } })?.fixed, false)
 })
 
 test('mainOnly：後端說它只算主攻擊，就照它說的寫', () => {

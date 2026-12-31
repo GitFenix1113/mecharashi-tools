@@ -1,7 +1,8 @@
 import { useMemo } from 'react'
 import { HUD } from '../loadout/loadoutTheme'
 import type { SimResultV1, SourceRef } from '../../lib/sim/contract'
-import { STAGE_TEXT, volleyRows } from '../../lib/sim/damageResult'
+import type { SourceEffect } from '../../lib/sim/sourceNames'
+import { fixedRows, STAGE_TEXT, volleyRows } from '../../lib/sim/damageResult'
 import { damageDetail, rowCount, subtotals, type DetailTab } from '../../lib/sim/damageDetail'
 import type { Stacks } from '../../lib/sim/weaponDamage'
 import { Segments } from './Segments'
@@ -40,10 +41,11 @@ export function SimSubtotals({ columns }: { columns: ReadonlyArray<{ label: stri
 const percent = (n: number): string => `${Math.round(n * 100)}%`
 const whole = (n: number): string => Math.round(n).toLocaleString('zh-TW')
 
-/** 這次出手打了哪幾段：主攻擊（不只一份的再拆開）、連續攻擊、追擊，以及可不可以再攻擊。只有一份主攻擊時不列。 */
+/** 這次出手打了哪幾段：主攻擊（不只一份的再拆開）、連續攻擊、追擊，可不可以再攻擊，以及另外扣的固定傷害。只有一份主攻擊、沒有別的時不列。 */
 export function SimStrikes({ result, sourceText, weaponName }: { result: SimResultV1; sourceText: (src: SourceRef) => string; weaponName: (key: string) => string | undefined }) {
   const { segments = [], again } = result.L0 ?? {}
-  if (segments.length < 2 && !again && (segments[0]?.volleys?.length ?? 0) < 2) return null
+  const fixed = fixedRows(result)
+  if (segments.length < 2 && !again && fixed.length === 0 && (segments[0]?.volleys?.length ?? 0) < 2) return null
   const askable = result.switches.some((s) => s.id === 'broke' || s.id === 'kill')
   const line = 'border-t border-border/40 py-1 text-[12px] leading-[18px] break-words'
   return (
@@ -80,6 +82,22 @@ export function SimStrikes({ result, sourceText, weaponName }: { result: SimResu
             <div className="text-text-dim">來自{[...new Set(again.sources.map(sourceText))].join('、')}</div>
           </li>
         )}
+        {fixed.map((f, i) => (
+          <li key={`fixed${i}`} className={line}>
+            <div className="flex items-baseline justify-between gap-2 text-text-primary">
+              <span>固定傷害<span className="text-text-dim">（不含在上面的數字裡）</span></span>
+              <span className={`${HUD.numSm} shrink-0`}>{whole(f.target)}</span>
+            </div>
+            <div className="text-text-secondary">{f.text}</div>
+            {f.self !== undefined && (
+              <div className="flex items-baseline justify-between gap-2 text-text-secondary">
+                <span>自己也會扣</span>
+                <span className={`${HUD.numSm} shrink-0`}>{whole(f.self)}</span>
+              </div>
+            )}
+            <div className="text-text-dim">來自{sourceText(f.src)}</div>
+          </li>
+        ))}
       </ul>
     </section>
   )
@@ -97,13 +115,14 @@ interface ListProps {
   given: Stacks
   buffNames: ReadonlyMap<number, string>
   sourceText: (src: SourceRef) => string
+  sourceEffect: SourceEffect
   tab: DetailTab
   onTab: (tab: DetailTab) => void
 }
 
 /** 每件裝備、每個技能有沒有算進去，沒算的寫原因。 */
-export function SimDetailList({ result, given, buffNames, sourceText, tab, onTab }: ListProps) {
-  const detail = useMemo(() => damageDetail(result, given, { buffNames, sourceText }), [result, given, buffNames, sourceText])
+export function SimDetailList({ result, given, buffNames, sourceText, sourceEffect, tab, onTab }: ListProps) {
+  const detail = useMemo(() => damageDetail(result, given, { buffNames, sourceText, sourceEffect }), [result, given, buffNames, sourceText, sourceEffect])
   const { tone, empty } = TABS.find((t) => t.key === tab)!
   return (
     <div className="space-y-2">

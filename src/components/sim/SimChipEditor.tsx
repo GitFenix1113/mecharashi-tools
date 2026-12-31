@@ -56,6 +56,7 @@ export function SimChipEditor({ value, onChange }: { value: ChipInput; onChange:
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={2}
+            aria-label="整段貼上晶片屬性"
             placeholder="或整段貼上：射擊 1469、射擊命中 120、…"
             className={`${FIELD} ${fieldBorder(false)} w-full @min-[520px]:w-auto @min-[520px]:flex-1`}
           />

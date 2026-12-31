@@ -1,18 +1,18 @@
 import type { SourceRef } from '../../lib/sim/contract'
 import {
   defaultText, overMax, parseSwitch, switchGroup, SWITCH_GROUPS, switchLabels, yesNo,
-  type AskedSwitch, type CodeOption, type SituationInput, type SwitchGroup,
+  type AskedSwitch, type LabelOption, type SituationInput, type SwitchGroup,
 } from '../../lib/sim/situation'
 import { FIELD, fieldBorder } from './fieldTone'
 
 // ─── 引擎問的戰況，一項一列（PLAN-065-D C-5，從 SimSituationEditor 拆出）───────────────
 //
 // 要在哪裡列哪幾組由外面決定（傷害模式把「靠運氣」收進進階）。
-// 名稱的「（1）（2）」依整份清單編，分開列也不會重號。
+// 同名的分辨（附上來源或「（1）（2）」）依整份清單編，分開列也不會重複。
 // ⚠ 欄位寬窄看**外層容器**不看視窗：同一份清單會放在 300px 的左欄，也會放在整頁寬的驗證台。
 //   外層要有 `@container`。
 
-export interface SwitchNames extends CodeOption {
+export interface SwitchNames extends LabelOption {
   buffNames: ReadonlyMap<number, string>
   sourceText: (src: SourceRef) => string
   /** 這一項什麼時候用得到的補充說明；回 undefined 就不寫 */
@@ -25,8 +25,8 @@ interface Props extends SwitchNames {
   groups?: readonly SwitchGroup[]
 }
 
-export function SimSwitchList({ value, onChange, groups, buffNames, sourceText, showCodes, note }: Props) {
-  const labels = switchLabels(value.asked, buffNames, sourceText, { showCodes })
+export function SimSwitchList({ value, onChange, groups, buffNames, sourceText, sourceEffect, showCodes, note }: Props) {
+  const labels = switchLabels(value.asked, buffNames, sourceText, { showCodes, sourceEffect })
   const set = (id: string, v: string) => {
     const values = { ...value.values }
     if (v === '') delete values[id]
@@ -48,7 +48,7 @@ export function SimSwitchList({ value, onChange, groups, buffNames, sourceText, 
           <span className="text-text-primary">{label}</span>
           {s.kind !== 'bool' && s.max !== undefined && <span className="text-text-dim ml-2 whitespace-nowrap">{s.min ?? 0}–{s.max}</span>}
           {usedBy && <span className="text-text-dim ml-2">{usedBy}</span>}
-          {!label.startsWith(from) && <div className="text-[11px] text-text-dim">{from}</div>}
+          {!label.includes(from) && <div className="text-[11px] text-text-dim">{from}</div>}
           {over && <div className="text-[11px] text-accent-yellow">超過上限，以 {s.max} 計</div>}
           {bad && <div className="text-[11px] text-accent-red">要填 {s.min ?? 0}–{s.max ?? '…'} 的{s.kind === 'percent' ? '數字' : '整數'}，這一項沒有算進去</div>}
         </div>

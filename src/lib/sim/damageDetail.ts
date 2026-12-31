@@ -9,7 +9,7 @@ import { allyLabel } from './allyEffects.ts'
 import type { ReasonCode, ScenarioSwitch, SimResultV1, SourceRef } from './contract.ts'
 import { buildLedger, byReason, effectNames, type LedgerRow } from './ledger.ts'
 import { givenText, switchLabels } from './situation.ts'
-import { REASON_LABEL, reasonText } from './sourceNames.ts'
+import { REASON_LABEL, reasonText, type SourceEffect } from './sourceNames.ts'
 import type { Stacks } from './weaponDamage.ts'
 
 // ── 小計 ──
@@ -79,13 +79,14 @@ const NOT_COUNTED_NOTES: Readonly<Record<string, string>> = {
 interface Names {
   buffNames: ReadonlyMap<number, string>
   sourceText: (src: SourceRef) => string
+  sourceEffect?: SourceEffect
 }
 
 /** 同名的來源（首領的好幾個觸發效果、同一顆模組的好幾級）併成一列，玩家分不出差別。 */
-function merged(rows: readonly LedgerRow[], sourceText: Names['sourceText']): Array<Omit<LedgerRow, 'src'> & { name: string }> {
-  const out = new Map<string, Omit<LedgerRow, 'src'> & { name: string }>()
-  for (const { src, ...r } of rows) {
-    const name = sourceText(src)
+function merged(rows: readonly LedgerRow[], sourceText: Names['sourceText']): Array<LedgerRow & { name: string }> {
+  const out = new Map<string, LedgerRow & { name: string }>()
+  for (const r of rows) {
+    const name = sourceText(r.src)
     const had = out.get(name)
     if (!had) { out.set(name, { name, ...r }); continue }
     had.counted ||= r.counted
@@ -96,11 +97,20 @@ function merged(rows: readonly LedgerRow[], sourceText: Names['sourceText']): Ar
   return [...out.values()]
 }
 
-/** 開關沒有自己的名稱時會用來源當名稱（「模組〈甲〉 的效果」）；這裡來源就寫在上一行，不用再寫一次。 */
-const ownLabel = (label: string, row: string): string => {
-  if (!label.startsWith(row)) return label
-  const rest = label.slice(row.length).trim()
-  return rest.startsWith('（靠運氣）') ? `靠運氣的效果${rest.slice(5)}` : rest.startsWith('的效果') ? rest.slice(1) : label
+/**
+ * 開關沒有自己的名稱時會用來源當名稱（「模組〈甲〉 的效果」），同名時也會附上來源（「虎威（天賦〈乙〉）」）；
+ * 這裡來源就寫在上一行，不用再寫一次。
+ * @param rows 上一行的寫法；裝在好幾把武器上的效果，名稱裡不寫武器，所以有兩種
+ */
+const ownLabel = (label: string, rows: readonly string[]): string => {
+  for (const row of rows) {
+    if (label.endsWith(`（${row}）`)) return label.slice(0, -row.length - 2)
+    if (!label.startsWith(row)) continue
+    const rest = label.slice(row.length).trim()
+    if (rest.startsWith('（靠運氣）')) return `靠運氣的效果${rest.slice(5)}`
+    if (/^的(效果|層數)/.test(rest)) return rest.slice(1)
+  }
+  return label
 }
 
 /** 原因的先後固定：後端列的順序每把武器不同，換武器時同一列的字才不會對調 */
@@ -108,14 +118,15 @@ const REASONS = Object.keys(REASON_LABEL)
 const place = (reason: ReasonCode): number => (REASONS.includes(reason) ? REASONS.indexOf(reason) : REASONS.length)
 
 /** given＝算這個結果時實際送出的戰況 */
-export function damageDetail(result: SimResultV1, given: Stacks, { buffNames, sourceText }: Names): DamageDetail {
-  const labels = switchLabels(result.switches, buffNames, sourceText)
+export function damageDetail(result: SimResultV1, given: Stacks, { buffNames, sourceText, sourceEffect }: Names): DamageDetail {
+  const labels = switchLabels(result.switches, buffNames, sourceText, { sourceEffect })
   /** 只有一個、站上又沒有名稱時不寫：「1 個效果」沒有多說什麼 */
   const names = (all: readonly number[]) => {
     const ids = [...new Set(all)]
     return ids.length === 1 && !buffNames.has(ids[0]) && !allyLabel(ids[0]) ? '' : effectNames(ids, buffNames)
   }
-  const asked = (row: string, s: ScenarioSwitch) => ({ text: `${ownLabel(labels.get(s.id) ?? '', row)}：${givenText(s, given[s.id])}` })
+  const asked = (row: LedgerRow & { name: string }, s: ScenarioSwitch) =>
+    ({ text: `${ownLabel(labels.get(s.id) ?? '', [row.name, sourceText({ ...row.src, slot: undefined })])}：${givenText(s, given[s.id])}` })
   const missing = (x: { reason: ReasonCode; bufIds: number[] }) => ({ text: reasonText(x.reason), ...(names(x.bufIds) && { effects: names(x.bufIds) }) })
 
   const out: DamageDetail = { counted: [], asked: [], missing: [] }
@@ -123,7 +134,7 @@ export function damageDetail(result: SimResultV1, given: Stacks, { buffNames, so
   for (const g of buildLedger(result)) {
     const rows = merged(g.rows, sourceText)
     push('counted', g.title, rows.filter((r) => r.counted).map((r) => ({ name: r.name, lines: names(r.bufIds) ? [{ text: names(r.bufIds) }] : [] })))
-    push('asked', g.title, rows.filter((r) => r.switches.length > 0).map((r) => ({ name: r.name, lines: r.switches.map((s) => asked(r.name, s)) })))
+    push('asked', g.title, rows.filter((r) => r.switches.length > 0).map((r) => ({ name: r.name, lines: r.switches.map((s) => asked(r, s)) })))
     push('missing', g.title, rows.filter((r) => r.notCounted.length > 0).map((r) => ({ name: r.name, lines: byReason(r.notCounted).sort((a, b) => place(a.reason) - place(b.reason)).map(missing) })))
   }
   const codes = new Set(result.warnings.map((w) => w.code))

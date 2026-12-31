@@ -39,7 +39,14 @@ function backend({ manual = false, stack = false, heavy = false } = {}) {
   const sent: string[] = []
   const replies: Array<() => void> = []
   /** block：這次請求不能這樣出手的原因代碼 */
-  const state = { fail: undefined as unknown, version: '1', block: undefined as undefined | ((skill: unknown, weaponInfoId: number) => string | undefined) }
+  const state = {
+    fail: undefined as unknown, version: '1',
+    block: undefined as undefined | ((skill: unknown, weaponInfoId: number, req: SimRequestV1) => string | undefined),
+    /** 這次請求的配裝，效果給了哪些指令；power 代表裝備。沒有＝回應沒有這個欄位 */
+    give: undefined as undefined | ((power: number, weaponInfoId: number) => number[] | undefined),
+    /** 這一版後端會問的戰況 */
+    asks: undefined as undefined | ((action: SimRequestV1['jobs'][number]['action']) => ScenarioSwitch[]),
+  }
   let aborted = 0
   const send = async (req: SimRequestV1, signal: AbortSignal): Promise<SimResponseV1> => {
     const { power } = req.loadouts[0] as unknown as { power: number }
@@ -52,12 +59,13 @@ function backend({ manual = false, stack = false, heavy = false } = {}) {
     }
     if (state.fail) throw state.fail
     const { action } = req.jobs[0]
-    const code = state.block?.(action.skill, req.loadouts[0].weapons.find((w) => w.key === action.weaponKey)!.weaponInfoId)
-    if (code) return { engineVersion: state.version, results: req.jobs.map((_, job) => ({ job, status: 'unsupported', switches: [], derived: { panel: {} }, warnings: [{ code }] })) } as unknown as SimResponseV1
+    const { weaponInfoId } = req.loadouts[0].weapons.find((w) => w.key === action.weaponKey)!
+    const code = state.block?.(action.skill, weaponInfoId, req), grantedSkills = state.give?.(power, weaponInfoId)
+    if (code) return { engineVersion: state.version, results: req.jobs.map((_, job) => ({ job, status: 'unsupported', switches: [], derived: { panel: {} }, warnings: [{ code }], grantedSkills })) } as unknown as SimResponseV1
     return {
       engineVersion: state.version,
       results: req.jobs.map((j, job): SimResultV1 => ({
-        job, status: 'ok', switches: [...(stack ? [STACK] : []), ...(heavy ? LUCK : [])], derived: { panel: {} }, warnings: [],
+        job, status: 'ok', switches: [...(stack ? [STACK] : []), ...(heavy ? LUCK : []), ...(state.asks?.(j.action) ?? [])], derived: { panel: {} }, warnings: [], grantedSkills,
         L0: { perAction: { mean: power + Number(req.scenarios[j.s].switches['stack:1'] ?? 0) }, segments: heavy ? [{} as SimSegmentV1] : [], approx: true, badge: 'approx' },
       })),
     } as unknown as SimResponseV1
@@ -378,4 +386,174 @@ test('latest：換目標、換技能、重算時都留著最近一次的結果�
   assert.deepEqual(latest(), ['stack:1', 'stack:1'])
   b.s.update(plan(2, ['a'], { pilot: 2 }))
   assert.equal(latest(), undefined)
+})
+
+// ── 天賦、神經驅動給的指令（grantedSkills）──
+
+/** 同一套配裝、同一招，只換戰況 */
+const reloading = (p: DamagePlan, on: boolean): DamagePlan => ({ ...p, scenario: { ...p.scenario, switches: on ? { reload: true } : {} } })
+const GIVEN = 41, GIVEN_LOW = 50
+
+test('效果給的指令：回應列了才有，後端沒有這個欄位時一直是空的；不多送請求', async () => {
+  const b = backend()
+  b.s.update(plan(1, ['a', 'b'])); await advance(5000)
+  assert.deepEqual([b.sent.length, b.s.getSnapshot().granted], [2, []])
+  const n = backend(); n.state.give = () => [GIVEN]
+  n.s.update(plan(1, ['a', 'b'])); await advance(5000)
+  assert.deepEqual([n.sent, n.s.getSnapshot().granted], [b.sent, [GIVEN]])
+})
+
+test('效果給的指令：有數字卻沒列就拿掉，換了編號就跟著換，沒有數字的回應沒列不算；換機師先清掉', async () => {
+  const b = backend()
+  const granted = async (p: DamagePlan) => { b.s.update(p); await advance(5000); return b.s.getSnapshot().granted }
+  b.state.give = (power) => [[GIVEN], undefined, [GIVEN_LOW]][power - 1]
+  assert.deepEqual(await granted(plan(1)), [GIVEN])
+  assert.deepEqual(await granted(plan(2)), [])
+  assert.deepEqual(await granted(plan(3)), [GIVEN_LOW])
+  b.state.block = (skill) => (skill === 7 ? 'skillWeaponMismatch' : undefined)
+  b.state.give = () => undefined
+  assert.deepEqual(await granted(plan(3, ['a'], { skill: 7 })), [GIVEN_LOW])
+  b.s.update(plan(3, ['a'], { pilot: 2 }))
+  assert.deepEqual(b.s.getSnapshot().granted, [])
+})
+
+test('效果給的指令：有好幾套裝備時各記各的，清單是合起來的', async () => {
+  const b = backend()
+  b.state.give = (_, weaponInfoId) => (weaponInfoId === 1 ? [GIVEN] : undefined)
+  const p = plan(1, ['a', 'b'])
+  p.loadout.weapons[1].group = 1
+  b.s.update(p); await advance(5000)
+  assert.deepEqual(b.s.getSnapshot().granted, [GIVEN], '第二套沒有，不會把第一套的蓋掉')
+})
+
+test('效果給的指令：現在沒有不記成這位機師永遠沒有；換回來就能再算', async () => {
+  const b = backend()
+  b.state.give = (power) => (power === 1 ? [GIVEN] : [GIVEN_LOW])
+  b.state.block = (skill, _, req) => (skill === GIVEN && (req.loadouts[0] as unknown as { power: number }).power !== 1 ? 'skillNotOwned' : undefined)
+  b.s.update(plan(1)); await advance(5000)
+  b.s.update(plan(2, ['a'], { skill: GIVEN })); await advance(5000)
+  assert.deepEqual([b.s.getSnapshot().granted, [...b.s.getSnapshot().blocked]], [[GIVEN_LOW], []])
+  b.s.update(plan(1, ['a'], { skill: GIVEN })); await advance(5000)
+  assert.deepEqual(b.view(), { a: '1' })
+})
+
+test('效果給的指令：列了、去問卻說沒有，同一套配裝就不再列；換了裝備重新看', async () => {
+  const b = backend()
+  b.state.give = () => [GIVEN]
+  b.state.block = (skill) => (skill === GIVEN ? 'skillNotOwned' : undefined)
+  b.s.update(plan(1)); await advance(5000)
+  assert.deepEqual(b.s.getSnapshot().granted, [GIVEN])
+  b.s.update(plan(1, ['a'], { skill: GIVEN })); await advance(5000)
+  assert.deepEqual(b.s.getSnapshot().granted, [])
+  b.s.update(plan(1)); await advance(5000)
+  assert.deepEqual(b.s.getSnapshot().granted, [], '畫面退回一般攻擊後不能又冒出來，否則會一直換')
+  b.s.update(plan(2)); await advance(5000)
+  assert.deepEqual(b.s.getSnapshot().granted, [GIVEN])
+  b.s.update(plan(2, ['a'], { skill: GIVEN })); await advance(5000)
+  assert.deepEqual(b.s.getSnapshot().granted, [])
+  b.state.version = '2'
+  b.state.block = undefined
+  b.s.update(plan(2, ['a'], { boss: 2 })); await advance(5000)
+  assert.deepEqual(b.s.getSnapshot().granted, [GIVEN], '後端換版後重新看')
+})
+
+test('效果給的指令：算出數字、那筆卻沒列時不拿掉，選到的才不會自己跳走', async () => {
+  const b = backend()
+  b.state.give = () => [GIVEN]
+  b.s.update(plan(1)); await advance(5000)
+  b.state.give = undefined
+  b.s.update(plan(1, ['a'], { skill: GIVEN })); await advance(5000)
+  assert.deepEqual([b.view(), b.s.getSnapshot().granted], [{ a: '1' }, [GIVEN]])
+})
+
+test('記住「不能這樣出手」時不連清單一起記：之後拿那筆來用，不會把舊的指令帶回來', async () => {
+  const b = backend()
+  b.state.give = (power) => (power === 1 ? [GIVEN] : undefined)
+  b.state.block = (skill) => (skill === 7 ? 'skillWeaponMismatch' : undefined)
+  b.s.update(plan(1, ['a'], { skill: 7 })); await advance(5000)
+  b.s.update(plan(2)); await advance(5000)
+  assert.deepEqual(b.s.getSnapshot().granted, [])
+  b.s.update(plan(2, ['a'], { skill: 7 })); await advance(5000)
+  assert.deepEqual([b.sent.length, b.s.getSnapshot().granted], [2, []])
+})
+
+/** 一肩、兩肩各看過一次之後，選著整套都算不了的「反擊」裝回兩肩 */
+async function backToTwoShoulders(b: ReturnType<typeof backend>, at: (power: number, skill?: WeaponAction['skill']) => DamagePlan) {
+  const granted = async (p: DamagePlan) => { b.s.update(p); await advance(5000); return b.s.getSnapshot().granted }
+  b.state.block = (skill) => (skill === 'counter' ? 'weaponCannotCounter' : undefined)
+  assert.deepEqual(await granted(at(2)), [GIVEN])
+  assert.deepEqual(await granted(at(1)), [], '一肩：有數字卻沒列')
+  assert.deepEqual(await granted(at(1, 'counter')), [])
+  const before = b.sent.length
+  return { ids: await granted(at(2, 'counter')), more: b.sent.length - before, granted }
+}
+
+test('效果給的指令：選著整套都算不了的出手方式時裝回去，不必送請求也要回到清單；後端換版後不沿用', async () => {
+  const b = backend(), at = (power: number, skill?: WeaponAction['skill']) => plan(power, ['a', 'b'], { skill })
+  b.state.give = (power) => (power === 2 ? [GIVEN] : undefined)
+  const { ids, more, granted } = await backToTwoShoulders(b, at)
+  assert.deepEqual([ids, more], [[GIVEN], 0])
+  assert.deepEqual(await granted(at(1, 'counter')), [], '再拿掉一肩也跟著拿掉')
+  b.state.version = '2'
+  b.state.give = undefined
+  assert.deepEqual(await granted(plan(1, ['a', 'b'], { boss: 2 })), [])
+  assert.deepEqual(await granted(at(1, 'counter')), [])
+  assert.deepEqual(await granted(at(2, 'counter')), [], '新版沒說過這套配裝有')
+})
+
+test('效果給的指令：裝回去時有好幾套裝備，也是各看各的', async () => {
+  const b = backend()
+  b.state.give = (power, weaponInfoId) => (power === 2 && weaponInfoId === 1 ? [GIVEN] : undefined)
+  const { ids } = await backToTwoShoulders(b, (power, skill) => {
+    const p = plan(power, ['a', 'b'], { skill })
+    p.loadout.weapons[1].group = 1
+    return p
+  })
+  assert.deepEqual(ids, [GIVEN], '第二套沒有，不會把第一套記的蓋掉')
+})
+
+test('要兩肩同類的不記：換的是另一肩，這把沒變也要重問', async () => {
+  const b = backend()
+  b.state.block = (_, __, req) => (new Set(req.loadouts[0].weapons.map((w) => w.weaponInfoId)).size > 1 ? 'shouldersRequired' : undefined)
+  b.s.update(plan(1, ['a', 'b'], { skill: 7, kinds: [1, 2] })); await advance(5000)
+  assert.deepEqual(b.view(), { a: 'undefined', b: 'undefined' })
+  b.s.update(plan(1, ['a', 'b'], { skill: 7, kinds: [1, 1] })); await advance(5000)
+  assert.deepEqual(b.view(), { a: '1', b: '1' })
+})
+
+for (const code of ['shoulderBroken', 'ammoShort']) {
+  test(`${code}：只是目前的戰況，改回去就有數字；害它放不出來的那一欄還留著`, async () => {
+    const b = backend({ stack: true })
+    b.state.block = (_, __, req) => (req.scenarios[0].switches.reload ? code : undefined)
+    const p = plan(1, ['a'], { skill: 7 })
+    b.s.update(reloading(p, false)); await advance(5000)
+    b.s.update(reloading(p, true)); await advance(5000)
+    const { damage, latest } = b.s.getSnapshot().entries.get('a')!
+    assert.deepEqual([damage?.opening.L0, latest?.opening.switches.map((s) => s.id), [...b.s.getSnapshot().blocked]], [undefined, ['stack:1'], []])
+    b.s.update(reloading({ ...p, loadout: { ...p.loadout, growth: { research: 'full' } } }, false)); await advance(5000)
+    assert.deepEqual(b.view(), { a: '1/6' })
+  })
+}
+
+test('後端換版後不再問的戰況欄位列在 gone；還沒整套問完之前不急著拿掉，之後又問就放回來', async () => {
+  const b = backend({ manual: true })
+  const ask = (...ids: string[]): ScenarioSwitch[] => ids.map((id) => ({ ...LUCK[0], id }))
+  const gone = () => [...b.s.getSnapshot().gone]
+  const answer = async () => { b.replies.shift()!(); await flush(); await advance(GAP) }
+  b.state.asks = ({ weaponKey }) => ask('old', weaponKey)
+  b.s.update(plan(1, ['a', 'b'])); await advance(SEND_DELAY_MS); await answer(); await answer()
+  assert.deepEqual(gone(), [])
+  // 同一版只是這次沒問到：不算
+  b.state.asks = () => ask('other')
+  b.s.update(plan(2)); await advance(SEND_DELAY_MS); await answer()
+  assert.deepEqual(gone(), [])
+  b.state.version = '2'
+  b.state.asks = ({ weaponKey }) => ask(weaponKey)
+  b.s.update(plan(3, ['a', 'b'])); await advance(SEND_DELAY_MS); await answer()
+  assert.deepEqual(gone(), [], '第二把還沒回來，不知道它要不要')
+  await answer()
+  assert.deepEqual(gone(), ['old', 'other'])
+  b.state.asks = () => ask('old')
+  b.s.update(plan(4)); await advance(SEND_DELAY_MS); await answer()
+  assert.deepEqual(gone(), ['other'])
 })

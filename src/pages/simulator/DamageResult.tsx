@@ -58,7 +58,8 @@ export function DamageResult({ entry, busy, assumptions, usualText, note, custom
             </tr>
           </thead>
           <tbody>
-            {row('一次行動', (f, c) => <About><span className={`${HUD.numMd} ${c.accent}`}>{whole(f.total)}</span></About>, 'h-[30px]')}
+            {/* 標記不分寬度都自己一行、壓在 30px 裡：接在數字後面的話，版面窄或數字長就會折行，把下面推開 */}
+            {row('一次行動', (f, c) => <><About><span className={`${HUD.numMd} ${c.accent}`}>{whole(f.total)}</span></About>{f.fixed && <span className="block -mt-[2px] text-[11px] leading-[10px] text-text-dim whitespace-nowrap">另扣固定傷害</span>}</>, 'h-[30px]')}
             {row('和上一次比', (_, c) => (old ? waiting : <Change change={c.change} />), 'h-[22px] max-sm:h-[42px]')}
             {row('其中追加', (f) => (unknown ? '還不會算' : f.follow ? <>{f.follow.name} <About><span className={HUD.num}>{whole(f.follow.mean)}</span></About></> : '沒有'))}
             {row('再攻擊', (f) => (unknown ? '還不會算' : !f.again ? '沒有' : f.again.prob === 0 || f.again.mean === undefined ? '條件還沒成立' : (

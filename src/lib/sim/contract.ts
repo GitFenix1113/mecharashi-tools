@@ -404,6 +404,12 @@ export interface SimResultV1 {
     /** 引擎實際採用的神經驅動等級（除錯用，結構不保證）。 */
     ndEffectiveEcho?: unknown
   }
+  /**
+   * 不在技能欄、由天賦或裝備給的攻擊指令：這套配裝現在可以拿來當 action.skill 的編號。沒有就沒有這個欄位。
+   * 列的是整套的，不只這把武器（用錯武器仍會回 skillWeaponMismatch）；有好幾套裝備的機師，是這把武器所在的那一套。
+   * 只看配裝，不看情境。status 是 unsupported 時不一定附上。
+   */
+  grantedSkills?: GameId[]
   warnings: SimWarningV1[]
 }
 
@@ -414,6 +420,8 @@ export interface SimL0V1 {
   segments: SimSegmentV1[]
   /** 帶著會給〔再攻擊〕的效果、而且這一招用得上時才有。 */
   again?: SimAgainV1
+  /** 主攻擊以外另外扣的固定傷害；沒有就沒有這個欄位。不含在 perAction 與 segments 裡。 */
+  fixed?: SimFixedV1[]
   /** 擊殺所需行動數 */
   killActions?: { p50: number; p90?: number }
   /** 結果為約略值（標「約」）。 */
@@ -468,6 +476,22 @@ export interface SimAgainV1 {
   sources: SourceRef[]
   /** 用同一招對同一個目標再打一次的傷害（含那一次的追擊等）；occurProb 是 0 時沒有。 */
   mean?: number
+}
+
+/** 另外扣的一筆固定傷害。 */
+export interface SimFixedV1 {
+  /** 'before'＝打之前先扣；'after'＝整招（含連續攻擊、追擊）都結束後才扣。 */
+  when: string
+  /** 哪個效果或技能給的。 */
+  src: SourceRef
+  /** 發生的機率 0–1 */
+  occurProb: number
+  /** 扣目標幾個部位。 */
+  parts: number
+  /** 有發生時，目標各部位合計扣多少 */
+  expected: number
+  /** 自己也會扣時：自己各部位合計扣多少。 */
+  self?: number
 }
 
 export interface SimL1V1 {
@@ -531,6 +555,12 @@ export interface NotCounted {
  * - 'stackAssumed'：有效果要看累積了多少、疊了幾層，但沒送對應的 switches（鍵與範圍見回應的 switches），以開場的量計
  * - 'multiTargetFirstPick'：這個技能可以重複選同一個目標，只算第一次選到的那一段（引擎 0.27.0 起每一次都算，不再送）
  * - `flagPending:${開關 ID}`：結果受某個待驗證開關影響
+ * 以下 status 是 unsupported，沒有數字：
+ * - 'skillNotOwned'：這位機師現在沒有這個指令（天賦或裝備給的，換了養成或裝備可能就有或沒有）
+ * - 'shouldersRequired'：要左右肩都裝同一類武器
+ * - 'shoulderBroken'：有一側手臂壞了，那一側肩上的武器不能用
+ * - 'ammoShort'：肩上武器的彈藥不夠，或還在裝填
+ * - 'skillUnsupported'：有這個指令，但還算不了
  */
 export interface SimWarningV1 {
   code: string

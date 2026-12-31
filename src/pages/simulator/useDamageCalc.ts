@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
-import { assumptionText, FOLLOW_UP_TIMING, knowsCasts, knowsReactions, luckUsed, mainOnly, REACTIONS, reactionOf, STAGE_TEXT } from '../../lib/sim/damageResult'
+import { assumptionText, FOLLOW_UP_TIMING, knowsCasts, knowsReactions, luckUsed, mainOnly, reactionOf, shoulderReason } from '../../lib/sim/damageResult'
 import { createDamageScheduler, type DamagePlan } from '../../lib/sim/damageScheduler'
 import { growthAssumptions } from '../../lib/sim/growthMemory'
 import { panelOverridesOf, type PanelInput } from '../../lib/sim/panelInput'
 import { buildSimLoadout, defaultScenario } from '../../lib/sim/requestBuilder'
 import { runSim } from '../../lib/sim/simClient'
-import { filledCount, fillStacks, mergeAsked, situationFor, situationScenario, type AskedSwitch, type SituationInput } from '../../lib/sim/situation'
+import { chosenSkill, skillChoices } from '../../lib/sim/skillChoices'
+import { filledCount, fillStacks, mergeAsked, situationFor, situationScenario, withoutGone, type AskedSwitch, type SituationInput } from '../../lib/sim/situation'
 import type { WeaponAction } from '../../lib/sim/weaponDamage'
 import { slotKey, type SlotKey, type WeaponSlotRef } from '../../types/slots'
 import { slotLabel } from '../../utils/mechSlots'
@@ -33,14 +34,6 @@ export interface DamageWeapon {
   form?: string
   /** 有隨機詞條可以填的才有：記在哪一把底下、武器種類 */
   affix?: { key: string; kind: string }
-}
-
-/** 出手方式：一般攻擊、配裝帶著的指令技能與 EX 技能，以及不是自己主動出手的協力攻擊、反擊 */
-export interface DamageSkill {
-  id: WeaponAction['skill']
-  name: string
-  /** 已經知道拿哪把武器都不能用時的原因代碼 */
-  blocked?: string
 }
 
 export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
@@ -73,23 +66,17 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
     })),
     [built, world],
   )
+  const weaponName = useCallback((key: string) => weapons.find((w) => w.key === key)?.name, [weapons])
+  const { nameOfSkill, ...names } = useSimNames(active, c, catalog, weaponName)
 
   // ── 出手方式：同一個技能套到每一把武器，不能用的那幾把會自己標出來 ──
+  //    天賦、神經驅動給的指令要後端回應過才知道有哪些；選了才算，不會多送請求
   const [pickedSkill, setPickedSkill] = useState<WeaponAction['skill']>('default')
-  const { entries, blocked, engine } = snapshot
+  const { entries, blocked, granted, gone, engine } = snapshot
   const reactions = knowsReactions(engine)
-  const skills = useMemo<DamageSkill[]>(() => {
-    // 站上一個技能可能對到兩個官方編號，其中只有一個是這位機師的；先用第一個，後端說不是他的就換下一個
-    const all = built?.commandSkills ?? []
-    return [{ id: 'default', name: '一般攻擊' }, ...[...new Set(all.map((s) => s.name))].map((name): DamageSkill => {
-      const same = all.filter((s) => s.name === name)
-      const { id } = same.find((s) => blocked.get(s.id) !== 'skillNotOwned') ?? same[0]
-      return { id, name, blocked: blocked.get(id) }
-    }), ...(reactions ? REACTIONS.map((id): DamageSkill => ({ id, name: STAGE_TEXT[id] })) : [])]
-  }, [built, blocked, reactions])
-  /** 選過的技能後來沒帶了，就回到一般攻擊；同名的換了編號也算同一個 */
-  const pickedName = built?.commandSkills.find((s) => s.id === pickedSkill)?.name
-  const skill = skills.find((s) => (pickedName === undefined ? s.id === pickedSkill : s.name === pickedName))?.id ?? 'default'
+  const known = useMemo(() => ({ carried: built?.commandSkills ?? [], nameOf: nameOfSkill }), [built, nameOfSkill])
+  const skills = useMemo(() => skillChoices({ ...known, granted, blocked, reactions }), [known, granted, blocked, reactions])
+  const skill = chosenSkill(skills, pickedSkill, known)
 
   // ── 目前看哪一把：沒選過、或那一格已經沒有武器時用第一把 ──
   // exact＝玩家自己點的那一把，就算不能用也照樣顯示原因；只換出手方式時則自動改看第一把能用的
@@ -97,7 +84,8 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
   const lead = weapons.find((w) => w.key === picked?.weaponKey)?.key ?? weapons[0]?.key
   const hasNumber = (key: string) => !!entries.get(key)?.damage?.opening.L0
   const stuck = lead !== undefined && !picked?.exact && !!entries.get(lead)?.damage && !hasNumber(lead)
-  const focusKey = (stuck ? weapons.find((w) => hasNumber(w.key))?.key : undefined) ?? lead
+  // 都算不出來時，兩肩的武器寫得出要怎麼改，比「這招不能用」有用
+  const focusKey = (stuck ? weapons.find((w) => hasNumber(w.key)) ?? weapons.find((w) => shoulderReason(entries.get(w.key)?.damage?.opening)) : undefined)?.key ?? lead
   const focus = focusKey === undefined ? null : { weaponKey: focusKey, skill }
 
   const pickWeapon = useCallback((weaponKey: string) => setPicked({ weaponKey, exact: true }), [])
@@ -121,7 +109,7 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
   )
 
   // ── 戰況 ──
-  const mine = useMemo(() => situationFor(situation, draft.pilotId), [situation, draft.pilotId])
+  const mine = useMemo(() => withoutGone(situationFor(situation, draft.pilotId), gone), [situation, draft.pilotId, gone])
   const scenario = useMemo(() => ({ ...defaultScenario(), attack: { timing: FOLLOW_UP_TIMING }, probability: luck, ...situationScenario(mine) }), [mine, luck])
 
   /** 資料還有沒載入的就先不送：少一塊的配裝算出來是錯的，而且看不出來 */
@@ -175,9 +163,6 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
     if (!s.jobs.includes(focusIndex)) return '目前看的這把用不到'
     return openings.find((r) => r.job === focusIndex)?.switches.some((x) => x.id === s.id) ? undefined : '疊滿時才用得到'
   }
-
-  const weaponName = useCallback((key: string) => weapons.find((w) => w.key === key)?.name, [weapons])
-  const names = useSimNames(active, c, catalog, weaponName)
 
   /** 還不能算的原因；能算、或還在載入時是 null */
   const problem = !built || partial ? null
