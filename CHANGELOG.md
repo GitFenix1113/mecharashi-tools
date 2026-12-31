@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2026-12-30
+## [Unreleased] - 2026-12-31
 
 ### ⚠ 重大變更
 
@@ -282,6 +282,7 @@
 
 ### 🐛 修復
 
+- **simulator**: 傷害模式修正幾位機師偏高偏低，打完才扣的固定傷害另列 (`b18a9b7`)
 - **simulator**: 傷害模式補上幾種平常就該算的加成 (`5b4a392`)
 - **simulator**: 傷害模式的連打招式每一次都算 (`7eed713`)
 - **simulator**: 傷害模式的「疊滿」只算這套配裝真的疊得到的（PLAN-065-E） (`1aed948`)
