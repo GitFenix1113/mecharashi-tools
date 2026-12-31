@@ -165,13 +165,13 @@
   <div class="section-label purple">Progress</div>
   <div class="section-title">總進度</div>
   <div class="summary-row">
-    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">36</div><div class="summary-lbl">已完成</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--accent-green)">37</div><div class="summary-lbl">已完成</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--accent-cyan)">2</div><div class="summary-lbl">進行中</div></div>
     <div class="summary-card"><div class="summary-num" style="color:var(--text-dim)">0</div><div class="summary-lbl">待開始</div></div>
-    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">38</div><div class="summary-lbl">工作項</div></div>
+    <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">39</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
-    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">36 / 38</span></div>
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">37 / 39</span></div>
     <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 95%"></div></div>
   </div>
   <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
@@ -729,7 +729,22 @@
     <div class="task-row">
       <div>
         <div class="task-name">分工查證還會算錯的項目，每一項由另一人複查後才收</div>
-        <div class="task-desc"><b>2026-12-31 完成並上線</b>（引擎 0.30.0；結果和本機逐字相同，量用量時沒有請求被擋）：補上看場上狀態的加成、最佳射程、打完才扣的固定傷害（另外列一筆）、天賦給的指令技能，以及幾招的出手順序與打幾下；修正幾種加成的計算方式，以及「疊滿」把不可能發生的效果也算進去的問題。站上 188 套公開配裝的 901 個動作裡有 114 個改變，有變大也有變小。另外加了隨機戰況、全部機師與模擬擲骰三種檢查。日誌核對沒有退步。戰況欄位漏列與幾種「再攻擊」的少算還沒收進來，留待下一版。</div>
+        <div class="task-desc"><b>2026-12-31 完成並上線</b>（引擎 0.30.0；結果和本機逐字相同，量用量時沒有請求被擋）：補上看場上狀態的加成、最佳射程、打完才扣的固定傷害（另外列一筆）、天賦給的指令技能，以及幾招的出手順序與打幾下；修正幾種加成的計算方式，以及「疊滿」把不可能發生的效果也算進去的問題。站上 188 套公開配裝的 901 個動作裡有 114 個改變，有變大也有變小。另外加了隨機戰況、全部機師與模擬擲骰三種檢查。日誌核對沒有退步。幾種「再攻擊」的少算見 D-22；戰況欄位漏列還沒收進來，留待下一版。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-22 &nbsp; 打完之後再出手的那幾段</div>
+      <div class="task-group-meta">mecharashi-sim（私有）</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">補上模擬擲骰找到的幾種少算</div>
+        <div class="task-desc"><b>2026-12-31 完成，計算服務還沒更新</b>（引擎 0.31.0）：靠運氣掛上的效果留到「再攻擊」與打完接著放的招時，也照機率算進去。站上 188 套公開配裝的 901 個動作裡，主攻擊完全不變；「再攻擊」有 39 個變大（阿黛勒、奧菲利亞、西塞羅、亞瑟、菲婭），一次行動有 11 個變大（虎王開場、淬鋒·凱登疊滿），沒有變小的。模擬擲骰重新核對過，日誌核對沒有退步；這幾段目前沒有遊戲內的樣本可以對。</div>
       </div>
       <div class="task-assignee">開發者</div>
       <span class="status done">已完成</span>
