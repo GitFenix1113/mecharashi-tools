@@ -177,6 +177,9 @@ test('switchLabel：常見的鍵有說法；BUFF 查名稱；認不得就用來�
   assert.equal(label('layers:5', { kind: 'bool', tier: 'T2b' }), '模組〈甲〉 的效果')
   // 站上 BUFF 沒對到編號，但隊友效果清單有
   assert.equal(label('layers:target:500976'), '作戰能力降低 Ⅱ')
+  // 站上沒有這個 BUFF、來源的說明又只提到另一個：照官方文字取名，才不會兩格同名；站上之後建了就用站上的
+  assert.equal(label('layers:7000101', { kind: 'bool', tier: 'T2b' }), '援護防禦')
+  assert.equal(switchLabel(sw('layers:7000101'), new Map([[7000101, '站上的名稱']]), ''), '站上的名稱')
   // stack 是組別編號，剛好等於第 1 級的效果編號時不能標成第 1 級
   assert.equal(switchLabel(sw('stack:205314'), new Map([[205314, '裂解核心·解 Lv.1']]), ''), '裂解核心·解')
   assert.equal(switchLabel(sw('layers:205314'), new Map([[205314, '裂解核心·解 Lv.1']]), ''), '裂解核心·解 Lv.1')

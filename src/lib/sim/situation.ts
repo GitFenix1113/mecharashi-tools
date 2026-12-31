@@ -207,6 +207,10 @@ const MARKS: Readonly<Record<string, { name: string; perUnit?: true }>> = {
   26: { name: '〔膽怯〕' }, 72: { name: '〔戰損〕' }, 73: { name: '〔任命〕', perUnit: true }, 75: { name: '〔磁能鎖定〕' }, 85: { name: '〔仇楔〕', perUnit: true },
 }
 const TERRAIN_EFFECT: Readonly<Record<string, string>> = { 4003081: '燃燒地形' }
+/** 站上沒有建成 BUFF、照來源取名又會和別的同名的效果；名稱照官方文字。 */
+const EFFECT_NAMES: ReadonlyMap<GameId, string> = new Map([
+  [7000101, '援護防禦'], [200342, '撕裂框架·迴避率提升'], [200344, '撕裂框架·暴擊率提升'],
+])
 
 /** 要不要把查不到名稱的東西寫成遊戲編號。預設不寫，玩家看不懂；驗證台對帳要用，才打開。 */
 export interface CodeOption { showCodes?: boolean }
@@ -247,7 +251,7 @@ function effectName(s: ScenarioSwitch, buffNames: ReadonlyMap<GameId, string>, s
   if (!kind) return undefined
   // stack 後面是「組別」編號，常常剛好等於第 1 級的效果編號：等級不是它的，拿掉
   if (kind === 'stack') return buffNames.get(Number(id))?.replace(/ Lv\.\d+$/, '') ?? sourceEffect?.(s.sources, 'stack')
-  return buffNames.get(Number(id)) ?? allyLabel(Number(id)) ?? (s.kind === 'bool' ? sourceEffect?.(s.sources, kind === 'layers' ? 'self' : 'target') : undefined)
+  return buffNames.get(Number(id)) ?? EFFECT_NAMES.get(Number(id)) ?? allyLabel(Number(id)) ?? (s.kind === 'bool' ? sourceEffect?.(s.sources, kind === 'layers' ? 'self' : 'target') : undefined)
 }
 
 /**
