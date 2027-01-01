@@ -131,9 +131,9 @@
     <tr><td><code>weapons</code> 武器</td><td>weapons（+pilots、pilotSkills）</td><td>武器屬性、技能、改裝；官方圖示編號 <code>gameId</code>（PLAN-056）、固定武裝勾選與宿主區塊（2026-10-10）、<strong>製作・進階關係</strong>（前置武器；背後武器另可設特種背包製作＋融合背包，2026-10-11）。武器技能分頁可直接<strong>新增武器技能</strong>（寫進技能庫並掛上）、✎ 編輯已掛技能（寫入技能庫，共用時標出其他武器）、把殘留內嵌技能<strong>轉入技能庫</strong>；2026-10-11 起不再能建立內嵌（舊格式）技能</td></tr>
     <tr><td><code>weaponSkills</code> 武器技能</td><td>pilotSkills（+weapons）</td><td>🆕 2026-10-11：技能庫鎖定 <code>domain:'weapon'</code> 的視圖（與「技能管理」同一個集合、同一個編輯面板），新建自動標武器領域；每列顯示掛在哪幾把武器，沒有武器掛載標「⚠ 無武器掛載」</td></tr>
     <tr><td><code>components</code> 元件</td><td>components（伺服器分頁）</td><td>觸 / 應元件編輯</td></tr>
-    <tr><td><code>backpacks</code> 背包</td><td>backpacks（+backpackSkills，整包預載入）</td><td>背包主技能與裝配限制；官方圖示編號 <code>gameId</code>（PLAN-056）</td></tr>
+    <tr><td><code>backpacks</code> 背包</td><td>backpacks（+backpackSkills，整包預載入）</td><td>背包主技能與裝配限制；官方圖示編號 <code>gameId</code>（PLAN-056）；<strong>固定背包</strong>勾選與宿主區塊（2027-01）</td></tr>
     <tr><td><code>backpackSkills</code> 背包技能</td><td>backpackSkills（+backpacks）</td><td>🆕 背包技能庫（PLAN-043）；背包以 <code>skillIds</code> 引用</td></tr>
-    <tr><td><code>forms</code> 機師形態</td><td>forms（+pilots、weapons、pilotSkills、buffs）</td><td>🆕 機師形態（PLAN-041）；固定武裝掛載（<code>restrict.mounts</code>）用 <code>ArmamentMountEditor</code></td></tr>
+    <tr><td><code>forms</code> 機師形態</td><td>forms（+pilots、weapons、backpacks、pilotSkills、buffs）</td><td>🆕 機師形態（PLAN-041）；固定武裝掛載（<code>restrict.mounts</code>）用 <code>ArmamentMountEditor</code>；<strong>固定背包</strong>（<code>restrict.backpackId</code>）下拉只列背包管理勾了「固定背包」的（2027-01）</td></tr>
     <tr><td><code>glossary</code> 遊戲術語</td><td>glossaryTerms</td><td>🆕 詞條庫（PLAN-019-C）；refType:'term' 引用資料源</td></tr>
     <tr><td><code>skills</code> 技能管理</td><td>pilotSkills</td><td>🆕 技能庫（PLAN-004）；收錄機師與武器技能（<code>domain</code> 篩選，PLAN-032）；共用技能改一次全站生效；<code>unitType</code> 可標「職業單元＝初始被動能力」（PLAN-025，武器技能不顯示此欄）；專武強化兩欄（<code>enhancesTalentName</code>／<code>enhancedTalentDescription</code>）2026-10-11 起可編輯</td></tr>
     <tr><td><code>neuralDrive</code> 神經驅動</td><td>neuralDriveAbilities（+pilots）</td><td>🆕 神經驅動能力庫（PLAN-023）；顯示「被幾位機師引用」反查</td></tr>
@@ -243,7 +243,9 @@
     <tr><td><code>PilotAdmin</code></td><td>5：基本資訊 / 屬性數值・AP / 天賦 / 技能 / 神經驅動</td>
         <td>原「個人資料」分頁（性別／身高／血型、<code>AdditionalInfoEditor</code>、英文名、故事簡介）PLAN-042-E 已整個移到故事館編輯台，面板標題下留一條「人物檔案、簡介與英文名已移到故事館編輯台 →」捷徑。
           基本資訊頁有 PLAN-054 的遊戲 ID 欄位（<code>PilotGameArtFields</code>：<code>gameId</code>／<code>artKey</code>／官配 <code>pairedMechId</code>；
-          官配是一對一，同一台機甲被兩位機師配到會警示）</td></tr>
+          官配是一對一，同一台機甲被兩位機師配到會警示）。
+          <br>技能頁下方是<strong>變身指令</strong>（<code>FormCommandsEditor</code>，2027-01）：指令清單（排序、移除、從技能庫加入）與站方補充；
+          指令的名稱、說明、圖示在「技能管理」改。沒有形態、或指令說明沒連到任何 BUFF 時會提醒</td></tr>
     <tr><td><code>WeaponAdmin</code></td><td>4：基本資訊 / 戰鬥屬性・射程・插槽 / 改裝方案 / 武器技能</td>
         <td>改裝方案頁的固定／浮動改裝為雙欄。基本資訊頁有 <code>isFixedArmament</code> 勾選（2026-10-10 補上；選「固定武裝」種類會自動勾），
           勾了之後顯示唯讀的<strong>宿主</strong>區塊（焊在哪台機甲／哪個形態、哪幾格；沒連結時提醒到「機甲管理 → 部件」或「機師形態」設定）。
