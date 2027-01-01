@@ -1,7 +1,7 @@
 {
   "fmt": 1,
   "note": "線上號碼的已核可快照，供 scripts/check-share-ids.mjs 對帳。前端不 import 這個檔；人工指派的別名在 src/utils/loadoutCode/shareIdRegistry.json。",
-  "updatedAt": "2026-12-24",
+  "updatedAt": "2027-01-01",
   "kinds": {
     "pilot": {
       "collection": "pilots",
@@ -99,7 +99,8 @@
         "91": "pilot_091_索妮婭",
         "92": "pilot_092_摩根娜",
         "93": "pilot_093_蝕刃奧菲利亞",
-        "94": "pilot_094_艾蔻"
+        "94": "pilot_094_艾蔻",
+        "95": "pilot_095_卡桑德拉"
       },
       "unshareable": []
     },
@@ -200,7 +201,9 @@
         "92": "mech_092_凜騎士",
         "93": "mech_093_日蝕",
         "94": "mech_094_耶夢加得",
-        "95": "mech_095_嘲鶇"
+        "95": "mech_095_嘲鶇",
+        "96": "mech_096_阿爾戈斯",
+        "97": "mech_097_天狼星"
       },
       "unshareable": []
     },
@@ -1013,6 +1016,7 @@
         "mod_輝龍_fixed_3",
         "mod_輝龍_fixed_4",
         "sub_mod_出力模組",
+        "sub_mod_噬星單元",
         "sub_mod_回避模組",
         "sub_mod_增傷模組",
         "sub_mod_嵐調諧單元",
@@ -1027,6 +1031,8 @@
         "sub_mod_耐久模組",
         "sub_mod_護理模組",
         "sub_mod_護甲模組",
+        "sub_mod_辰樞核心",
+        "sub_mod_逐夜模塊",
         "sub_mod_防爆模組"
       ]
     },

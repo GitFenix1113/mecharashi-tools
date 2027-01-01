@@ -129,9 +129,9 @@ test('規則表：B 級全 0（10 台真的沒有這個槽，不是未建檔）'
 
 // ─── 專屬模組：boundPart × levels.length ────────────────────────────────────
 
-test('exclusivePartLevel：28 顆專屬模組逐顆（levels.length > boundPart.length ⇒ 每部位 2）', () => {
+test('exclusivePartLevel：31 顆專屬模組逐顆（levels.length > boundPart.length ⇒ 每部位 2）', () => {
   const ex = MODS.filter((m) => m.slot === ModuleSlot.EXCLUSIVE)
-  assert.equal(ex.length, 28, '專屬模組筆數變了 —— 請重跑 gen-module-fixture.mjs 並複查下表')
+  assert.equal(ex.length, 31, '專屬模組筆數變了 —— 請重跑 gen-module-fixture.mjs 並複查下表')
 
   /** id → [綁定部位數, levels 階數, 每個綁定部位貢獻幾級]。第三欄是官方那側驗過的結果。 */
   const EXPECT: Record<string, [number, number, number]> = {
@@ -162,6 +162,9 @@ test('exclusivePartLevel：28 顆專屬模組逐顆（levels.length > boundPart.
     // Body／LeftArm／RightArm／LegHiddenWapEntry 各一筆、Level 1（品質 8 啟用）⇒ 一格一顆、那一格出 1 級
     'sub_mod_新星框架SPC型': [1, 1, 1], 'sub_mod_新星框架ER型': [1, 1, 1],
     'sub_mod_新星框架BH型': [1, 1, 1], 'sub_mod_新星框架HM型': [1, 1, 1],
+    // 天狼星（1030），2027-01-01 登記：官方各部件的 BasicWapEntryInfoList——
+    // 辰樞核心只在軀幹、逐夜模塊只在腿部（各 1 階、1 級）；噬星單元在雙臂各 1 級，兩臂湊滿 2 階
+    'sub_mod_辰樞核心': [1, 1, 1], 'sub_mod_逐夜模塊': [1, 1, 1], 'sub_mod_噬星單元': [2, 2, 1],
   }
 
   for (const m of ex) {
@@ -221,6 +224,17 @@ test('矩陣：帕斯卡（四顆專屬各據一格，沒有特性模組）', ()
   assert.deepEqual(totalsOf(mechOf('帕斯卡')), {
     mod_3006: 8, 'sub_mod_出力模組': 4,
     'mod_帕斯卡_fixed_1': 1, 'mod_帕斯卡_fixed_2': 1, 'mod_帕斯卡_fixed_3': 1, 'mod_帕斯卡_fixed_4': 1,
+  })
+})
+
+test('矩陣：天狼星（三顆專屬分部位，沒有特性模組）', () => {
+  // 官網 aircraft_data 沒有這台，改對客戶端資料包（改版調查_20270101）：
+  //   軀幹 20861×1、雙臂 20862×1、腿部 20864×1；四部位都有 攻壘 3072×2、暴擊 4002×1
+  assert.deepEqual(matrixOf(mechOf('天狼星')), {
+    torso: { 'mod_攻壘模組': 2, 'sub_mod_辰樞核心': 1, 'sub_mod_暴擊模組': 1 },
+    leftArm: { 'mod_攻壘模組': 2, 'sub_mod_噬星單元': 1, 'sub_mod_暴擊模組': 1 },
+    rightArm: { 'mod_攻壘模組': 2, 'sub_mod_噬星單元': 1, 'sub_mod_暴擊模組': 1 },
+    legs: { 'mod_攻壘模組': 2, 'sub_mod_逐夜模塊': 1, 'sub_mod_暴擊模組': 1 },
   })
 })
 
@@ -484,11 +498,12 @@ test('moduleStacks：不傳 opts 時行為與 052-G 完全相同', () => {
 
 // ─── 啟用條件（A-5）────────────────────────────────────────────────────────
 
-test('unlockBlocker：沒有條件的模組恆為解鎖（258 筆裡 252 筆）', () => {
+test('unlockBlocker：沒有條件的模組恆為解鎖（264 筆裡 258 筆）', () => {
   const ctx = { levelOf: () => 0, maxLevelOf: () => 0 }
   const free = MODS.filter((m) => !m.unlockCondition)
   // 2026-11-21 重出 fixture：新增的 17 顆（含浮游刃模組Ⅰ）都沒有條件；有條件的仍是那 6 顆
-  assert.equal(free.length, 252)
+  // 2027-01-01 再重出：阿爾戈斯、天狼星的 6 顆也都沒有條件
+  assert.equal(free.length, 258)
   for (const m of free) assert.equal(unlockBlocker(m as unknown as Module, ctx), null, m.id)
 })
 

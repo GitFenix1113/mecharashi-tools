@@ -958,5 +958,29 @@
    "sub_mod_校準模組",
    "sub_mod_嵐調諧單元"
   ]
+ },
+ {
+  "id": "mech_096_阿爾戈斯",
+  "name": "阿爾戈斯",
+  "quality": "S",
+  "module4Id": "mod_百眼光譜系統",
+  "module8Id": "mod_潰敵模組",
+  "moduleFixedIds": [
+   "sub_mod_暴擊模組",
+   "sub_mod_嵐調諧單元"
+  ]
+ },
+ {
+  "id": "mech_097_天狼星",
+  "name": "天狼星",
+  "quality": "S",
+  "module4Id": null,
+  "module8Id": "mod_攻壘模組",
+  "moduleFixedIds": [
+   "sub_mod_辰樞核心",
+   "sub_mod_噬星單元",
+   "sub_mod_逐夜模塊",
+   "sub_mod_暴擊模組"
+  ]
  }
 ]

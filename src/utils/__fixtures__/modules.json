@@ -204,7 +204,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_1007",
@@ -449,7 +449,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2003",
@@ -586,7 +586,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2007",
@@ -621,7 +621,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2008",
@@ -656,7 +656,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2009",
@@ -691,7 +691,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2010",
@@ -726,7 +726,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2011",
@@ -796,7 +796,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2013",
@@ -895,7 +895,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2016",
@@ -1029,7 +1029,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2020",
@@ -1064,7 +1064,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2021",
@@ -1166,7 +1166,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2024",
@@ -1201,7 +1201,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2025",
@@ -1236,7 +1236,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2026",
@@ -1399,7 +1399,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2031",
@@ -1434,7 +1434,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2032",
@@ -1504,7 +1504,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2035",
@@ -1539,7 +1539,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2036",
@@ -1574,7 +1574,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2037",
@@ -1608,7 +1608,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2040",
@@ -1643,7 +1643,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2041",
@@ -1678,7 +1678,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2042",
@@ -1713,7 +1713,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2043",
@@ -1783,7 +1783,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2045",
@@ -1817,7 +1817,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2046",
@@ -1852,7 +1852,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2047",
@@ -1887,7 +1887,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2049",
@@ -1957,7 +1957,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2051",
@@ -1992,7 +1992,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2052",
@@ -2062,7 +2062,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2054",
@@ -2097,7 +2097,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2055",
@@ -2132,7 +2132,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2056",
@@ -2167,7 +2167,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2057",
@@ -2201,7 +2201,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2058",
@@ -2235,7 +2235,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2059",
@@ -2305,7 +2305,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_2061",
@@ -2613,7 +2613,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3001",
@@ -2660,7 +2660,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3002",
@@ -2707,7 +2707,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3003",
@@ -2754,7 +2754,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3004",
@@ -2801,7 +2801,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3005",
@@ -2848,7 +2848,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3006",
@@ -2892,7 +2892,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3007",
@@ -2939,7 +2939,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3008",
@@ -2986,7 +2986,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3009",
@@ -3033,7 +3033,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3010",
@@ -3080,7 +3080,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3011",
@@ -3127,7 +3127,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3012",
@@ -3173,7 +3173,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3013",
@@ -3220,7 +3220,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3014",
@@ -3267,7 +3267,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3015",
@@ -3314,7 +3314,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3016",
@@ -3361,7 +3361,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3017",
@@ -3408,7 +3408,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3018",
@@ -3454,7 +3454,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3019",
@@ -3501,7 +3501,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3020",
@@ -3547,7 +3547,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3021",
@@ -3781,7 +3781,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3026",
@@ -3828,7 +3828,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3027",
@@ -3872,7 +3872,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3028",
@@ -3916,7 +3916,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3030",
@@ -3962,7 +3962,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3031",
@@ -4008,7 +4008,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3032",
@@ -4054,7 +4054,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3033",
@@ -4100,7 +4100,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3034",
@@ -4146,7 +4146,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3035",
@@ -4192,7 +4192,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3036",
@@ -4239,7 +4239,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3037",
@@ -4285,7 +4285,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3038",
@@ -4331,7 +4331,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3039",
@@ -4423,7 +4423,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3041",
@@ -4469,7 +4469,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3042",
@@ -4561,7 +4561,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3044",
@@ -4653,7 +4653,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3046",
@@ -4699,7 +4699,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3047",
@@ -4743,7 +4743,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3049",
@@ -4787,7 +4787,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_3050",
@@ -5243,7 +5243,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_4001",
@@ -7466,6 +7466,40 @@
   "flatAllZero": false
  },
  {
+  "id": "mod_百眼光譜系統",
+  "name": "百眼光譜系統",
+  "slot": "機甲特性模組",
+  "rarity": "S",
+  "boundMechId": null,
+  "boundPart": null,
+  "available": null,
+  "moduleAddLevel": 1,
+  "source": [
+   "拆機甲"
+  ],
+  "managedBy": "manual",
+  "gameRef": {
+   "entryId": 2085
+  },
+  "levels": [
+   {
+    "level": 1
+   },
+   {
+    "level": 2
+   },
+   {
+    "level": 3
+   },
+   {
+    "level": 4
+   }
+  ],
+  "slotLevelMultiplier": null,
+  "unlockCondition": null,
+  "flatAllZero": false
+ },
+ {
   "id": "mod_折光陣列",
   "name": "折光陣列",
   "slot": "機甲特性模組",
@@ -7500,6 +7534,52 @@
   "flatAllZero": false
  },
  {
+  "id": "mod_攻壘模組",
+  "name": "攻壘模組",
+  "slot": "機甲8級模組",
+  "rarity": "S",
+  "boundMechId": null,
+  "boundPart": null,
+  "available": null,
+  "moduleAddLevel": 1,
+  "source": [
+   "機甲不可拆"
+  ],
+  "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3072
+  },
+  "levels": [
+   {
+    "level": 1
+   },
+   {
+    "level": 2
+   },
+   {
+    "level": 3
+   },
+   {
+    "level": 4
+   },
+   {
+    "level": 5
+   },
+   {
+    "level": 6
+   },
+   {
+    "level": 7
+   },
+   {
+    "level": 8
+   }
+  ],
+  "slotLevelMultiplier": null,
+  "unlockCondition": null,
+  "flatAllZero": false
+ },
+ {
   "id": "mod_帕斯卡_fixed_1",
   "name": "追光框架",
   "slot": "機甲專屬模組",
@@ -7522,7 +7602,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_帕斯卡_fixed_2",
@@ -7626,7 +7706,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_信仰之眼_fixed_2",
@@ -7701,7 +7781,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_星夜女神_fixed_1",
@@ -7942,7 +8022,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_破曉者-02_fixed_1",
@@ -7994,7 +8074,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_破曉者-02_fixed_3",
@@ -8019,7 +8099,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_破曉者-02_fixed_4",
@@ -8284,7 +8364,7 @@
    "kind": "moduleAtMaxLevel",
    "moduleId": "mod_3034"
   },
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_復仇女神_fixed_3",
@@ -8543,6 +8623,52 @@
   "flatAllZero": true
  },
  {
+  "id": "mod_潰敵模組",
+  "name": "潰敵模組",
+  "slot": "機甲8級模組",
+  "rarity": "S",
+  "boundMechId": null,
+  "boundPart": null,
+  "available": null,
+  "moduleAddLevel": 1,
+  "source": [
+   "機甲不可拆"
+  ],
+  "managedBy": "manual",
+  "gameRef": {
+   "entryId": 3071
+  },
+  "levels": [
+   {
+    "level": 1
+   },
+   {
+    "level": 2
+   },
+   {
+    "level": 3
+   },
+   {
+    "level": 4
+   },
+   {
+    "level": 5
+   },
+   {
+    "level": 6
+   },
+   {
+    "level": 7
+   },
+   {
+    "level": 8
+   }
+  ],
+  "slotLevelMultiplier": null,
+  "unlockCondition": null,
+  "flatAllZero": false
+ },
+ {
   "id": "mod_瞑刻模塊",
   "name": "瞑刻模塊",
   "slot": "機甲特性模組",
@@ -8630,7 +8756,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_輝龍_fixed_3",
@@ -8658,7 +8784,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_輝龍_fixed_4",
@@ -8686,7 +8812,7 @@
   ],
   "slotLevelMultiplier": null,
   "unlockCondition": null,
-  "flatAllZero": true
+  "flatAllZero": false
  },
  {
   "id": "mod_輝曜核心",
@@ -9038,6 +9164,33 @@
   "flatAllZero": false
  },
  {
+  "id": "sub_mod_辰樞核心",
+  "name": "辰樞核心",
+  "slot": "機甲專屬模組",
+  "rarity": "S",
+  "boundMechId": "mech_097_天狼星",
+  "boundPart": [
+   "torso"
+  ],
+  "available": null,
+  "moduleAddLevel": 1,
+  "source": [
+   "機甲不可拆"
+  ],
+  "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20861
+  },
+  "levels": [
+   {
+    "level": 1
+   }
+  ],
+  "slotLevelMultiplier": null,
+  "unlockCondition": null,
+  "flatAllZero": false
+ },
+ {
   "id": "sub_mod_防爆模組",
   "name": "防爆模組",
   "slot": "機甲副模組",
@@ -9164,6 +9317,33 @@
   "slotLevelMultiplier": null,
   "unlockCondition": null,
   "flatAllZero": false
+ },
+ {
+  "id": "sub_mod_逐夜模塊",
+  "name": "逐夜模塊",
+  "slot": "機甲專屬模組",
+  "rarity": "S",
+  "boundMechId": "mech_097_天狼星",
+  "boundPart": [
+   "legs"
+  ],
+  "available": null,
+  "moduleAddLevel": 1,
+  "source": [
+   "機甲不可拆"
+  ],
+  "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20864
+  },
+  "levels": [
+   {
+    "level": 1
+   }
+  ],
+  "slotLevelMultiplier": null,
+  "unlockCondition": null,
+  "flatAllZero": true
  },
  {
   "id": "sub_mod_嵐調諧單元",
@@ -9370,6 +9550,37 @@
   "slotLevelMultiplier": null,
   "unlockCondition": null,
   "flatAllZero": false
+ },
+ {
+  "id": "sub_mod_噬星單元",
+  "name": "噬星單元",
+  "slot": "機甲專屬模組",
+  "rarity": "S",
+  "boundMechId": "mech_097_天狼星",
+  "boundPart": [
+   "leftArm",
+   "rightArm"
+  ],
+  "available": null,
+  "moduleAddLevel": 1,
+  "source": [
+   "機甲不可拆"
+  ],
+  "managedBy": "manual",
+  "gameRef": {
+   "entryId": 20862
+  },
+  "levels": [
+   {
+    "level": 1
+   },
+   {
+    "level": 2
+   }
+  ],
+  "slotLevelMultiplier": null,
+  "unlockCondition": null,
+  "flatAllZero": true
  },
  {
   "id": "sub_mod_護甲模組",

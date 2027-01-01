@@ -65,24 +65,28 @@ const POOL = moduleCandidates(MODULES)
 //   新增：機甲特性 5（千鳴陣列 mod_2084、猛禽單元、終焉鏈接、凜鋒增幅器、瞑刻模塊）、8 級 5（滿銳模組 mod_3070、先聲、游襲、獵軀、疊勢）、
 //   通用 1（浮游刃模組Ⅱ）、副模組 1（嵐調諧單元）、專屬 4（耶夢加得的新星框架 ×4）；
 //   解除 boundMechId：mod_3056、威障模組、乘勢模組（8 級，現在進候選池）。
-test('守門①：候選池恰為 201 筆', () => {
-  assert.equal(MODULES.length, 258, 'fixture 筆數變了 —— 官方改版後請重跑 gen-module-fixture.mjs')
-  assert.equal(MODULES.filter((m) => m.boundMechId == null).length, 214, '沒綁機甲的筆數')
-  assert.equal(POOL.length, 201, '候選池 ＝ 214 − 副模組 12 − mod_2030 1')
+// ⚠ 2027-01-01 重出 fixture（258 → 264 筆）：陸版 12-31 的阿爾戈斯、天狼星建檔。逐顆對過官方資料包（改版調查_20270101）：
+//   特性 1（百眼光譜系統 2085）、8 級 2（潰敵 3071、攻壘 3072）—— 三顆在 WapEntryItemInfo 都有可裝備的道具（S 級、每顆 1 級），所以進池；
+//   專屬 3（辰樞核心 20861、噬星單元 20862、逐夜模塊 20864）—— 官方沒有對應道具，只隨天狼星出廠，所以不進池。
+//     建檔時填成副模組（四部位都有），官方其實分部位，同日改成專屬模組；逐部位的級數守在 innateModules.test.ts。
+test('守門①：候選池恰為 204 筆', () => {
+  assert.equal(MODULES.length, 264, 'fixture 筆數變了 —— 官方改版後請重跑 gen-module-fixture.mjs')
+  assert.equal(MODULES.filter((m) => m.boundMechId == null).length, 217, '沒綁機甲的筆數')
+  assert.equal(POOL.length, 204, '候選池 ＝ 217 − 副模組 12 − mod_2030 1')
 
-  // 組成也一起釘住：特性 79 ／ 8級 58 ／ 通用 64（挑選器的分類就照這個分）
+  // 組成也一起釘住：特性 80 ／ 8級 60 ／ 通用 64（挑選器的分類就照這個分）
   const bySlot: Record<string, number> = {}
   for (const m of POOL) bySlot[m.slot] = (bySlot[m.slot] ?? 0) + 1
-  assert.deepEqual(bySlot, { [ModuleSlot.SLOT_4]: 79, [ModuleSlot.SLOT_8]: 58, [ModuleSlot.UNIVERSAL]: 64 })
+  assert.deepEqual(bySlot, { [ModuleSlot.SLOT_4]: 80, [ModuleSlot.SLOT_8]: 60, [ModuleSlot.UNIVERSAL]: 64 })
 })
 
 test('守門②：Ⅰ型接口候選（rarity A）恰為 43 筆', () => {
   const a = POOL.filter((m) => m.rarity === 'A')
   assert.equal(a.length, 43, 'Ⅰ型接口只收 A 級 —— 這個數字就是那 16 台 A 級機甲的可選範圍')
-  assert.equal(POOL.filter((m) => m.rarity === 'S').length, 158)
+  assert.equal(POOL.filter((m) => m.rarity === 'S').length, 161)
   // 兩型接口實際收到的筆數，就是上面兩個數字的組合
   assert.equal(POOL.filter((m) => interfaceAcceptsRarity(PartInterface.TYPE_I, m.rarity)).length, 43)
-  assert.equal(POOL.filter((m) => interfaceAcceptsRarity(PartInterface.TYPE_II, m.rarity)).length, 201)
+  assert.equal(POOL.filter((m) => interfaceAcceptsRarity(PartInterface.TYPE_II, m.rarity)).length, 204)
 })
 
 test('守門③：副模組 12 筆與 mod_2030 都不在池裡', () => {
@@ -113,13 +117,13 @@ test('守門④：候選池 levels[] 覆蓋率 100%，且長度只有 4 或 8', 
 
   const hist: Record<number, number> = {}
   for (const m of POOL) hist[m.levels.length] = (hist[m.levels.length] ?? 0) + 1
-  // ⚠ **不可假設固定 8 階**：143 筆是 4 階（計畫書決策四）
-  assert.deepEqual(hist, { 4: 143, 8: 58 })
+  // ⚠ **不可假設固定 8 階**：144 筆是 4 階（計畫書決策四）
+  assert.deepEqual(hist, { 4: 144, 8: 60 })
 })
 
 // ─── 分享碼索引健康度（進度表 A-1 第三項）──────────────────────────────────
 
-test('A-1：候選池 201/201 可分享、零撞號、零死別名', () => {
+test('A-1：候選池 204/204 可分享、零撞號、零死別名', () => {
   const index = buildShareIndex('module', MODULES.map((m) => m.id), MODULE_ALIASES)
 
   assert.deepEqual(index.collisions, [], '模組 shareId 撞號 —— 分享碼會解成另一顆模組')
@@ -132,10 +136,10 @@ test('A-1：候選池 201/201 可分享、零撞號、零死別名', () => {
     + '而不是讓它在分享碼裡靜默消失',
   )
 
-  // 推導 149 ＋ 別名 52 ＝ 201（2026-11-21：浮游刃模組Ⅰ mod_4033 推導得出；手建的 11 顆中文 ID 模組補了別名 1500042–1500052；
+  // 推導 149 ＋ 別名 55 ＝ 204（2027-01-01：百眼光譜系統、潰敵、攻壘補了別名 1500053–1500055。2026-11-21：浮游刃模組Ⅰ mod_4033 推導得出；手建的 11 顆中文 ID 模組補了別名 1500042–1500052；
   //   推導多的 3 顆是 mod_2084、mod_3070、mod_3056）。別名區的號碼一律 ≥ ALIAS_BASE。
   const aliased = POOL.filter((m) => index.toShareId(m.id)! >= 1_500_000)
-  assert.equal(aliased.length, 52, '靠別名才分享得出去的候選模組筆數')
+  assert.equal(aliased.length, 55, '靠別名才分享得出去的候選模組筆數')
 })
 
 // ─── 接口 gate 的行為 ───────────────────────────────────────────────────────
@@ -167,25 +171,16 @@ test('候選池 boundPart 全為 null —— 部位 gate 今天不必做（計�
 
 // ─── 讀數值一律走 levels[]（PLAN-052-G B-1）────────────────────────────────
 
-test('B-1 的依據：候選池 201 筆裡有 112 筆的頂層平坦欄位全 0', () => {
+test('B-1 的依據：候選池 204 筆裡有 44 筆的頂層平坦欄位全 0', () => {
   const zero = POOL.filter((m) => m.flatAllZero)
-  // ⚠ 2026-11-21 由 128／58 改成 111／89：PLAN-058（10-13）起後台存檔會把 LV.MAX 鏡像到頂層，
-  //   之後存過檔的 25 顆頂層不再全 0；加上新增的 15 顆候選（含浮游刃模組Ⅰ，全 0：浮游刃還沒有增傷欄位）。結論不變：讀頂層仍有一半以上是 0。
-  assert.equal(zero.length, 112)
-
-  // ⚠ 這個數字**不是**計畫書原先記的 163 —— 那個數字重算不出來（2026-08-27 複查，
-  //   全庫任一種分母／鍵空間組合都得不到 163），已在計畫書與進度表更正。
-  //   結論不變、而且更尖銳：讀頂層的話，候選池裡有 131 顆模組會顯示成
-  //   「裝上去沒有任何效果」，而且不報錯 —— 0 是一個合法的數字。
-  //   剩下的 58 筆頂層有值，其中大半恰等於**滿階**值 ——
-  //   也就是說讀頂層會得到「七成靜默歸零、三成剛好正確」這種最難查的分佈。
+  // ⚠ 2027-01-01 由 112／89 改成 44／160。不是規則變了，是資料被同步過：PLAN-058（10-13）起頂層是 LV.MAX 的鏡像，
+  //   11-21～12-04 之間有 88 顆的頂層一次補成滿階值（其中候選池 68 顆），fixture 到這次才重出。
+  //   重出時逐顆核對過正式庫：160 顆的頂層與滿階逐欄相同，44 顆全 0 的滿階也全 0（效果沒有對應的數值欄位）。
   //
-  // ⚠ 2026-08-28 由 131／55 改成 128／58，**與 PLAN-052-K 無關**：
-  //   `flatAllZero` 的鍵空間是「全庫 levels[] 出現過的數值鍵聯集」，而 `34dfd5a`
-  //   （patch-module-weapon-dmg-fields）把 `dmg_fist` / `dmg_blade` / `dmg_funnel`
-  //   寫進了 levels[]，鍵空間於是變大，拳套Ⅰ／刀劍Ⅰ／浮游炮Ⅰ 三顆的頂層值被納入檢查。
-  //   fixture 那時沒重跑，這次 052-K 重跑才一起浮出來 —— 結論不變，只是分母更誠實。
-  assert.equal(POOL.length - zero.length, 89)
+  //   「讀數值一律走 levels[]」因此換了理由，但沒有失效：以前讀頂層會靜默歸零，
+  //   現在會靜默拿到**滿階值** —— 只裝一顆（Lv1）的模組會顯示成滿級加成，一樣不報錯。
+  assert.equal(zero.length, 44)
+  assert.equal(POOL.length - zero.length, 160)
 })
 
 test('B-1：levels[i].level 恆為 i + 1 —— 索引寫法今天等價，但本層仍用欄位比對', () => {
@@ -320,19 +315,19 @@ test('C-5：候選池 186 顆逐一走完 encode → decode，一顆都不掉', 
 // 每一顆 ＋`moduleAddLevel`，上限是該模組 `levels[]` 的階數。
 // 使用者的例子：四顆刀劍模組Ⅱ ⇒ Σ 8，但它只有 4 階 ⇒ 生效 Lv4、白費 4 級。
 
-test('C-7 守門：候選池去階後恰為 169 族，其中 32 個雙人族全部是 1＋2', () => {
+test('C-7 守門：候選池去階後恰為 172 族，其中 32 個雙人族全部是 1＋2', () => {
   const fam = new Map<string, typeof POOL>()
   for (const m of POOL) {
     const k = moduleFamilyKey(m)
     if (!fam.has(k)) fam.set(k, [])
     fam.get(k)!.push(m)
   }
-  assert.equal(fam.size, 169, '族數變了 —— 官方改了通用模組的 Ⅰ／Ⅱ 命名方式')
+  assert.equal(fam.size, 172, '族數變了 —— 官方改了通用模組的 Ⅰ／Ⅱ 命名方式')
 
   const sizes: Record<number, number> = {}
   for (const v of fam.values()) sizes[v.length] = (sizes[v.length] ?? 0) + 1
-  // 137 個單人族＝特性 79 ＋ 8級 58；32 個雙人族＝通用模組的 Ⅰ／Ⅱ（2026-11-21 浮游刃模組Ⅰ mod_4033 建檔後補齊）
-  assert.deepEqual(sizes, { 1: 137, 2: 32 }, '137 個單人族（特性 79 ＋ 8級 58）＋ 32 個通用模組的 Ⅰ／Ⅱ 配對')
+  // 140 個單人族＝特性 80 ＋ 8級 60；32 個雙人族＝通用模組的 Ⅰ／Ⅱ（2026-11-21 浮游刃模組Ⅰ mod_4033 建檔後補齊）
+  assert.deepEqual(sizes, { 1: 140, 2: 32 }, '140 個單人族（特性 80 ＋ 8級 60）＋ 32 個通用模組的 Ⅰ／Ⅱ 配對')
   assert.deepEqual(
     [...fam.values()].filter((v) => v.length === 1 && v[0].slot === ModuleSlot.UNIVERSAL).map((v) => v[0].id), [],
     '通用模組出現落單的（只建了 Ⅰ 或 Ⅱ 其中一型）',
@@ -352,7 +347,7 @@ test('C-7 守門：候選池去階後恰為 169 族，其中 32 個雙人族全�
 /** 拿掉官方編號之後的族鍵 ＝ 沒回填 gameRef 的文件會走的那一條（slot＋名稱） */
 const nameKeyOf = (m: Pick<Fixture, 'name' | 'slot'>) => moduleFamilyKey({ name: m.name, slot: m.slot })
 
-test('族鍵守門：258 筆都有官方編號，缺一筆就會退回名稱鍵', () => {
+test('族鍵守門：264 筆都有官方編號，缺一筆就會退回名稱鍵', () => {
   assert.deepEqual(
     MODULES.filter((m) => !m.gameRef?.entryId).map((m) => `${m.id}｜${m.name}`), [],
     '有模組還沒回填 gameRef.entryId —— 同族的另一顆若有編號，兩顆會被算成兩族',
@@ -433,10 +428,10 @@ test('C-7 守門：三種槽位的 addLevel 與階數', () => {
     return t
   }
   assert.deepEqual(shape(ModuleSlot.UNIVERSAL), { 'add1/lv4': 32, 'add2/lv4': 32 })
-  assert.deepEqual(shape(ModuleSlot.SLOT_4), { 'add1/lv4': 79 })
+  assert.deepEqual(shape(ModuleSlot.SLOT_4), { 'add1/lv4': 80 })
   // ⚠ 8 級模組有 8 階但 add 恆為 1 ⇒ 四個接口最多只給得出 4 級。
   //   差額來自機甲自帶的那一顆（等級隨品質階），站上目前只算接口這一段 —— 見 EightLevelNote。
-  assert.deepEqual(shape(ModuleSlot.SLOT_8), { 'add1/lv8': 58 })
+  assert.deepEqual(shape(ModuleSlot.SLOT_8), { 'add1/lv8': 60 })
 })
 
 test('C-7：使用者的例子 —— 四顆刀劍模組Ⅱ 合計 8 級，上限 4，白費 4 級', () => {
