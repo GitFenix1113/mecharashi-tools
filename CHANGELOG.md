@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2026-12-31
+## [Unreleased] - 2027-01-01
 
 ### ⚠ 重大變更
 
@@ -12,6 +12,7 @@
 
 ### ✨ 新功能
 
+- **pilots**: 形態分頁新增變身指令，支援固定背包（浮滄） (`16aa25e`)
 - **simulator**: 傷害模式可以填之前疊起來的層數，也算進「疊滿」 (`54999b2`)
 - **simulator**: 傷害模式的「一次行動」算進技能打完接著放的招 (`2380410`)
 - **simulator**: 傷害模式可以另外看協力攻擊與反擊 (`a724c2b`)
