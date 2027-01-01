@@ -17,6 +17,8 @@ import { BACKPACK_TYPE_CONFIG, ASSEMBLABLE_ARMOR_CONFIG } from '../../../compone
 import { parseBackpackName } from '../../../utils/backpackClassify'
 import { parseBuffRef, formatBuffRef } from '../../../utils/buffRef'
 import { GameRefRow, GameRefBadge } from '../../../components/admin/GameRefField'
+import { FixedBackpackHostsField } from '../../../components/admin/FixedBackpackHostsField'
+import { FixedArmamentBadge } from '../../../components/badges/WeaponBadges'
 import { withServerGameRef } from './gameRefGuard'
 
 const PAGE_SIZE = 20
@@ -311,8 +313,22 @@ function BackpackEditPanel({
           </div>
         </div>
 
-        {/* PLAN-036：前置主背包（SS←S+、S+←S；種類/圖紙由前台 derive） */}
-        {prereqRarity && (
+        {/* 固定背包：焊在機師形態上（曜巡航的浮滄）。規則與武器管理的固定武裝相同 */}
+        <div className="p-3 bg-bg-dark rounded-lg border border-border/60 space-y-2">
+          <label className="flex items-center gap-2 text-sm text-text-secondary cursor-pointer">
+            <input
+              type="checkbox"
+              checked={!!form.isFixedArmament}
+              onChange={e => update('isFixedArmament', e.target.checked)}
+              className="accent-accent-yellow w-4 h-4"
+            />
+            <span>isFixedArmament — 固定背包（焊死在機師形態上，玩家不能選；模擬器與圖鑑預設不列出）</span>
+          </label>
+          {form.isFixedArmament && <FixedBackpackHostsField backpackId={form.id} />}
+        </div>
+
+        {/* PLAN-036：前置主背包（SS←S+、S+←S；種類/圖紙由前台 derive）；固定背包不能製作，不顯示 */}
+        {prereqRarity && !form.isFixedArmament && (
           <div className="border border-accent-orange/40 rounded-lg p-3 bg-accent-orange/5 space-y-2">
             <span className="text-xs text-accent-orange font-medium uppercase tracking-wider">
               前置主背包 craft.prereqBackpackId（製作的前置 · 候選為 {prereqRarity} 背包）
@@ -521,6 +537,7 @@ export default function BackpackAdmin({ initialSearch = '' }: { initialSearch?: 
                   {BACKPACK_TYPE_CONFIG[bp.type]?.label ?? bp.type}
                 </span>
                 <GameRefBadge value={bp.gameRef} />
+                {bp.isFixedArmament && <FixedArmamentBadge kind="backpack" className="shrink-0" />}
                 {bp.craft?.prereqBackpackId && (
                   <span className="text-[13px] px-1.5 py-0.5 rounded bg-accent-orange/10 text-accent-orange border border-accent-orange/30 shrink-0">
                     前置：{gd.backpacks.find(x => x.id === bp.craft?.prereqBackpackId)?.name ?? '?'}

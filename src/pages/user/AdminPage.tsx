@@ -50,10 +50,10 @@ const TAB_CONFIG: Record<Tab, { keys: CollectionKey[]; searchable: boolean; self
   skills:     { keys: ['pilotSkills'],       searchable: true,  selfLoading: false, preload: true  },
   neuralDrive:{ keys: ['neuralDriveAbilities', 'pilots'], searchable: true, selfLoading: false, preload: true },
   buffs:      { keys: ['buffs'],             searchable: true,  selfLoading: false, preload: true  },
-  // PLAN-041：形態編輯要挑機師（pilotId）、固定武裝（weaponIds）、鎖定技能（lockedSkillIds）
-  // 與形態增益（grantedBuffIds）→ 四個關聯集合都要一併載入。
+  // PLAN-041：形態編輯要挑機師（pilotId）、固定武裝（mounts）、固定背包（backpackId）、正文引用的技能
+  // 與形態增益（grantedBuffIds）→ 五個關聯集合都要一併載入。
   // 漏了不會報錯，症狀是「挑選器候選 0 個、已存的引用全顯示⚠找不到」（同 weapons 分頁的前例）。
-  forms:      { keys: ['forms', 'pilots', 'weapons', 'pilotSkills', 'buffs'], searchable: true, selfLoading: false, preload: true },
+  forms:      { keys: ['forms', 'pilots', 'weapons', 'backpacks', 'pilotSkills', 'buffs'], searchable: true, selfLoading: false, preload: true },
   users:      { keys: [],                     searchable: false, selfLoading: true,  preload: false },
 }
 

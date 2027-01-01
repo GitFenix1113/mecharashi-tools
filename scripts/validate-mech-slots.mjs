@@ -17,7 +17,7 @@
  *   唯讀（由所選武器的 equipSlot 自動帶入），人為輸入產生不了不一致；會觸發這裡的只剩
  *   「武器改了 equipSlot、但既有 mount 沒跟著改」與腳本直寫兩條路徑。
  *
- * ── 七類檢查 ──────────────────────────────────────────────────────────────
+ * ── 八類檢查 ──────────────────────────────────────────────────────────────
  *   ① 斷鏈       ：mount.weaponId 在 weapons 集合查無
  *   ② 槽位不符   ：mount.slot ≠ weapon.equipSlot（硬不變式）
  *   ③ side 誤用  ：side 只該出現在 singleHand / shoulder；dualHand / back 不得有
@@ -31,14 +31,17 @@
  *                  一對一是站長 2026-10-10 的判斷（造型與故事設定綁死單台），站上因此
  *                  不在武器上存擁有者、一律由宿主反查（src/utils/mechSlots.ts 的
  *                  fixedArmamentHosts()）。這條檢查就是那個判斷的守門員。
+ *   ⑧ 固定背包   ：形態的 restrict.backpackId 查得到、背包有標 isFixedArmament、
+ *                  沒有同時掛背部武器（背槽只有一格）、也沒有焊在兩個形態上。
+ *                  標了固定背包卻沒有宿主只列警告，理由同 ⑦。
  *
  *   node scripts/validate-mech-slots.mjs                    # 完整報告（讀正式庫）
  *   node scripts/validate-mech-slots.mjs --quiet            # 只輸出結論與問題（CI 用）
  *   node scripts/validate-mech-slots.mjs --fixture=x.json   # 改讀本機 JSON，不連 Firestore
  *
- * --fixture 格式：{ "weapons": [...], "mechs": [...], "forms": [...] }
- * 附 tests/mech-slots.bad.json：刻意造壞的七類問題各一筆（⑦ 另含一筆孤兒警告）。
- * 一個只會回報 PASS 的校驗器等於沒被驗證過，跑它應該讓七類檢查全部觸發並以離開碼 1 結束。
+ * --fixture 格式：{ "weapons": [...], "mechs": [...], "forms": [...], "backpacks": [...] }
+ * 附 tests/mech-slots.bad.json：刻意造壞的 ①～⑦ 各一筆（⑦ 另含一筆孤兒警告）。
+ * 一個只會回報 PASS 的校驗器等於沒被驗證過，跑它應該讓 ①～⑦ 全部觸發並以離開碼 1 結束。
  *
  * 離開碼：有任何問題 → 1（可直接串進 CI）；全部乾淨 → 0
  * ⚠ 唯讀：只用 .get()，不做任何寫入、不 bump 任何版本。
@@ -93,6 +96,7 @@ async function loadData() {
       weapons: raw.weapons ?? [],
       mechs: raw.mechs ?? [],
       forms: raw.forms ?? [],
+      backpacks: raw.backpacks ?? [],
     }
   }
   loadEnv('.env.local')
@@ -104,13 +108,14 @@ async function loadData() {
   admin.initializeApp({ credential: admin.credential.cert(JSON.parse(fs.readFileSync(keyPath, 'utf-8'))) })
   const db = admin.firestore()
   const all = async (c) => (await db.collection(c).get()).docs.map((d) => ({ id: d.id, ...d.data() }))
-  return { weapons: await all('weapons'), mechs: await all('mechs'), forms: await all('forms') }
+  return { weapons: await all('weapons'), mechs: await all('mechs'), forms: await all('forms'), backpacks: await all('backpacks') }
 }
 
-const { weapons, mechs, forms } = await loadData()
+const { weapons, mechs, forms, backpacks } = await loadData()
+const backpackById = new Map(backpacks.map((b) => [b.id, b]))
 const weaponById = new Map(weapons.map((w) => [w.id, w]))
 
-const problems = { broken: [], slotMismatch: [], strayside: [], missingSide: [], duplicate: [], overCapacity: [], sharedHost: [] }
+const problems = { broken: [], slotMismatch: [], strayside: [], missingSide: [], duplicate: [], overCapacity: [], sharedHost: [], backpack: [] }
 const warnings = { orphan: [] }
 let mountCount = 0
 
@@ -201,6 +206,25 @@ for (const w of weapons) {
   }
 }
 
+// ── ⑧ 固定背包 ──────────────────────────────────────────────────────────────
+const formsByBackpack = new Map()
+for (const form of forms) {
+  const id = form.restrict?.kind === 'fixedArmament' ? form.restrict.backpackId : undefined
+  if (!id) continue
+  formsByBackpack.set(id, [...(formsByBackpack.get(id) ?? []), form.id])
+  const bp = backpackById.get(id)
+  if (!bp) problems.backpack.push(`${form.id} → ${id}（backpacks 集合查無此 id）`)
+  else if (!bp.isFixedArmament) problems.backpack.push(`${form.id} → ${id}（${bp.name}）：背包沒有標 isFixedArmament，模擬器的背包選單會列出它`)
+  const back = (form.restrict.mounts ?? []).find((m) => m.slot === BACK)
+  if (back) problems.backpack.push(`${form.id}：背槽同時有武器 ${back.weaponId} 與背包 ${id}`)
+}
+for (const [id, hosts] of formsByBackpack) {
+  if (hosts.length > 1) problems.backpack.push(`${id}：同時焊在 ${hosts.join('、')}`)
+}
+for (const b of backpacks) {
+  if (b.isFixedArmament && !formsByBackpack.has(b.id)) warnings.orphan.push(`${b.id}（${b.name}）：標了固定背包，但沒有任何形態掛載它`)
+}
+
 // ── 報告 ────────────────────────────────────────────────────────────────────
 const SECTIONS = [
   ['① 斷鏈：mount.weaponId 在 weapons 查無', problems.broken],
@@ -210,6 +234,7 @@ const SECTIONS = [
   ['⑤ 重複佔用：同一格被兩筆 mount 佔住', problems.duplicate],
   ['⑥ 超出容量：佔用數超過 mechSlotCapacity()', problems.overCapacity],
   ['⑦ 一對一：一把固定武裝被兩個以上的宿主掛載', problems.sharedHost],
+  ['⑧ 固定背包：查無、沒標固定、與背部武器衝突或焊在兩個形態', problems.backpack],
 ]
 const total = SECTIONS.reduce((n, [, list]) => n + list.length, 0)
 
@@ -223,10 +248,10 @@ for (const [title, list] of SECTIONS) {
   console.log(`✗ ${title}：${list.length} 筆`)
   list.forEach((x) => console.log(`    ${x}`))
 }
-// 警告不計入離開碼（見檔頭 ⑦），但 --quiet 也照印：孤兒是「還沒做完的事」，該被看見
+// 警告不計入離開碼（見檔頭 ⑦⑧），但 --quiet 也照印：孤兒是「還沒做完的事」，該被看見
 if (warnings.orphan.length) {
-  console.log(`⚠ ⑦ 孤兒（警告，不影響結果）：${warnings.orphan.length} 筆`)
+  console.log(`⚠ ⑦⑧ 孤兒（警告，不影響結果）：${warnings.orphan.length} 筆`)
   warnings.orphan.forEach((x) => console.log(`    ${x}`))
 }
-console.log(total === 0 ? `\n✅ PASS — ${mountCount} 筆 mount 全數通過七類檢查` : `\n❌ FAIL — 共 ${total} 筆問題`)
+console.log(total === 0 ? `\n✅ PASS — ${mountCount} 筆 mount 全數通過八類檢查` : `\n❌ FAIL — 共 ${total} 筆問題`)
 process.exit(total === 0 ? 0 : 1)

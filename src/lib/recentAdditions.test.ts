@@ -25,6 +25,8 @@ test('圖鑑預設看不到的不算新增：專屬模組、副模組、固定�
   assert.equal(isListedInCatalog('modules', { slot: ModuleSlot.UNIVERSAL }), true)
   assert.equal(isListedInCatalog('weapons', { isFixedArmament: true }), false)
   assert.equal(isListedInCatalog('weapons', {}), true)
+  assert.equal(isListedInCatalog('backpacks', { isFixedArmament: true }), false)
+  assert.equal(isListedInCatalog('backpacks', {}), true)
   assert.equal(isListedInCatalog('pilots', {}), true)
 })
 

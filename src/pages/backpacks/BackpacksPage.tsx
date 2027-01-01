@@ -23,7 +23,7 @@ import { MechRestrictionBadge } from '../../components/badges/MechBadges'
 import { MechTypeIcon } from '../../components/icons/MechTypeIcon'
 import { restrictedMechTypes } from '../../data/mechWeightClasses'
 import { WeaponIcon } from '../../components/icons/WeaponIcon'
-import { EQUIP_SLOT_LABELS } from '../../components/badges/WeaponBadges'
+import { EQUIP_SLOT_LABELS, FixedArmamentBadge } from '../../components/badges/WeaponBadges'
 import { resolveWeaponSkills, type ResolvedWeaponSkill } from '../../utils/weaponSkills'
 import { SkillIcon } from '../../components/icons/SkillIcon'
 import { STAT_LABELS } from '../../utils/moduleStats'
@@ -104,8 +104,9 @@ function BackpackTooltipContent({ bp, skills, prereqName, pinned = false }: {
             <div className="font-bold text-sm text-text-primary leading-tight">{bp.name}</div>
             <WeaponRarityBadge rarity={bp.rarity} className="px-2" />
           </div>
-          <div className="mt-1">
+          <div className="mt-1 flex flex-wrap gap-1.5">
             <BackpackTypeBadge type={bp.type} />
+            {bp.isFixedArmament && <FixedArmamentBadge kind="backpack" />}
           </div>
         </div>
       </div>
@@ -133,8 +134,8 @@ function BackpackTooltipContent({ bp, skills, prereqName, pinned = false }: {
           </div>
         </div>
 
-        {/* PLAN-036：SS 特種背包製作提示（圖紙＝name+設計圖；衍生自 前置主背包，有 craft 才顯示） */}
-        {bp.rarity === 'SS' && (
+        {/* PLAN-036：SS 特種背包製作提示（圖紙＝name+設計圖；衍生自 前置主背包，有 craft 才顯示）。固定背包不能製作，沒有圖紙 */}
+        {bp.rarity === 'SS' && !bp.isFixedArmament && (
           <div className="bg-bg-dark rounded-lg p-2.5 text-[13px] text-text-secondary space-y-1">
             <div>製作圖紙 · <span className="text-text-primary">{blueprintName(bp)}</span></div>
             {bp.craft?.prereqBackpackId
@@ -368,6 +369,8 @@ export default function BackpacksPage() {
   const [armorFilter, setArmorFilter]     = useState<string | null>(null)
   const [lineFilter, setLineFilter]       = useState<BackpackLine | null>(null)  // 強化/干擾 軸
   const [abilityFilter, setAbilityFilter] = useState<string | null>(null)        // 能力子篩選（僅選線後可用）
+  // 固定背包（曜巡航形態的浮滄）預設不顯示：玩家裝不上，混進來會污染件數、搜尋與排序。規則同武器圖鑑的固定武裝
+  const [showFixed, setShowFixed] = useState(false)
   const [includeWeapons, setIncludeWeapons] = useState(true)  // PLAN-037「包含武器」預設開（納入特殊強化武器）
 
   // 「包含武器」預設開 → 進頁即載入 weapons（複合武器僅 3 把但需整包才能篩；有版本快取，回訪 0 read）
@@ -422,9 +425,10 @@ export default function BackpacksPage() {
 
   // 來源：全部背包 ＋（「包含武器」開時）複合武器；由階層/類型等篩選統一收斂（PLAN-037）
   const items: BackpackListItem[] = useMemo(() => [
-    ...backpacks.map((bp) => ({ kind: 'backpack', data: bp } as const)),
+    ...backpacks.filter((bp) => showFixed || !bp.isFixedArmament).map((bp) => ({ kind: 'backpack', data: bp } as const)),
     ...(includeWeapons ? weapons.filter(isCompositeWeapon).map((w) => ({ kind: 'weapon', data: w } as const)) : []),
-  ], [backpacks, weapons, includeWeapons])
+  ], [backpacks, weapons, includeWeapons, showFixed])
+  const visibleTotal = showFixed ? backpacks.length : backpacks.filter((bp) => !bp.isFixedArmament).length
 
   const itemType = (it: BackpackListItem) =>
     it.kind === 'backpack' ? it.data.type : (projectedBackpackType(it.data, backpackById) ?? '')
@@ -565,7 +569,7 @@ export default function BackpacksPage() {
         </span>
         <h1 className="text-3xl font-bold mt-2">背包圖鑑</h1>
         <p className="text-text-secondary mt-2">
-          所有背包裝備的技能效果、重量與裝配限制。共 {backpacks.length} 件背包。
+          所有背包裝備的技能效果、重量與裝配限制。共 {visibleTotal} 件背包。
         </p>
       </div>
 
@@ -668,6 +672,17 @@ export default function BackpacksPage() {
             {includeWeapons ? '已納入特殊強化武器（裁決者等），與背包同條件篩選' : '打開後把特殊強化武器也篩選進來'}
           </span>
         </div>
+
+        {backpacks.some((bp) => bp.isFixedArmament) && (
+          <div className="flex flex-wrap gap-1.5 items-center">
+            <span className="text-xs text-text-dim mr-1 w-10 flex-shrink-0">特殊</span>
+            <button
+              className={filterBtn(showFixed)}
+              onClick={() => setShowFixed((v) => !v)}
+              title="固定背包＝焊死在機師形態上、無法更換的背包（如曜巡航形態的浮滄）。預設不列入圖鑑。"
+            >🔒 顯示固定背包</button>
+          </div>
+        )}
       </div>
 
       {/* Count */}
@@ -750,6 +765,7 @@ function BackpackCard({ bp, isNew, skills, pinned, onEnter, onLeave, onClick }: 
             <WeaponRarityBadge rarity={bp.rarity} />
           </div>
           <div className="flex flex-wrap items-center gap-1 mt-0.5">
+            {bp.isFixedArmament && <FixedArmamentBadge kind="backpack" />}
             <BackpackTypeBadge type={bp.type} />
             {restrictedMechTypes(bp.assemblableArmorType).length > 0 && (
               <>

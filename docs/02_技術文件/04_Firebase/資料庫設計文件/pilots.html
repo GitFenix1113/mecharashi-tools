@@ -59,6 +59,9 @@
       <tr><td>apBase</td><td>object</td><td>潛能 0 的 AP（同結構）</td></tr>
       <tr><td>talents[]</td><td>array</td><td>天賦列表（嵌入式，見下方 SkillEntry 結構）</td></tr>
       <tr><td>skills[]</td><td>string[]</td><td>技能 ID 陣列（PLAN-004 單一資料源）：指向 <a href="pilotSkills.html" style="color:var(--accent-cyan)">pilotSkills 集合</a> 的文件 ID；共用技能多位機師指向同一文件，編輯一次全站生效。過渡期相容嵌入舊格式（<code>resolvePilotSkills</code> 解析），Stage 2 flip 後收斂為純 ID</td></tr>
+      <tr><td>formCommandIds</td><td>string[]?</td><td>🆕 2027-01：<strong>變身指令</strong>——戰鬥中切換形態用的指令，指向 <a href="pilotSkills.html" style="color:var(--accent-cyan)">pilotSkills</a>（曜 3 個、海莉絲 1 個）。<strong>不放進 <code>skills</code></strong>：遊戲的技能頁沒有它、不佔技能格，混進去會讓技能數量與模擬器的技能選單多出它們。順序＝前台顯示順序</td></tr>
+      <tr><td>formCommandNote</td><td>string?</td><td>🆕 2027-01：變身指令的<strong>站方補充</strong>（官方文字沒寫、進遊戲才看得到的規則），可含 <code>[xxx]</code>；前台標明「站方補充」，不與官方文字混排</td></tr>
+      <tr><td>formCommandNoteRefs</td><td>DescriptionRefs?</td><td>上一欄的 <code>[xxx]</code> → 實體引用側錄。前台「與變構能有關的效果」清單由 <code>formCommandView()</code>（<code>src/utils/formCommands.ts</code>）從指令、天賦、專武、神經驅動、專屬模組的引用算出，<strong>不存欄位</strong></td></tr>
       <tr><td>neuralDrive[]</td><td>array</td><td>神經驅動列表（嵌入式，見下方 SkillEntry 結構）。<strong>PLAN-023</strong> 進行中：將比照 skills 抽離為 neuralDriveAbilities 能力庫（能力名為鍵），level 改引用 abilityId</td></tr>
       <tr><td>attack</td><td>number</td><td>攻擊素質</td></tr>
       <tr><td>defense</td><td>number</td><td>防禦素質</td></tr>

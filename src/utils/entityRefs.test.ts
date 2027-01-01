@@ -677,3 +677,32 @@ test('R1: 刪 buff 時會命中 components.buffIds（含 @N），value 保留原
     [['components', 'c1', 'buffIds', 'buff_隱形@1', 1, 'arrayRemove']],
   )
 })
+
+// ─── 變身指令與固定背包（2027-01-01）────────────────────────────────────────
+
+test('變身指令：刪技能時同時命中 skills[] 與 formCommandIds[]，兩處各自移除', () => {
+  const p = { id: 'p1', name: '曜', talents: [], neuralDrive: [], skills: ['skill_A'], formCommandIds: ['skill_B', 'skill_A'] } as never
+  const r = findReferences('pilotSkill', 'skill_A', scanData({ pilots: [p] }))
+  assert.deepEqual(r.hits.map((h) => [h.siteId, h.path, h.op]), [
+    ['pilots.skills[]', 'skills.0', 'arrayRemove'],
+    ['pilots.formCommandIds[]', 'formCommandIds.1', 'arrayRemove'],
+  ])
+})
+
+test('變身指令的站方補充：引用側錄表叫 formCommandNoteRefs，刪 BUFF 時掃得到', () => {
+  const p = {
+    id: 'p1', name: '曜', talents: [], neuralDrive: [], skills: [],
+    formCommandNote: '[變構能]有 2 點以上', formCommandNoteRefs: { 變構能: { refType: 'buff', refId: 'buff_變構能' } },
+  } as never
+  const r = findReferences('buff', 'buff_變構能', scanData({ pilots: [p] }))
+  assert.equal(r.hits.length, 1)
+  assert.deepEqual(r.hits[0].segments, ['formCommandNoteRefs', '變構能'])
+})
+
+test('形態的固定背包是硬外鍵：刪背包會被擋下，不會靜默清掉', () => {
+  const fixed = { id: 'f1', name: '巡航形態', description: '', restrict: { kind: 'fixedArmament', mounts: [], backpackId: 'bp_浮滄' } } as never
+  const open = { id: 'f2', name: '機甲形態', description: '', restrict: { kind: 'weaponType', allow: [] } } as never
+  const r = findReferences('backpack', 'bp_浮滄', scanData({ forms: [fixed, open] }))
+  assert.deepEqual(r.hits, [])
+  assert.deepEqual(r.hardRefs.map((h) => [h.siteId, h.origin]), [['forms.restrict.backpackId', '形態:巡航形態 的固定背包']])
+})

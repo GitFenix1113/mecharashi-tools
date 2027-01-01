@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
-import type { MechForm, FormRestrict, Pilot } from '../../../types'
-import { WeaponType } from '../../../types/enums'
+import type { Backpack, MechForm, FormRestrict, Pilot } from '../../../types'
+import { WeaponEquipSlot, WeaponType } from '../../../types/enums'
 import {
   Field, AdminModal, useNewItemCreation, NewItemDialog, useClientPaged, LoadMoreButton,
   useCascadeDelete, ConfirmDeleteDialog, DeleteButton, DraftRestoreBar,
@@ -177,6 +177,36 @@ function IdListPicker({
         </select>
       </div>
     </div>
+  )
+}
+
+// ─── 固定背包 ─────────────────────────────────────────────────────────────────
+// 候選只列「背包管理」勾了固定背包的那幾個：列全部 180 多個的話，選到一般背包會讓它同時
+// 出現在形態卡與模擬器的背包選單，兩邊說法矛盾。
+function FixedBackpackSelect({ value, backpacks, backWeapon, onChange }: {
+  value: string | undefined
+  backpacks: readonly Backpack[]
+  /** 武裝清單裡已經有背部武器（海莉絲的千星）：背槽只有一格，不該再選背包 */
+  backWeapon: boolean
+  onChange: (id: string | undefined) => void
+}) {
+  const options = backpacks.filter((b) => b.isFixedArmament || b.id === value)
+  const missing = !!value && !backpacks.some((b) => b.id === value)
+  return (
+    <Field label="固定背包（選填）">
+      <select value={value ?? ''} onChange={(e) => onChange(e.target.value || undefined)} className="input-field">
+        <option value="">（沒有固定背包）</option>
+        {missing && <option value={value}>⚠ 找不到：{value}</option>}
+        {options.map((b) => <option key={b.id} value={b.id}>{b.name}（{b.id}）</option>)}
+      </select>
+      <p className="text-[11px] text-text-dim mt-1 leading-relaxed">
+        背上焊的是背包才選這裡（曜巡航形態的浮滄）；是武器就加在上面的清單（海莉絲的千星）。
+        找不到要選的背包時，先到「背包管理」勾選「固定背包」。
+      </p>
+      {value && backWeapon && (
+        <p className="text-[12px] text-accent-red mt-1">⚠ 上面的清單已經有背部武器，背槽只有一格，兩者只能留一個。</p>
+      )}
+    </Field>
   )
 }
 
@@ -377,6 +407,12 @@ function FormEditPanel({
                 weapons={gd.weapons}
                 onChange={(mounts) => update('restrict', { ...fixed, mounts })}
               />
+              <FixedBackpackSelect
+                value={fixed.backpackId}
+                backpacks={gd.backpacks}
+                backWeapon={fixed.mounts.some((m) => m.slot === WeaponEquipSlot.BACK)}
+                onChange={(backpackId) => update('restrict', { ...fixed, backpackId })}
+              />
               {/* 「被鎖住的技能」不另設欄位：正文裡的 [虛粒子刃] 這類引用已完整表達，
                   再存一份 id 清單只會變成第二個真相源。詳見 types/form.ts 的註解。 */}
             </div>
@@ -483,7 +519,7 @@ export default function FormAdmin({ initialSearch = '' }: { initialSearch?: stri
 
   const restrictLabel = (f: MechForm) =>
     f.restrict?.kind === 'fixedArmament'
-      ? `固定武裝 ${f.restrict.mounts.length}`
+      ? `固定武裝 ${f.restrict.mounts.length}${f.restrict.backpackId ? '＋背包' : ''}`
       : `限 ${(f.restrict?.allow ?? []).join('・') || '未設定'}`
 
   return (

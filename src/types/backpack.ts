@@ -66,4 +66,12 @@ export interface Backpack {
    *   拖曳排序，要把這條寫進提示。
    */
   skillIds: string[]
+  /**
+   * 固定背包（2027-01-01）：焊在某個機師形態上、玩家不能裝也不能卸的背包。目前只有曜巡航形態的浮滄。
+   *
+   * 語意與 `Weapon.isFixedArmament` 相同：模擬器的背包挑選器不列、圖鑑預設不顯示、不算「最近新增」。
+   * 焊在誰身上**不存在這裡**，由形態的 `restrict.backpackId` 反查（`fixedBackpackHosts()`），
+   * 與固定武裝「只存宿主那一側」同一個原則。
+   */
+  isFixedArmament?: boolean
 }

@@ -566,6 +566,12 @@ export function lockedMounts(ctx: LoadoutContext): { weaponId: string; ref: Weap
   }))
 }
 
+/** 全鎖形態焊死的背包（曜巡航的浮滄）。沒鎖、沒有固定背包、或背包還沒載入時回 null。 */
+export function lockedBackpack(ctx: LoadoutContext): Backpack | null {
+  const id = ctx.lock?.backpackId
+  return id ? ctx.world.backpacks.get(id) ?? null : null
+}
+
 /** 這一格現在是誰。查詢順序 ＝ 不可更換者優先，玩家配的最後。 */
 export function slotOccupant(ctx: LoadoutContext, ref: WeaponSlotRef): SlotOccupant {
   const key = slotKey(ref)
@@ -573,6 +579,10 @@ export function slotOccupant(ctx: LoadoutContext, ref: WeaponSlotRef): SlotOccup
 
   const locked = lockedMounts(ctx).find((m) => mountCoverage(m.ref).includes(key))
   if (locked) return { kind: 'formLocked', weaponId: locked.weaponId, ref: locked.ref, weapon: lookup(locked.weaponId) }
+
+  // 全鎖形態的背包同樣不可更換；它擋在玩家配的背包前面，否則 draft 殘留的背包會被畫進鎖死的那一格
+  const fixedBack = ref.bank === 'main' && ref.slot === WeaponEquipSlot.BACK ? lockedBackpack(ctx) : null
+  if (fixedBack) return { kind: 'backpack', backpack: fixedBack }
 
   const occ = ctx.occupied.get(key)
   if (occ) return { kind: 'fixed', occupied: occ, weapon: lookup(occ.mount.weaponId) }
@@ -670,7 +680,7 @@ export function loadoutWeightSet(ctx: LoadoutContext, hypo: BudgetHypothesis = {
     return {
       mainHand: pick(isHandSlot),
       shoulder: pick((s) => s === WeaponEquipSlot.SHOULDER),
-      back: back ? ww(back.weaponId) : null,
+      back: back ? ww(back.weaponId) : ctx.lock?.backpackId ? bw(lockedBackpack(ctx)) : null,
     }
   }
 
@@ -789,7 +799,7 @@ export function loadoutBudget(ctx: LoadoutContext, hypo: BudgetHypothesis = {}):
   const backpack = hypo.add?.backpackId !== undefined
     ? ctx.world.backpacks.get(hypo.add.backpackId) ?? null
     : (droppingBack ? null : ctx.backpack)
-  const back = backpack ?? (backWeapon ? ctx.world.weapons.get(backWeapon.weaponId) ?? null : null)
+  const back = lockedBackpack(ctx) ?? backpack ?? (backWeapon ? ctx.world.weapons.get(backWeapon.weaponId) ?? null : null)
 
   // ⚠ 模組必須一起傳進去。`effectiveOutput` 的第三個參數自 052-A 就在、
   //   `moduleOutputBonus()` 也有測試，但**呼叫端一直沒接** ⇒ `OutputBreakdown.modules` 恆為 0。
@@ -1513,6 +1523,8 @@ export function planModuleFill(ctx: LoadoutContext, mod: Module): ModuleFillPlan
 export function canEquipBackpack(ctx: LoadoutContext, backpack: Backpack): Rejection | null {
   if (!ctx.pilot) return reject('NO_PILOT', '請先選擇機師')
   if (!ctx.mech || !ctx.chassis) return reject('NO_MECH', '請先選擇機甲')
+  // 固定背包（浮滄）焊在形態上，不是可選裝備——與 canEquipWeapon 的固定武裝同一條規則
+  if (backpack.isFixedArmament) return reject('FIXED_ARMAMENT', '固定背包焊死在機甲上，不是可選裝備')
   if (ctx.lock) return reject('FORM_LOCKED', `${ctx.lock.formName}無法攜帶背包`)
 
   const backRef: WeaponSlotRef = { bank: 'main', slot: WeaponEquipSlot.BACK }
@@ -1921,6 +1933,7 @@ export function slotHasCandidates(ctx: LoadoutContext, ref: WeaponSlotRef): bool
 export function backpackHasCandidates(ctx: LoadoutContext): boolean {
   const armor = toArmorType(ctx.chassis?.armorType)
   for (const b of ctx.world.backpacks.values()) {
+    if (b.isFixedArmament) continue
     const allowed = (b.assemblableArmorType ?? []).map(fromAssemblableArmorType).filter(Boolean)
     if (allowed.length === 0 || (armor && allowed.includes(armor))) return true
   }

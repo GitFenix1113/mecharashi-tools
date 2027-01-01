@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   mechSlotCapacity, loadoutSlotCapacity, backpackBackupHandSlots, enumerateSlots,
-  occupiedSlots, lockedSlots, fixedArmamentHosts, BACKUP_HAND_SLOTS, BACKUP_EQUIPMENT_BACKPACK_ID,
+  occupiedSlots, lockedSlots, fixedArmamentHosts, fixedBackpackHosts, BACKUP_HAND_SLOTS, BACKUP_EQUIPMENT_BACKPACK_ID,
 } from './mechSlots.ts'
 import { slotKey } from '../types/slots.ts'
 
@@ -207,4 +207,17 @@ test('反查宿主：沒人用的武器回空陣列；共用時照實列出全�
   assert.deepEqual(fixedArmamentHosts('weapon_沒人用', [帕斯卡機甲, 美杜莎], [虛粒子升級後]), [])
   const 複製帕斯卡 = { ...帕斯卡機甲, id: 'mech_假的', name: '假的' }
   assert.equal(fixedArmamentHosts('weapon_衝擊炮', [帕斯卡機甲, 複製帕斯卡], []).length, 2)
+})
+
+// ─── 固定背包（曜巡航的浮滄）───────────────────────────────────────────────
+
+test('固定背包：全鎖形態帶出 backpackId，反查得到宿主；沒有固定背包的形態不受影響', () => {
+  const 巡航 = { id: 'form_曜_巡航', name: '巡航形態', pilotId: 'pilot_088_曜', restrict: {
+    kind: 'fixedArmament', backpackId: '60400204',
+    mounts: [{ weaponId: 'weapon_181_幽弧', slot: 'singleHand', side: 'right' }],
+  } } as never
+  assert.equal(lockedSlots(巡航)?.backpackId, '60400204')
+  assert.equal(lockedSlots(虛粒子升級後)?.backpackId, undefined)
+  assert.deepEqual(fixedBackpackHosts('60400204', [虛粒子升級後, 巡航]).map((f) => f.id), ['form_曜_巡航'])
+  assert.deepEqual(fixedBackpackHosts('60400104', [巡航]), [])
 })

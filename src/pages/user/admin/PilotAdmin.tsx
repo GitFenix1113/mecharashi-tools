@@ -20,6 +20,7 @@ import { buildSkillMap } from '../../../utils/pilotSkills'
 import { buildNdAbilityMap } from '../../../utils/neuralDriveAbilities'
 import { ndMinSumForLevel, ndZoneMaxLevel, expectedNdLevels, ndZoneOffRule } from '../../../utils/neuralDriveLevels'
 import { RefPicker, type RefTextSection } from '../../../components/admin/RefPicker'
+import { FormCommandsEditor } from '../../../components/admin/FormCommandsEditor'
 import { GameIconField, IconThumb } from '../../../components/admin/GameIconPicker'
 import { PilotGameArtFields } from '../../../components/admin/GameArtFields'
 import { PilotPortraitField } from '../../../components/admin/GameArtPicker'
@@ -350,10 +351,12 @@ function SkillRefPicker({
   allSkills,
   assignedIds,
   onAdd,
+  label = '+ 從技能庫加入技能',
 }: {
   allSkills: PilotSkillDoc[]
   assignedIds: string[]
   onAdd: (id: string) => void
+  label?: string
 }) {
   const [open, setOpen]     = useState(false)
   const [search, setSearch] = useState('')
@@ -374,7 +377,7 @@ function SkillRefPicker({
         onClick={() => { setOpen((o) => !o); setSearch('') }}
         className="w-full text-left px-3 py-2 text-[13px] text-accent-orange hover:bg-accent-orange/10 transition-colors flex items-center justify-between"
       >
-        <span>+ 從技能庫加入技能</span>
+        <span>{label}</span>
         <span className="text-text-dim text-xs">{open ? '收合' : '展開'}</span>
       </button>
       {open && (
@@ -410,6 +413,36 @@ function SkillRefPicker({
   )
 }
 
+/** 可排序、可移除的技能清單；「持有技能」與「變身指令」共用。 */
+function SkillIdRows({ ids, skillMap, onChange }: {
+  ids: string[]
+  skillMap: Map<string, PilotSkillDoc>
+  onChange: (ids: string[]) => void
+}) {
+  function move(idx: number, dir: -1 | 1) {
+    const j = idx + dir
+    if (j < 0 || j >= ids.length) return
+    const next = [...ids]
+    ;[next[idx], next[j]] = [next[j], next[idx]]
+    onChange(next)
+  }
+  return (
+    <div className="space-y-1.5">
+      {ids.map((id, idx) => (
+        <AssignedSkillRow
+          key={id}
+          id={id}
+          skill={skillMap.get(id) ?? null}
+          index={idx}
+          count={ids.length}
+          onMove={(dir) => move(idx, dir)}
+          onRemove={() => onChange(ids.filter((_, i) => i !== idx))}
+        />
+      ))}
+    </div>
+  )
+}
+
 // ─── 機師技能分頁（純引用 / 指派模式）──────────────────────────────────────────
 function PilotSkillRefsTab({
   assignedIds,
@@ -426,14 +459,6 @@ function PilotSkillRefsTab({
   legacyEmbedded: boolean
   embeddedSkills: PilotSkill[]
 }) {
-  function move(idx: number, dir: -1 | 1) {
-    const j = idx + dir
-    if (j < 0 || j >= assignedIds.length) return
-    const next = [...assignedIds]
-    ;[next[idx], next[j]] = [next[j], next[idx]]
-    onChange(next)
-  }
-  function remove(idx: number) { onChange(assignedIds.filter((_, i) => i !== idx)) }
   function add(id: string) { if (!assignedIds.includes(id)) onChange([...assignedIds, id]) }
 
   if (legacyEmbedded) {
@@ -465,19 +490,7 @@ function PilotSkillRefsTab({
       {assignedIds.length === 0 ? (
         <p className="text-text-dim text-sm text-center py-6">尚未指派技能，請從下方技能庫加入</p>
       ) : (
-        <div className="space-y-1.5">
-          {assignedIds.map((id, idx) => (
-            <AssignedSkillRow
-              key={id}
-              id={id}
-              skill={skillMap.get(id) ?? null}
-              index={idx}
-              count={assignedIds.length}
-              onMove={(dir) => move(idx, dir)}
-              onRemove={() => remove(idx)}
-            />
-          ))}
-        </div>
+        <SkillIdRows ids={assignedIds} skillMap={skillMap} onChange={onChange} />
       )}
 
       <SkillRefPicker allSkills={allSkills} assignedIds={assignedIds} onAdd={add} />
@@ -1233,7 +1246,8 @@ function PilotEditPanel({
   // PLAN-004：技能改由 pilotSkills 集合管理；機師文件僅存技能 ID 順序（引用）
   const gd = useGameData()
   // mechs：官配機甲下拉（PLAN-054）
-  useEffect(() => { gd.ensureLoaded(['pilotSkills', 'neuralDriveAbilities', 'mechs']) }, [gd])
+  // forms：變身指令要提醒「這位機師還沒有形態」
+  useEffect(() => { gd.ensureLoaded(['pilotSkills', 'neuralDriveAbilities', 'mechs', 'forms']) }, [gd])
   const skillMap = useMemo(() => buildSkillMap(gd.pilotSkills), [gd.pilotSkills])
   // 舊版相容：若機師 skills 仍含內嵌物件（非 ID 字串）視為未遷移
   const legacyEmbedded = useMemo(() => (pilot.skills ?? []).some((s) => typeof s !== 'string'), [pilot])
@@ -1293,6 +1307,10 @@ function PilotEditPanel({
       setError(e instanceof Error ? e.message : '儲存失敗，請重試'); setSaving(false)
     }
   }
+
+  const commandIds = form.formCommandIds ?? []
+  // 清空時寫 undefined：沒有變身能力的機師不該留一個空陣列（writeDoc 會把 undefined 濾掉，等於刪欄位）
+  const setCommandIds = (ids: string[]) => update('formCommandIds', ids.length ? ids : undefined)
 
   const skillCount = legacyEmbedded ? embeddedSkills.length : assignedIds.length
 
@@ -1439,14 +1457,31 @@ function PilotEditPanel({
         )}
 
         {editTab === 'skills' && (
-          <PilotSkillRefsTab
-            assignedIds={assignedIds}
-            onChange={setAssignedIds}
-            skillMap={skillMap}
-            allSkills={gd.pilotSkills}
-            legacyEmbedded={legacyEmbedded}
-            embeddedSkills={embeddedSkills}
-          />
+          <>
+            <PilotSkillRefsTab
+              assignedIds={assignedIds}
+              onChange={setAssignedIds}
+              skillMap={skillMap}
+              allSkills={gd.pilotSkills}
+              legacyEmbedded={legacyEmbedded}
+              embeddedSkills={embeddedSkills}
+            />
+            <FormCommandsEditor
+              value={form}
+              onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+              skillMap={skillMap}
+              forms={gd.loadedKeys.has('forms') ? gd.forms.filter((f) => f.pilotId === form.id) : null}
+              rows={<SkillIdRows ids={commandIds} skillMap={skillMap} onChange={setCommandIds} />}
+              picker={
+                <SkillRefPicker
+                  label="+ 從技能庫加入變身指令"
+                  allSkills={gd.pilotSkills}
+                  assignedIds={commandIds}
+                  onAdd={(id) => setCommandIds([...commandIds, id])}
+                />
+              }
+            />
+          </>
         )}
 
         {editTab === 'neuralDrive' && (

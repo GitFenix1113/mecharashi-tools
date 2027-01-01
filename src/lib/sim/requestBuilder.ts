@@ -222,7 +222,7 @@ function equipPlans(draft: LoadoutDraft, forms: readonly MechForm[]): SetPlan[] 
       // 不分頁配裝的形態用 default 那一套（曜的機兵形態）
       const setKey = f.independentLoadout ? f.id : DEFAULT_EQUIP_SET_KEY
       const info: WeaponSetInfo = { group: i as WeaponSetInfo['group'], name: f.name, current: !fixed && setKey === draft.activeSetKey, fixed }
-      if (f.restrict.kind === 'fixedArmament') return { mounts: f.restrict.mounts, info }
+      if (f.restrict.kind === 'fixedArmament') return { mounts: f.restrict.mounts, backpackId: f.restrict.backpackId, info }
       const set: EquipSet | undefined = draft.sets[setKey]
       return { mounts: set?.mounts ?? [], backpackId: set?.backpackId, info }
     })

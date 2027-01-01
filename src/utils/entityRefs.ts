@@ -299,6 +299,15 @@ const PILOTS: CollectionSpec<Pilot> = {
           refs: lv.descriptionRefs,
           anchor: { by: 'level', value: lv.level },
         })))
+    if (p.formCommandNote) {
+      out.push({
+        segments: [],
+        origin: '變身指令的站方補充',
+        texts: { formCommandNote: p.formCommandNote },
+        refs: p.formCommandNoteRefs,
+        refsField: 'formCommandNoteRefs',
+      })
+    }
     // 簡介（原「機師簡介」站點）PLAN-042-E 搬到 PILOT_LORE 的「扉頁簡介」——pilots 已沒有敘事文本
     return out
   },
@@ -312,6 +321,14 @@ const PILOTS: CollectionSpec<Pilot> = {
         isSkillId(entry)
           ? [{ segments: ['skills', i], origin: '技能引用', value: entry, op: 'arrayRemove' as const }]
           : []),
+    },
+    {
+      // 變身指令：與 skills[] 同指 pilotSkills，但分開存（見 types/pilot.ts 的 formCommandIds）
+      id: 'pilots.formCommandIds[]',
+      targets: ['pilotSkill'],
+      enumerate: (p) => (p.formCommandIds ?? []).map((sid, i) => ({
+        segments: ['formCommandIds', i], origin: '變身指令', value: sid, op: 'arrayRemove' as const,
+      })),
     },
     {
       id: 'pilots.neuralDrive[].levels[].abilityId',
@@ -454,13 +471,30 @@ const FORMS: CollectionSpec<MechForm> = {
     // entryNote 刻意無 refs 欄位（官方正文逐字、不結構化），但仍納入 numTokenText 掃描
     { segments: [], origin: `形態:${f.name} 入退場條件`, texts: { entryNote: f.entryNote } },
   ],
-  // scalarSites 為空是**明示的編輯決策**，不是漏填：
-  //  · `restrict.fixedArmament.weaponIds` —— weapon 不是 ChangeTargetKind（PLAN-030 只刪
+  // 固定武裝與鎖住的技能**刻意不列**，不是漏填：
+  //  · `restrict.mounts[].weaponId` —— weapon 不是 ChangeTargetKind（PLAN-030 只刪
   //    buff / 技能 / 詞條 / 背包類），掃描器沒有可比對的 kind。箭頭 form → weapon 仍存在，
   //    只是不由級聯層負責，與 mech/module 互指同樣待遇。
   //  · 「被鎖住的技能」—— 該欄位已於 2026-08-12 移除（見 types/form.ts）：那件事由
   //    description 內的 [虛粒子刃] 引用表達，走 textUnits 這條、本來就掃得到。
-  scalarSites: [],
+  // 固定背包則要列：背包是可以從後台刪除的實體。
+  scalarSites: [
+    {
+      // 硬外鍵：清掉＝該形態靜默少一件裝備（前台不顯示、傷害模擬少算），沒有任何錯誤訊息。
+      // 命中時擋下刪除，要求維護者先到「機師形態」把固定背包改掉。
+      id: 'forms.restrict.backpackId',
+      targets: ['backpack'],
+      hardRef: true,
+      enumerate: (f) => f.restrict?.kind === 'fixedArmament' && f.restrict.backpackId
+        ? [{
+            segments: ['restrict', 'backpackId'],
+            origin: `形態:${f.name} 的固定背包`,
+            value: f.restrict.backpackId,
+            op: 'fieldClear' as const,
+          }]
+        : [],
+    },
+  ],
   softSites: [],
 }
 

@@ -85,6 +85,10 @@
       <tr><td>&nbsp;&nbsp;&nbsp;├ passiveSkillIds</td><td>number[]?</td><td>被動技能記錄的候選 ID</td></tr>
       <tr><td>&nbsp;&nbsp;&nbsp;└ activeSkillIds</td><td>number[]?</td><td>主動技能記錄的候選 ID</td></tr>
       <tr><td>&nbsp;└ manual</td><td>boolean?</td><td>後台手動新增的技能（機師天生自帶、官網查無者）。<strong>true</strong> = 後台可編輯 name / type / ap / cd / description，爬蟲補丁模式不覆寫亦不刪除；未設定 / false = 由爬蟲管理，後台僅能編輯 effects / buffIds</td></tr>
+      <tr class="group-header"><td colspan="3">▎變身指令（2027-01；只有會切換形態的機師才有）</td></tr>
+      <tr><td>formCommandIds</td><td>string[]?</td><td>🆕 2027-01：<strong>變身指令</strong>——戰鬥中切換形態用的指令，指向 <a href="../04_Firebase/資料庫設計文件/pilotSkills.html" style="color:var(--accent-cyan)">pilotSkills</a>（曜 3 個、海莉絲 1 個）。<strong>不放進 <code>skills</code></strong>：遊戲的技能頁沒有它、不佔技能格，混進去會讓技能數量與模擬器的技能選單多出它們。順序＝前台顯示順序</td></tr>
+      <tr><td>formCommandNote</td><td>string?</td><td>🆕 2027-01：變身指令的<strong>站方補充</strong>（官方文字沒寫、進遊戲才看得到的規則），可含 <code>[xxx]</code>；前台標明「站方補充」，不與官方文字混排</td></tr>
+      <tr><td>formCommandNoteRefs</td><td>DescriptionRefs?</td><td>上一欄的 <code>[xxx]</code> → 實體引用側錄。前台「與變構能有關的效果」清單由 <code>formCommandView()</code>（<code>src/utils/formCommands.ts</code>）從指令、天賦、專武、神經驅動、專屬模組的引用算出，<strong>不存欄位</strong></td></tr>
       <tr class="group-header"><td colspan="3">▎天賦列表 talents[] — PilotTalent（PLAN-001）</td></tr>
       <tr><td>&nbsp;├ name</td><td>string</td><td>天賦名稱</td></tr>
       <tr><td>&nbsp;├ type</td><td>string</td><td>技能類型（通常為「被動技能」）</td></tr>

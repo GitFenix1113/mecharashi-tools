@@ -292,6 +292,17 @@ test('不分頁配裝、但有自帶武裝形態的機師（曜）：一般那�
   assert.equal(r.notes.some((n) => n.includes('形態')), false)
 })
 
+test('形態焊死的背包（曜巡航的浮滄）跟著送，當成其他套的背包', () => {
+  const forms = DOCS.forms!.map((f) => (f.id === 'form_t_自帶' ? { ...f, restrict: { ...f.restrict, backpackId: 'bp_b' } } as MechForm : f))
+  const r = buildSimLoadout({
+    world: buildWorld({ ...DOCS, forms }), growth: RESEARCH_ONLY,
+    draft: draftOf({ pilotId: 'pilot_two', sets: { default: { backpackId: 'bp_a', mounts: [rhand('w_rh')] } } }),
+  })
+  assert.deepEqual(r.loadout?.backpack, { backpackInfoId: 60101706 })
+  assert.deepEqual(r.loadout?.otherBackpacks, [60101707])
+  assert.deepEqual(r.unmapped, [])
+})
+
 test('武器超過上限：先留目前這一套與自帶的，從其他套的備用開始捨，並列出捨了哪幾把', () => {
   const seven = [
     ...(['main', 'backup'] as const).flatMap((bank) => [

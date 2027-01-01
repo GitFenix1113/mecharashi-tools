@@ -14,7 +14,7 @@ import {
   canSwapPart, partChoices,
   weaponChoices, backpackChoices, structuralCounts, slotHasCandidates,
   canEquipComponent, componentChoices, weaponSiteAt, canEquipModule, planModuleFill, planWeaponAutoEquip,
-  planWeaponUpgrade, pilotExclusiveWeapons, lockedMounts,
+  planWeaponUpgrade, pilotExclusiveWeapons, lockedMounts, backpackHasCandidates,
 } from './loadoutRules.ts'
 import { equipSetKeys } from './forms.ts'
 import type { Component, Module } from '../types/index.ts'
@@ -1760,4 +1760,29 @@ test('052-N D-1：備用組**是**採計組時，它的減重要算進解釋', (
   assert.equal(b.weight.heavierBank, 'backup')
   assert.equal(b.talentRelief?.total, 80)
   assert.equal(b.talentRelief?.items[0].name, '單手機槍')
+})
+
+// ─── 固定背包（2027-01-01，曜巡航形態的浮滄）────────────────────────────────
+
+const 浮滄 = backpack({ id: '60400204', name: '浮滄', weight: 150, assemblableArmorType: ['Light'], isFixedArmament: true })
+const 巡航形態 = form({
+  id: 'form_巡航', name: '巡航形態', order: 9, independentLoadout: false,
+  restrict: { kind: 'fixedArmament', backpackId: 浮滄.id, mounts: [{ weaponId: 耀星.id, slot: WeaponEquipSlot.SINGLE_HAND, side: 'right' }] },
+})
+const 浮滄世界 = { ...WORLD, backpacks: new Map([...WORLD.backpacks, [浮滄.id, 浮滄]]), forms: [...WORLD.forms, 巡航形態] }
+
+test('固定背包不能手動裝，挑選器也不列；只剩它裝得上時視為沒有背包可選', () => {
+  const ctx = buildContext({ pilotId: 海莉絲.id, mechId: 輕型機.id, sets: {} }, 'default', 浮滄世界)
+  assert.equal(canEquipBackpack(ctx, 浮滄)?.code, 'FIXED_ARMAMENT')
+  const listed = backpackChoices(ctx).map((e) => e.item.id)
+  assert.equal(listed.includes(浮滄.id), false)
+  assert.ok(listed.length > 0)
+  assert.equal(backpackHasCandidates({ ...ctx, world: { ...浮滄世界, backpacks: new Map([[浮滄.id, 浮滄]]) } }), false)
+})
+
+test('全鎖形態的固定背包算進重量、佔住背槽', () => {
+  const ctx = buildContext({ pilotId: 海莉絲.id, mechId: 彌造者.id, sets: {} }, 巡航形態.id, 浮滄世界)
+  assert.equal(loadoutBudget(ctx).weight.total, 彌造者.weight + 耀星.weight + 150)
+  const back = slotOccupant(ctx, { bank: 'main', slot: WeaponEquipSlot.BACK })
+  assert.equal(back.kind === 'backpack' && back.backpack.name, '浮滄')
 })

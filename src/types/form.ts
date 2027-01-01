@@ -56,6 +56,14 @@ export type FormRestrict =
        *   `kind === 'fixedArmament'` 的語意是鎖死**整套**配裝，見下方 MechForm 的型別註解。
        */
       mounts: ArmamentMount[]
+      /**
+       * 該形態焊死的**背包**（2027-01-01）。曜巡航＝浮滄 `60400204`；沒有就不填。
+       *
+       * 獨立一欄而不塞進 `mounts`：`mounts` 存的是 weaponId，背包住在另一個集合、
+       * 效果走 `backpackSkills`。海莉絲背上的千星是**武器**，所以她用 `mounts` 那一筆、這欄不填。
+       * 兩者都佔背槽，同時填就是資料錯（`scripts/validate-mech-slots.mjs` 會擋）。
+       */
+      backpackId?: string
 
       // ⚠ 刻意**沒有** lockedSkillIds（2026-08-12 拿掉，PLAN-041 決策十）。
       //    「該形態下被鎖住的技能」已經由 description 內的 [虛粒子刃][虛粒子炮][虛粒子矩陣]

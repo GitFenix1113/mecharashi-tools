@@ -139,6 +139,8 @@ export interface FormSlotLock {
    *   猜一律填 singleHand 會把一件錯的事寫成肯定陳述。沒有就是沒有。
    */
   mounts?: readonly ArmamentMount[]
+  /** 該形態焊死的背包 id（曜巡航＝浮滄）。多數全鎖形態沒有——海莉絲背上的千星是武器，在 `mounts` 裡 */
+  backpackId?: string
 }
 
 /**
@@ -155,12 +157,13 @@ export interface FormSlotLock {
  */
 export function lockedSlots(form: MechForm | null | undefined): FormSlotLock | null {
   if (!form || form.restrict?.kind !== 'fixedArmament') return null
-  const r = form.restrict as { weaponIds?: string[]; mounts?: ArmamentMount[] }
+  const r = form.restrict as { weaponIds?: string[]; mounts?: ArmamentMount[]; backpackId?: string }
   return {
     formId: form.id,
     formName: form.name,
     weaponIds: r.mounts?.map((m) => m.weaponId) ?? r.weaponIds ?? [],
     mounts: r.mounts,
+    backpackId: r.backpackId,
   }
 }
 
@@ -214,6 +217,14 @@ export function fixedArmamentHosts(
     out.push({ kind: 'form', id: form.id, name: form.name, pilotId: form.pilotId, refs })
   }
   return out
+}
+
+/**
+ * 反查一個固定背包焊在哪個形態上（2027-01-01，浮滄 → 曜的巡航形態）。
+ * 與 `fixedArmamentHosts()` 同一個原則：掛載關係只存在宿主那一側。機甲部件沒有固定背包，所以只查形態。
+ */
+export function fixedBackpackHosts(backpackId: string, forms: readonly MechForm[]): MechForm[] {
+  return forms.filter((f) => lockedSlots(f)?.backpackId === backpackId)
 }
 
 // ─── 顯示標籤 ───────────────────────────────────────────────────────────────

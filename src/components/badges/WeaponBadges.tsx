@@ -32,13 +32,13 @@ export function WeaponTypeBadge({ type, className = '' }: { type: string; classN
  *   專武是「可選裝的獎勵」，固定武裝是「鎖死的限制」。看起來一樣會讓使用者
  *   把限制誤讀成獎勵，所以這裡用鎖頭而非星星、橘色而非金色。
  */
-export function FixedArmamentBadge({ className = '' }: { className?: string }) {
+export function FixedArmamentBadge({ className = '', kind = 'weapon' }: { className?: string; kind?: 'weapon' | 'backpack' }) {
   return (
     <span
       className={`px-2 py-0.5 rounded text-[13px] font-bold border text-accent-orange bg-accent-orange/10 border-accent-orange/30 ${className}`}
-      title="固定武裝：無法更換、不可裝元件"
+      title={kind === 'backpack' ? '固定背包：焊死在機師形態上，無法裝備或更換' : '固定武裝：無法更換、不可裝元件'}
     >
-      🔒 固定武裝
+      🔒 {kind === 'backpack' ? '固定背包' : '固定武裝'}
     </span>
   )
 }

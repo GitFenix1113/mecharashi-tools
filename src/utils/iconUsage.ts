@@ -69,6 +69,7 @@ export function buildIconUsage(src: IconUsageSource): Map<string, IconUser[]> {
       if (typeof s === 'string') own(s, p.name)
       else add([s.icon], { kind: '技能', id: p.id, name: s.name, owner: p.name })   // 內嵌未遷移者
     }
+    for (const id of p.formCommandIds ?? []) own(id, p.name)
   }
   for (const w of src.weapons ?? []) {
     for (const s of w.skills ?? []) {

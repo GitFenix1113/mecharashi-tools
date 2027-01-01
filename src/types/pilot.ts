@@ -412,6 +412,21 @@ export interface Pilot {
    * 以 resolvePilotSkills() 解析；遷移與爬蟲改寫完成後可收斂為 string[]。
    */
   skills: (string | PilotSkill)[]
+  /**
+   * 變身指令（2027-01-01）：戰鬥中切換形態用的指令，`pilotSkills` 的 doc id，依顯示順序。
+   * 曜＝巡航變構／機甲變構／恆態變構、海莉絲＝粒子爆發；其餘機師不填。
+   *
+   * ⚠ **不放進 `skills`**：那是「持有技能」，會進技能數量、模擬器的攜帶技能清單與傷害模擬。
+   *   變身指令不佔技能格、不能選帶或不帶，遊戲的技能頁也看不到它——正因如此站上才需要這一區。
+   *
+   * 消耗與取得資源（變構能／激發能）的句子不落盤，由 `formCommandView()`（src/utils/formCommands.ts）
+   * 從既有的 `[資源]` 引用反查。
+   */
+  formCommandIds?: string[]
+  /** 變身指令的站方補充：官方文字沒寫、實機才看得到的規則。前台另外標示，不與官方文字混在一起 */
+  formCommandNote?: string
+  /** 站方補充內 [xxx] 的引用側錄（PLAN-019 Layer 1）*/
+  formCommandNoteRefs?: DescriptionRefs
   neuralDrive: NeuralDrive[]
   portrait: string
   portraitUrl?: string

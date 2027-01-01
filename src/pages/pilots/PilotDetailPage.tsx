@@ -13,9 +13,11 @@ import { assetUrl, pilotPortraitPath } from '../../utils/assets'
 import { usePilot, usePilotExclusiveWeapons, useFormsByPilot, useMechs } from '../../hooks/useFirestore'
 import { RefChip } from '../../components/refs/RefChip'
 import { FormCard } from '../../components/cards/FormCard'
+import { FormCommandPanel } from '../../components/cards/FormCommandPanel'
 import { RadarChart } from '../../components/charts/RadarChart'
 import { useGameData } from '../../contexts/GameDataContext'
 import { resolvePilotSkills, buildSkillMap } from '../../utils/pilotSkills'
+import { formCommandView } from '../../utils/formCommands'
 import { resolveWeaponSkills, type ResolvedWeaponSkill } from '../../utils/weaponSkills'
 import { resolveNeuralDriveLevel, buildNdAbilityMap } from '../../utils/neuralDriveAbilities'
 import { sumNdApBonus } from '../../utils/ndApBonus'
@@ -872,6 +874,9 @@ export default function PilotDetailPage() {
   // ⚠ buffs 原本是條件式載入（見下方 ndNeedsBuffs），漏了這行的症狀是「形態增益」整層空白且無錯誤。
   const hasForms = forms.length > 0
   useEffect(() => { if (hasForms) gd.ensureLoaded(['buffs', 'modules', 'weapons']) }, [hasForms, gd])
+  // 焊死的背包（曜巡航的浮滄）要列出效果，才需要背包兩個集合——海莉絲背上的是武器，用不到
+  const hasFixedBackpack = forms.some((f) => f.restrict?.kind === 'fixedArmament' && !!f.restrict.backpackId)
+  useEffect(() => { if (hasFixedBackpack) gd.ensureLoaded(['backpacks', 'backpackSkills']) }, [hasFixedBackpack, gd])
   const skillMap = useMemo(() => buildSkillMap(gd.pilotSkills), [gd.pilotSkills])
 
   // PLAN-032：專武技能雙格式解析。共用上面那張 skillMap——武器技能與機師技能同住
@@ -879,6 +884,15 @@ export default function PilotDetailPage() {
   const exclusiveWeaponSkills = useMemo(
     () => resolveWeaponSkills(exclusiveWeapon?.skills, skillMap),
     [exclusiveWeapon, skillMap],
+  )
+
+  // 變身指令（曜的變構、海莉絲的粒子爆發）；其餘機師為 null。用到的集合上面都已經因為 hasForms 載入
+  const commandView = useMemo(
+    () => (pilot ? formCommandView(pilot, {
+      pilotSkills: gd.pilotSkills, buffs: gd.buffs, neuralDriveAbilities: gd.neuralDriveAbilities,
+      modules: gd.modules, exclusiveWeapons,
+    }) : null),
+    [pilot, gd.pilotSkills, gd.buffs, gd.neuralDriveAbilities, gd.modules, exclusiveWeapons],
   )
 
   // PLAN-023 N1-5：神驅 level 改走 resolve（相容 abilityId 引用／嵌入舊格式）。
@@ -1370,9 +1384,12 @@ export default function PilotDetailPage() {
           {/* PLAN-041 D-3：形態分頁。一律 forms.map，不寫死欄數——
               新調構師只有 2 個形態時自動變 2 張卡。 */}
           {activeSkillTab === '形態' && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {forms.map((f) => <FormCard key={f.id} form={f} />)}
-            </div>
+            <>
+              {commandView && <FormCommandPanel view={commandView} pilot={pilot} />}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                {forms.map((f) => <FormCard key={f.id} form={f} commandIds={pilot.formCommandIds} />)}
+              </div>
+            </>
           )}
         </div>
         </NdOverrideContext.Provider>

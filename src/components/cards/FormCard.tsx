@@ -9,6 +9,7 @@ import { slotKey } from '../../types/slots'
 import { formAllowLabels } from '../../utils/forms'
 import { mountLabel } from '../../utils/mechSlots'
 import { buffDescriptionView } from '../../utils/buffDescription'
+import { buildBackpackSkillMap, resolveBackpackSkills } from '../../utils/backpackSkills'
 
 /**
  * 機師形態卡（PLAN-041 D-3）。
@@ -20,7 +21,7 @@ import { buffDescriptionView } from '../../utils/buffDescription'
  * 第二～四層全部是**反查**出來的，不在 MechForm 上落盤：
  *   · 形態增益 ← form.grantedBuffIds
  *   · 模組加成 ← 哪個 module 的 descriptionRefs 指向本形態（refType:'form'）
- *   · 相關技能 ← 哪個 pilotSkill 的 descriptionRefs 指向本形態
+ *   · 相關技能 ← 哪個 pilotSkill 的 descriptionRefs 指向本形態（變身指令除外，它們在分頁最上面已經列過）
  * 反查的好處是「新增一個提到本形態的模組／技能」不必回頭改形態文件；
  * 箭頭方向也與計畫書一致（module/skill → form，永不反向）。
  */
@@ -58,7 +59,13 @@ function Layer({
   )
 }
 
-export function FormCard({ form }: { form: MechForm }) {
+const NO_COMMANDS: readonly string[] = []
+
+export function FormCard({ form, commandIds = NO_COMMANDS }: {
+  form: MechForm
+  /** 這位機師的變身指令（`pilot.formCommandIds`）。上方的變身指令區已經列出來，本卡不重複 */
+  commandIds?: readonly string[]
+}) {
   const gd = useGameData()
 
   const grantedBuffs = useMemo(
@@ -79,13 +86,21 @@ export function FormCard({ form }: { form: MechForm }) {
 
   // 相關技能：反查引用本形態的技能（虛粒子形態的「獲得所有形態增益效果」就是靠這層被看見）
   const skillHits = useMemo(
-    () => gd.pilotSkills.filter((s) =>
+    () => gd.pilotSkills.filter((s) => !commandIds.includes(s.id) &&
       Object.values(s.descriptionRefs ?? {}).some((r) => r?.refType === 'form' && r?.refId === form.id),
     ),
-    [gd.pilotSkills, form.id],
+    [gd.pilotSkills, form.id, commandIds],
   )
 
   const restrict = form.restrict
+
+  // 焊死的背包（曜巡航的浮滄）：武器的效果寫在形態正文裡，背包的效果沒有任何地方會提，所以本卡自己列
+  const backpackId = restrict?.kind === 'fixedArmament' ? restrict.backpackId : undefined
+  const backpack = backpackId ? gd.backpacks.find((b) => b.id === backpackId) : undefined
+  const backpackSkills = useMemo(
+    () => resolveBackpackSkills(backpack, buildBackpackSkillMap(gd.backpackSkills)),
+    [backpack, gd.backpackSkills],
+  )
 
   const sig = !!form.isSignature
 
@@ -140,6 +155,14 @@ export function FormCard({ form }: { form: MechForm }) {
                   </span>
                 )
               })}
+              {backpackId && (
+                <span className="px-1.5 py-0.5 rounded border border-accent-yellow/30 bg-accent-yellow/10">
+                  {backpack
+                    ? <RefChip inner={backpack.name} entity={{ refType: 'backpack', refId: backpackId }} />
+                    : <span className="text-accent-red">⚠ {backpackId}</span>}
+                  <span className="text-text-dim ml-1">背部・背包</span>
+                </span>
+              )}
             </div>
           </>
         ) : (
@@ -159,6 +182,13 @@ export function FormCard({ form }: { form: MechForm }) {
       <Layer title="形態固有" accent="text-accent-orange">
         <RefText text={form.description} refs={form.descriptionRefs} />
       </Layer>
+
+      {/* ── 固定背包的效果 ── */}
+      {backpack && backpackSkills.map((s) => (
+        <Layer key={s.raw} title="背包效果" source={`${backpack.name}・${s.name}`} accent="text-accent-yellow">
+          <RefText text={s.description} refs={s.descriptionRefs} />
+        </Layer>
+      ))}
 
       {/* ── 第二層：形態增益 ── */}
       {grantedBuffs.length > 0 ? (

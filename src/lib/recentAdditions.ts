@@ -37,11 +37,11 @@ export const RECENT_FIELDS = ['slot', 'isFixedArmament'] as const
  * 這筆在圖鑑頁預設看得到嗎？看不到的不算新增 ——
  * 否則導覽列亮著 NEW，點進去卻找不到是哪一筆。
  *   · 模組：專屬模組不進圖鑑、副模組要另外勾選才顯示（ModulesPage）
- *   · 武器：固定武裝預設不顯示（WeaponsPage，PLAN-040 決策八）
+ *   · 武器、背包：焊死在機甲或形態上的預設不顯示（WeaponsPage，PLAN-040 決策八；BackpacksPage）
  */
 export function isListedInCatalog(collection: RecentCollection, fields: Record<string, unknown>): boolean {
   if (collection === 'modules') return fields.slot !== ModuleSlot.EXCLUSIVE && fields.slot !== ModuleSlot.BUILT_IN
-  if (collection === 'weapons') return fields.isFixedArmament !== true
+  if (collection === 'weapons' || collection === 'backpacks') return fields.isFixedArmament !== true
   return true
 }
 
