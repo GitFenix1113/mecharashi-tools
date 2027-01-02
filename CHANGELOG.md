@@ -4,7 +4,7 @@
 
 格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-TW/1.0.0/)，版本號遵循 [Semantic Versioning](https://semver.org/lang/zh-TW/)。
 
-## [Unreleased] - 2027-01-01
+## [Unreleased] - 2027-01-02
 
 ### ⚠ 重大變更
 
@@ -284,6 +284,8 @@
 
 ### 🐛 修復
 
+- **sim**: PLAN-065-E D-25 條件、施放條件與元件限制，配合引擎 0.34.0 (`471eba2`)
+- **loadout**: 元件改照官方逐武器種類的限制，舊配裝裝不上的保留並標示 (`7a7caa3`)
 - **loadout**: 卡桑德拉、曜的新技能與 3 顆新模組補上分享碼號碼，重出模組 fixture (`fa7af2c`)
 - **sim**: PLAN-065-E D-24 戰況欄位補齊，三個同名的欄位改用官方名稱 (`d975f2e`)
 - **simulator**: 傷害模式補上再攻擊與打完接著放的招少算的傷害 (`ac68af9`)
