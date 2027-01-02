@@ -171,8 +171,8 @@
     <div class="summary-card"><div class="summary-num" style="color:var(--text-primary)">41</div><div class="summary-lbl">工作項</div></div>
   </div>
   <div class="progress-wrap">
-    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">39 / 41</span></div>
-    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 95%"></div></div>
+    <div class="progress-label"><span>整體完成度</span><span style="color:var(--accent-purple);">41 / 44</span></div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width: 93%"></div></div>
   </div>
   <div class="impact-note"><strong>目標效果：</strong>管理者在驗證台載入一套真實配裝，看到的傷害已經包含模組、天賦、神經驅動與元件；沒算進去的每一項都寫明原因。</div>
 </section>
@@ -774,10 +774,41 @@
     <div class="task-row">
       <div>
         <div class="task-name">會影響傷害的條件都列得出來，不會影響的不問</div>
-        <div class="task-desc">站長 2026-12-31 決定接著做。<b>2026-12-31 程式完成，還沒提交與部署</b>（引擎 0.32.0）：每個動作逐格送一遍，凡是填了會改變數字的都要列在戰況欄；裝著就一直有的、不可能事先存在的不再問。站上 188 套公開配裝沒填戰況時的數字完全不變；「疊滿」1,562 個動作裡有 122 個改變（24 套），沒有變小的。隨機戰況檢查擴大到協力攻擊與反擊，戰鬥日誌的核對結果沒有變。三個分不清是誰的欄位補上官方名稱。代價是本機估計的計算量平均多約一成多，之後再壓低。</div>
+        <div class="task-desc">站長 2026-12-31 決定接著做。<b>2026-12-31 完成、2027-01-01 上線</b>（引擎 0.32.0；結果和本機逐字相同，量用量時沒有請求被擋）：每個動作逐格送一遍，凡是填了會改變數字的都要列在戰況欄；裝著就一直有的、不可能事先存在的不再問。站上 188 套公開配裝沒填戰況時的數字完全不變；「疊滿」1,562 個動作裡有 122 個改變（24 套），沒有變小的。隨機戰況檢查擴大到協力攻擊與反擊，戰鬥日誌的核對結果沒有變。三個分不清是誰的欄位補上官方名稱。代價是本機估計的計算量平均多約一成多，之後再壓低。</div>
       </div>
       <div class="task-assignee">開發者</div>
       <span class="status done">已完成</span>
+    </div>
+  </div>
+  <div class="task-group">
+    <div class="task-group-header">
+      <div class="task-group-title">D-25 &nbsp; 條件、施放條件與元件限制</div>
+      <div class="task-group-meta">mecharashi-sim（私有）、mecharashi-tools/src/lib/sim、src/utils、src/data</div>
+      <span class="status doing">進行中</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">不必進遊戲就能修的殘項，第一輪七件</div>
+        <div class="task-desc">站長 2027-01-01 指示由總管分派、持續做完殘項與測試。<b>同日程式完成</b>（引擎 0.33.0，沒有單獨部署，併進 0.34.0）：陸版資料換成 12 月的版本；技能要指定位置裝著指定武器才放得出來的，沒裝對時改寫原因、不給數字；「看哪一把武器」的條件、分好幾輪打的招、帶〈精準〉〈猛襲〉〈無患〉的元件與幾位機師的條件補齊；「沒有計入」的清單改成說得出原因；配裝頁的元件改照官方逐武器種類的限制，舊配裝裡裝不上的保留並標示。站上 188 套公開配裝沒填戰況時有 7 個動作小幅變小（1%～3%），「疊滿」13 個變小、17 個變大。另把最近三版的規則逐一改壞、補上抓不到的測試，核對日誌的工具也有了自己的測試。戰鬥日誌的核對結果沒有變。每一件都由另一個 agent 試著推翻過才合併。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">部署前要先處理的</div>
+        <div class="task-desc"><b>2027-01-02 程式完成，還沒部署</b>（引擎 0.34.0，資料換成 2027-01-01 的陸版新版）：「必定暴擊」「無法閃避」「無視減傷」「無法舉盾」這類效果現在會讀；連打幾輪的招配上靠運氣的元件時，平均不再偏低，也不再有算不出來的組合；打完才發動、後面還有接著打的，能算的算、算不到的列在「沒有計入」。計算量壓回和線上差不多，整份結果逐字比對約 25 萬份都沒有變。站上 188 套公開配裝沒填戰況時，第一次出手的數字不變；艾達等幾位機師的〔再攻擊〕補上漏算的部分，花 6 點以上 AP 的招帶盈輝模組時明顯變大。另換新的隨機戰況重驗，並用獨立的擲骰模擬核對平均值，戰鬥日誌的核對結果沒有退步。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status done">已完成</span>
+    </div>
+    <div class="task-row">
+      <div>
+        <div class="task-name">重驗時找到、還沒修的</div>
+        <div class="task-desc">戰部渡神經驅動的追擊少算，而且沒有列出來；兩隻較早期的首領開場就有的部位免傷沒有算，打軀幹會高估；兩種元件搭配下〔再攻擊〕少算（公開配裝碰不到）；維羅妮卡其中一套疊滿時的〔再攻擊〕偏低。卡桑德拉、阿爾戈斯、天狼星已經算得出數字，但部分天賦、技能與模組還沒支援，會偏低，缺的都列在「沒有計入」。</div>
+      </div>
+      <div class="task-assignee">開發者</div>
+      <span class="status pending">待開始</span>
     </div>
   </div>
 </section>
