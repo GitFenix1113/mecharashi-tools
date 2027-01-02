@@ -774,18 +774,80 @@ test('B-2：超量的 setup（外部來源帶 5 顆）截到 componentLimit，�
   assert.equal(removed[0].name, '應元件-穿甲', '超出的是最後一顆')
 })
 
-test('B-2：武器種類限定的元件在換了武器之後會被移除，並指名是哪一把', () => {
-  const draft = {
-    pilotId: 中型機師.id, mechId: 彌造者.id, activeSetKey: 'default',
-    sets: { default: { mounts: [{
-      weaponId: 藝術突襲.id, bank: 'main' as const, slot: WeaponEquipSlot.SINGLE_HAND, side: 'left' as const,
-      setup: { triggerComponentIds: [觸警戒.id] },   // 警戒限定「射擊」，藝術突襲是「突擊」
-    }] } },
-  }
-  const { removed } = reconcile(draft, WORLD)
-  assert.equal(removed.length, 1)
-  assert.match(removed[0].why, /藝術突襲/)
-  assert.match(removed[0].why, /射擊/)
+// ─── 武器種類不合的元件：早就裝著的留下並說明，新裝的擋掉 ─────────────────────
+//   站上以前只看武器大類，放行過遊戲裡裝不上的組合；那些分享碼與草稿還在外面。
+
+/** 〈觸元件-壓迫〉S 級的官方編號：導彈裝不上 */
+const 官方壓迫 = comp({ id: 'c_143', name: '觸元件-壓迫', componentType: 'Condition', gameRef: { weaponEntryId: 1143 } })
+const 官方增幅 = comp({ id: 'c_243', name: '應元件-增幅', componentType: 'Function', gameRef: { weaponEntryId: 2143 } })
+const 導彈 = weapon({ id: 'w_201', name: '導彈甲', weight: 100, equipSlot: WeaponEquipSlot.SHOULDER, type: WeaponType.Heavy, kind: '導彈' })
+const 種類世界 = {
+  ...WORLD,
+  weapons: new Map([...WORLD.weapons, [導彈.id, 導彈]]),
+  components: new Map([...WORLD.components, [官方壓迫.id, 官方壓迫], [官方增幅.id, 官方增幅]]),
+}
+/** 左肩導彈，帶著一顆遊戲裡裝不上的觸元件與一顆裝得上的應元件 */
+const 舊配裝 = () => ({
+  pilotId: 中型機師.id, mechId: 彌造者.id, activeSetKey: 'default',
+  sets: { default: { mounts: [{
+    weaponId: 導彈.id, bank: 'main' as const, slot: WeaponEquipSlot.SHOULDER, side: 'left' as const,
+    setup: { triggerComponentIds: [官方壓迫.id], effectComponentIds: [官方增幅.id] },
+  }] } },
+})
+const 載入舊配裝 = () => simReduce(INITIAL_SIM_STATE, { type: 'loadDraft', draft: 舊配裝() }, 種類世界)
+
+test('B-2：載入的配裝帶著武器種類不合的元件 ⇒ 兩顆都留著，提示說得出是哪一顆、在哪一把', () => {
+  const s = 載入舊配裝()
+  assert.deepEqual(setupOf(s), 舊配裝().sets.default.mounts[0].setup)
+  assert.deepEqual(s.notice?.removed, [], '沒有東西被拿掉')
+  assert.match(s.notice!.notes[0], /1 顆元件.*左肩 導彈甲的觸元件-壓迫/)
+  // 同一套再載一次（重新整理、再點一次連結）不重複打擾
+  assert.equal(simReduce(s, { type: 'loadDraft', draft: s.draft }, 種類世界).notice, null)
+})
+
+test('B-2：蓋掉原本那一套時，提示同時有「裝不上」與「復原」兩句', () => {
+  const s = simReduce(armed(), { type: 'loadDraft', draft: 舊配裝() }, 種類世界)
+  assert.equal(s.notice?.notes.length, 2)
+  assert.match(s.notice!.notes[0], /觸元件-壓迫/)
+  assert.match(s.notice!.notes[1], /復原/)
+})
+
+test('B-2：換別的東西時，武器種類不合的元件不會默默消失；卸下只拿掉指定的那一顆', () => {
+  const s = [
+    { type: 'equipWeapon' as const, ref: HAND_L, weaponId: 藝術突襲.id },
+    { type: 'equipBackpack' as const, backpackId: 強襲者背包.id },
+    { type: 'setNdLevels' as const, levels: {} },
+    { type: 'unequip' as const, ref: HAND_L },
+  ].reduce((acc, a) => simReduce(acc, a, 種類世界), 載入舊配裝())
+  const 肩 = () => setOf(s).mounts.find((m) => m.weaponId === 導彈.id)?.setup
+  assert.deepEqual(肩(), 舊配裝().sets.default.mounts[0].setup)
+
+  const off = simReduce(s, { type: 'unequipComponent', ref: SHO_L, componentId: 官方壓迫.id }, 種類世界)
+  assert.deepEqual(setOf(off).mounts.find((m) => m.weaponId === 導彈.id)?.setup, { effectComponentIds: [官方增幅.id] })
+})
+
+test('B-2：武器種類不合的元件裝不上去，提示寫出原因', () => {
+  const s0 = simReduce(載入舊配裝(), { type: 'unequipComponent', ref: SHO_L, componentId: 官方壓迫.id }, 種類世界)
+  const s1 = simReduce(s0, { type: 'equipComponent', ref: SHO_L, componentId: 官方壓迫.id }, 種類世界)
+  assert.deepEqual(s1.draft, s0.draft)
+  assert.match(s1.notice!.notes[0], /不可裝在.*導彈.*導彈甲是導彈/)
+  // 退回大類的那一種也一樣：警戒限定「射擊」，藝術突襲是「突擊」
+  const s2 = simReduce(run(
+    { type: 'selectPilot', pilotId: 中型機師.id }, { type: 'selectMech', mechId: 彌造者.id },
+    { type: 'equipWeapon', ref: HAND_L, weaponId: 藝術突襲.id },
+  ), { type: 'equipComponent', ref: HAND_L, componentId: 觸警戒.id }, WORLD)
+  assert.equal(setupOf(s2), undefined)
+  assert.match(s2.notice!.notes[0], /僅限射擊武器.*藝術突襲/)
+})
+
+test('B-2：留著的那一顆仍然佔格、也照樣和同族互斥（不是免檢）', () => {
+  const draft = 舊配裝()
+  const 壓迫A = comp({ id: 'c_142', name: '觸元件-壓迫', componentType: 'Condition', rarity: 'A', gameRef: { weaponEntryId: 1143 } })
+  draft.sets.default.mounts[0].setup.triggerComponentIds = [官方壓迫.id, 壓迫A.id]
+  const world = { ...種類世界, components: new Map([...種類世界.components, [壓迫A.id, 壓迫A]]) }
+  const { draft: out, removed } = reconcile(draft, world)
+  assert.deepEqual(out.sets.default.mounts[0].setup?.triggerComponentIds, [官方壓迫.id])
+  assert.deepEqual(removed.map((r) => r.id), [壓迫A.id])
 })
 
 test('B-3：元件被移除時 where 是純槽位標籤（混進武器名會讓 flash 對不上任何一格）', () => {
@@ -793,7 +855,7 @@ test('B-3：元件被移除時 where 是純槽位標籤（混進武器名會讓 
     pilotId: 中型機師.id, mechId: 彌造者.id, activeSetKey: 'default',
     sets: { default: { mounts: [{
       weaponId: 藝術突襲.id, bank: 'main' as const, slot: WeaponEquipSlot.SINGLE_HAND, side: 'right' as const,
-      setup: { triggerComponentIds: [觸警戒.id] },
+      setup: { triggerComponentIds: [觸憑逸W.id] },   // W 型只給雙手與背部
     }] } },
   }
   const { removed } = reconcile(draft, WORLD)

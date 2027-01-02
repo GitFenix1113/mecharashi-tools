@@ -17,7 +17,7 @@ import type { Backpack, Component, ExSkill, Mech, MechForm, Module, Pilot, Pilot
 import type { EquipSet, LoadoutMount } from '../types/loadout'
 import type { ModuleSlotRef, SlotCapacity, SlotKey, WeaponSlotRef } from '../types/slots.ts'
 import { slotKey, slotAcceptsSide } from '../types/slots.ts'
-import { ArmorType, COMPONENT_WEAPON_TYPES, MechRestriction, MechPartPosition, WeaponEquipSlot, WeaponKind } from '../types/enums.ts'
+import { ArmorType, MechRestriction, MechPartPosition, WeaponEquipSlot, WeaponKind } from '../types/enums.ts'
 import { fromAssemblableArmorType, licenseAllows, toArmorType } from './normalizeArmorType.ts'
 import { mechWeightShort } from '../data/mechWeightClasses.ts'
 import { resolveChassis, partOf, chassisWeight, type ResolvedChassis } from './chassisStats.ts'
@@ -30,6 +30,7 @@ import { weightBreakdown, type LoadoutWeightSet, type WeightBreakdown } from './
 import { effectiveOutput, type OutputBreakdown } from './effectiveOutput.ts'
 import { DEFAULT_EQUIP_SET_KEY, formAllowsWeapon, formWeaponRule } from './forms.ts'
 import { isSameFamily, isWTypeComponent } from './componentRules.ts'
+import { componentWeaponMismatch } from './componentWeapons.ts'
 import {
   interfaceAcceptsRarity, interfaceState, isModuleCandidate, moduleCandidates,
   moduleAddLevel, moduleFamilyKey, moduleMaxLevel, moduleStacks, stackLevelOf,
@@ -968,30 +969,20 @@ export function mountedComponentIds(site: WeaponSite): { trigger: string[]; effe
  */
 const W_TYPE_SLOTS: readonly string[] = [WeaponEquipSlot.DUAL_HAND, WeaponEquipSlot.BACK]
 
-/**
- * `allowedWeaponTypes` 的判定：**空陣列或填滿全部種類，都等於不限**。
- *
- * ⚠ 後台的「全選」寫進去的就是四個值全填（實測 208 筆裡 201 筆是這個形狀），
- *   把它當成「限定這四種」在語意上雖然等價，但少一種武器類型時就會出錯——
- *   所以用「長度大於等於全部種類數」而不是「長度等於 4」。
- *   （沿用 052-I `componentBlockReason()` 已經寫對的那一條。）
- */
-function componentTypeAllows(comp: Pick<Component, 'allowedWeaponTypes'>, weaponType: string): boolean {
-  const allow = comp.allowedWeaponTypes ?? []
-  if (allow.length === 0 || allow.length >= COMPONENT_WEAPON_TYPES.length) return true
-  return allow.includes(weaponType)
-}
-
 /** 觸／應的中文短稱。錯誤訊息裡要講「觸元件已滿」而不是「Condition 已滿」。 */
 const KIND_LABEL: Record<string, string> = { Condition: '觸元件', Function: '應元件' }
 
 /**
  * 這顆元件能不能裝到這一格的武器上。合法回 `null`。
  *
+ * `opts.mounted`：問的是**早就裝在上面**的元件，不看第 ③ 條。舊分享碼與舊草稿可能帶著
+ * 當時站上放行、遊戲裡其實裝不上的元件；那一顆要留著並說明原因（見 `reconcileSetups()`），
+ * 只擋新裝上去的。
+ *
  * ── 五條規則（總綱決策五）與它們的順序 ──────────────────────────────────────
  *   ① 這把武器有沒有元件槽（`componentLimit`）      → blocked，整個面板降級
  *   ② W 型只給雙手／背部                            → structural，摺疊
- *   ③ `allowedWeaponTypes`                          → structural，摺疊
+ *   ③ 武器種類（官方清單，見 `componentWeapons.ts`） → structural，摺疊
  *   ④ 同族互斥（**單把武器內**，使用者裁決）        → situational，附解法
  *   ⑤ 數量：分項上限、總槽上限                      → situational，附解法
  *
@@ -1008,7 +999,9 @@ const KIND_LABEL: Record<string, string> = { Condition: '觸元件', Function: '
  *   真正需要**載入 gate** 的是 `reconcile()`：那裡是拿 id 反查、查不到就移除，
  *   照著武器那套做會在分享碼比集合早到時把元件靜默清空（見 `LoadoutWorld.components`）。
  */
-export function canEquipComponent(ctx: LoadoutContext, comp: Component, ref: WeaponSlotRef): Rejection | null {
+export function canEquipComponent(
+  ctx: LoadoutContext, comp: Component, ref: WeaponSlotRef, opts: { mounted?: boolean } = {},
+): Rejection | null {
   if (!ctx.pilot) return reject('NO_PILOT', '請先選擇機師')
   if (!ctx.mech || !ctx.chassis) return reject('NO_MECH', '請先選擇機甲')
 
@@ -1029,9 +1022,8 @@ export function canEquipComponent(ctx: LoadoutContext, comp: Component, ref: Wea
   }
 
   // ── ③ 武器種類限定 ──
-  if (!componentTypeAllows(comp, weapon.type)) {
-    return reject('COMP_WEAPON_TYPE', `僅限${(comp.allowedWeaponTypes ?? []).join('・')}武器 —— ${weapon.name}是${weapon.type}`)
-  }
+  const mismatch = opts.mounted ? null : componentWeaponMismatch(comp, weapon)
+  if (mismatch) return reject('COMP_WEAPON_TYPE', mismatch)
 
   const { trigger, effect } = mountedComponentIds(site)
   const isCondition = comp.componentType === 'Condition'

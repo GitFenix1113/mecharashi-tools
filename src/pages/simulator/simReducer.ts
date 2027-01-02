@@ -24,6 +24,7 @@ import { licenseAllows } from '../../utils/normalizeArmorType.ts'
 import { mechWeightShort } from '../../data/mechWeightClasses.ts'
 import { slotLabel } from '../../utils/mechSlots.ts'
 import { partLabel } from '../../utils/moduleSlots.ts'
+import { componentWeaponMismatch } from '../../utils/componentWeapons.ts'
 import { MECH_PART_ORDER } from '../../utils/chassisStats.ts'
 import {
   buildContext, canEquipWeapon, canEquipBackpack, canEquipComponent, canEquipModule, canSwapPart, loadoutBudget,
@@ -490,6 +491,10 @@ export function reconcile(draft: LoadoutDraft, world: LoadoutWorld): { draft: Lo
  *   而畫面上什麼都不會說 —— 連 toast 都不會跳，因為那在它眼裡是一次成功的級聯。
  *   空 Map 的意思是「還沒載入」，不是「這個世界沒有元件」。
  *
+ * ⚠ **武器種類不合的留著不拿掉**（`mounted: true`）：武器種類改照官方清單之前，站上放行過
+ *   遊戲裡裝不上的組合，那些分享碼與草稿還在外面。拿掉的話等於替玩家改配裝；留著、
+ *   在面板上寫明裝不上，由他自己決定換哪一顆。新裝上去的由 `equipComponent` 擋。
+ *
  * ⚠ 換武器**不經過這裡**：`placeWeapon()` 建立新 mount 時本來就不帶 setup，
  *   元件自動清空（計畫書決策四）。那條路上的 toast 由 `equipWeapon` 的 displaced 負責。
  */
@@ -535,7 +540,7 @@ function reconcileSetups(
         ...baseCtx,
         set: { ...cur, mounts: mounts.map((x, j) => (j === i ? acc : x)) },
       }
-      const r = canEquipComponent(probe, c, ref)
+      const r = canEquipComponent(probe, c, ref, { mounted: true })
       if (r) {
         removed.push({ kind: 'component', id, name: c.name, where, why: `${weaponName}：${r.reason}` })
         continue
@@ -550,6 +555,23 @@ function reconcileSetups(
   }
 
   return changed ? { draft: withSet(draft, key, { ...cur, mounts }), removed } : { draft, removed }
+}
+
+/**
+ * 載入的配裝裡有遊戲裝不上的元件時，提示上要說的那一句；沒有就回空陣列。
+ *
+ * 元件藏在「點開武器列再鑽進面板」兩層之後，不說的話玩家照著配會在遊戲裡才發現裝不上。
+ * 原因逐顆寫在元件面板，這裡只講有哪幾顆、在哪一把。
+ */
+function mismatchNotes(draft: LoadoutDraft, world: LoadoutWorld): string[] {
+  const names = Object.values(draft.sets).flatMap((set) => set.mounts.flatMap((m) => {
+    const weapon = world.weapons.get(m.weaponId)
+    return mountedIds(m).flatMap((id) => {
+      const c = world.components.get(id)
+      return weapon && c && componentWeaponMismatch(c, weapon) ? [`${mountWhere(m)} ${weapon.name}的${c.name}`] : []
+    })
+  }))
+  return names.length > 0 ? [`有 ${names.length} 顆元件在遊戲裡裝不上那把武器，先留著沒有拿掉：${names.join('、')}。`] : []
 }
 
 /**
@@ -1000,8 +1022,9 @@ export function simReduce(state: SimState, action: LoadoutAction, world: Loadout
       const { draft, removed } = reconcile(action.draft, world)
       const before = state.draft
       // 手上是空的（剛進頁面還原草稿）或載入的就是同一套 ⇒ 沒有東西被蓋掉，不必打擾
-      if (isEmptyDraft(before) || JSON.stringify(before) === JSON.stringify(draft)) {
-        return commit(state, before, draft, removed, '載入配裝', [], [], false)
+      const same = JSON.stringify(before) === JSON.stringify(draft)
+      if (isEmptyDraft(before) || same) {
+        return commit(state, before, draft, removed, '載入配裝', same ? [] : mismatchNotes(draft, world), [], false)
       }
       const seq = state.seq + 1
       return {
@@ -1009,7 +1032,7 @@ export function simReduce(state: SimState, action: LoadoutAction, world: Loadout
         undo: before,
         notice: {
           seq, title: '已載入配裝', removed, flash: [], undoable: true, sticky: true,
-          notes: ['按「復原」可以換回你原本那一套；開始修改後就不能復原了。'],
+          notes: [...mismatchNotes(draft, world), '按「復原」可以換回你原本那一套；開始修改後就不能復原了。'],
         },
         seq,
       }
@@ -1116,6 +1139,9 @@ export function simReduce(state: SimState, action: LoadoutAction, world: Loadout
       if (i < 0) return state                       // 這一格沒有武器（元件掛在武器上）
       const next = addComponent(cur.mounts[i], c.id, c.componentType === 'Condition')
       if (next === cur.mounts[i]) return state      // 已經裝著這一顆
+      // 武器種類不合的在這裡就擋：`reconcile()` 會把它當成早就裝著的而留下來
+      const r = canEquipComponent(buildContext(state.draft, key, world), c, action.ref)
+      if (r?.code === 'COMP_WEAPON_TYPE') return commit(state, state.draft, state.draft, [], `${c.name}裝不上`, [r.reason], [], false)
       const base = withSet(state.draft, key, { ...cur, mounts: cur.mounts.map((m, j) => (j === i ? next : m)) })
       const { draft, removed } = reconcile(base, world)
       // 元件不佔重量 ⇒ 不必報出力變化（`outputNote` 恆為空，呼叫它只是白算一次）

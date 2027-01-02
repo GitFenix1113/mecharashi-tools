@@ -24,6 +24,7 @@ import type { MechPartPosition } from '../types/enums.ts'
 import type { SlotKey, WeaponSlotRef } from '../types/slots.ts'
 import { slotKey } from '../types/slots.ts'
 import { enumerateSlots, slotLabel } from './mechSlots.ts'
+import { componentWeaponMismatch } from './componentWeapons.ts'
 import { mountedComponentIds, slotOccupant, weaponSiteAt, type LoadoutContext } from './loadoutRules.ts'
 import { MECH_PART_ORDER } from './chassisStats.ts'
 import { partLabel } from './moduleSlots.ts'
@@ -118,6 +119,8 @@ export interface SlotComponent {
   /** 顯示名。查無時退回 doc id，讓斷鏈看得見 */
   name: string
   comp: Component | null
+  /** 在遊戲裡裝不上這把武器的原因（舊分享碼、舊草稿留下來的）；裝得上是 null */
+  mismatch: string | null
 }
 
 /**
@@ -131,19 +134,23 @@ export interface SlotComponent {
  * 收的是 `ref` 而不是整列：呼叫端手上不見得有 `WeaponRow`（挑選器只有座標）。
  */
 export function slotComponents(ctx: LoadoutContext, ref: WeaponSlotRef): SlotComponent[] {
-  const { trigger, effect } = mountedComponentIds(weaponSiteAt(ctx, ref))
+  const site = weaponSiteAt(ctx, ref)
+  const { trigger, effect } = mountedComponentIds(site)
   return [...trigger, ...effect].map((id) => {
     const comp = ctx.world.components.get(id) ?? null
-    return { id, name: comp?.name ?? id, comp }
+    return { id, name: comp?.name ?? id, comp, mismatch: comp && site.weapon ? componentWeaponMismatch(comp, site.weapon) : null }
   })
 }
+
+/** 元件的顯示名；裝不上這把武器的會寫明，匯出圖與純文字摘要沒辦法點開來看原因 */
+export const slotComponentLabel = (c: SlotComponent): string => (c.mismatch ? `${c.name}（裝不上）` : c.name)
 
 /**
  * 同上，只要顯示名（純文字場合：右欄的武器列、純文字摘要）。
  * 走同一支解析，兩者的順序與斷鏈退路因此永遠一致。
  */
 export function slotComponentNames(ctx: LoadoutContext, ref: WeaponSlotRef): string[] {
-  return slotComponents(ctx, ref).map((c) => c.name)
+  return slotComponents(ctx, ref).map(slotComponentLabel)
 }
 
 // ─── 模組：四個接口攤平成清單（PLAN-052-L E-1，自 `ModuleBand` 抽出）──────────

@@ -25,6 +25,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { latestGamePackage, latestTwGamePackage, openGamePackage, packageBuild } from './lib/gamePackage.mjs'
 import { machine } from './lib/raidI18n.mjs'
+import { WEAPON_KIND } from './lib/weaponKinds.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT_DIR = path.join(ROOT, 'src', 'data', 'research')
@@ -41,11 +42,6 @@ const argOf = (name) => (args.includes(name) ? args[args.indexOf(name) + 1] : nu
 const CLASS = { 1: '格鬥家', 2: '突擊手', 3: '狙擊手', 4: '戰術家', 5: '守護者', 6: '機械師', 8: '調構師' }
 const CLASS_ORDER = Object.values(CLASS)
 const SLOT_KIND = { 1: 'pilot', 2: 'mech', 3: 'weapon' }
-const WEAPON_KIND = {
-  1: '拳套', 2: '長柄', 4: '打樁機', 8: '手盾', 16: '機槍', 32: '重機槍', 64: '霰彈槍', 128: '輕型狙擊步槍', 256: '狙擊步槍',
-  512: '導彈', 1024: '火箭', 2048: '大盾', 4096: '電磁炮', 262144: '噴火器', 524288: '電鋸', 1048576: '刀劍',
-  2097152: '浮游炮', 4194304: '粒子莢艙', 8388608: '浮游刃',
-}
 /** 技能的武器條件＝這個值時代表「不需要武器」（護衛、手臂修復這類） */
 const NO_WEAPON = 131072
 /** 樹：節點 ID 前三碼（特訓與埠的 ID 前兩碼＋0）→ 屬於哪一類、哪一種。機甲用 ArmorType 的「中甲」 */

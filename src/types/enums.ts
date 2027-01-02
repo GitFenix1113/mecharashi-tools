@@ -143,7 +143,7 @@ export type WeaponType = typeof WeaponType[keyof typeof WeaponType];
  * ⚠ **刻意不與 WeaponType 同步，這不是漏更新。** 固定武裝不能裝元件，
  *    把「特殊」放進來會同時造成兩個問題：
  *
- *  (a) **前台全站規模的顯示回歸**：ComponentsPage 用
+ *  (a) **前台全站規模的顯示回歸**：utils/componentWeapons.ts 在查不到官方清單時，用
  *      `comp.allowedWeaponTypes.length < <本清單>.length` 當「是否有限定」的判準。
  *      實測 208 筆元件的長度分布為 {1: 4, 4: 204}，長度 4 者正是這四個值 →
  *      本清單一旦變成 5 值，`4 < 5` 為真，**204 個元件立刻全部長出「限定：射擊・格鬥・突擊・戰術」標籤**。

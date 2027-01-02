@@ -4,7 +4,7 @@ import type { Component, NeuralDrive, NeuralDriveAbility, Pilot, PilotSkillDoc }
 import { hasMechArt, imageCandidates, pilotFullArtPath, mechKeyArtPath, mechPortraitCandidates } from '../../utils/assets'
 import { gameIconCandidates, weaponIconCandidates } from '../../utils/gameIcons'
 import { FallbackImage } from '../common/FallbackImage'
-import { moduleRows, slotComponents, wastedModuleStacks, wastedModuleText, weaponRows } from '../../utils/loadoutRows'
+import { moduleRows, slotComponentLabel, slotComponents, wastedModuleStacks, wastedModuleText, weaponRows } from '../../utils/loadoutRows'
 import { ComponentsWType } from '../../types/enums'
 import type { WeaponSlotRef } from '../../types/slots'
 import { rigLayout, rigSlots } from '../../utils/rigLayout'
@@ -1051,7 +1051,7 @@ function ComponentChips({ ctx, slot }: { ctx: LoadoutContext; slot: WeaponSlotRe
       {slotComponents(ctx, slot).map((c, i) => (
         <span key={`${c.id}#${i}`} style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0 }}>
           <ExportComponentIcon comp={c.comp} size={26} />
-          <span style={{ fontSize: 11, color: C.sub, whiteSpace: 'nowrap' }}>{c.name}</span>
+          <span style={{ fontSize: 11, color: C.sub, whiteSpace: 'nowrap' }}>{slotComponentLabel(c)}</span>
         </span>
       ))}
     </div>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { Component } from '../../types'
 import { WeaponEquipSlot } from '../../types/enums'
@@ -7,6 +7,7 @@ import { ComponentTypeBadge, RarityBadge } from '../badges/ComponentBadges'
 import LoadoutIcon from '../icons/LoadoutIcon'
 import { HUD, HUD_BTN, HUD_INPUT, HUD_PANEL } from './loadoutTheme'
 import type { WeaponRow } from '../../utils/loadoutRows'
+import { componentWeaponMismatch } from '../../utils/componentWeapons'
 import {
   componentChoices, mountedComponentIds, weaponSiteAt,
   REJECTION_LABEL, structuralCounts,
@@ -110,11 +111,12 @@ export function ComponentPanel({ ctx, row, onBack, onEquip, onResolve }: Props) 
   const mounted = useMemo(() => {
     const site = weaponSiteAt(ctx, row.ref)
     const { trigger, effect } = mountedComponentIds(site)
-    const look = (id: string) => ctx.world.components.get(id) ?? null
-    return {
-      trigger: trigger.map((id) => ({ id, comp: look(id) })),
-      effect: effect.map((id) => ({ id, comp: look(id) })),
+    const look = (id: string) => {
+      const comp = ctx.world.components.get(id) ?? null
+      // 舊分享碼、舊草稿可能帶著遊戲裡裝不上的元件：留著，但要在這裡說出原因
+      return { id, comp, mismatch: comp && site.weapon ? componentWeaponMismatch(comp, site.weapon) : null }
     }
+    return { trigger: trigger.map(look), effect: effect.map(look) }
   }, [ctx, row.ref])
 
   const usedTrigger = mounted.trigger.length
@@ -203,10 +205,10 @@ export function ComponentPanel({ ctx, row, onBack, onEquip, onResolve }: Props) 
             <div className="mt-2.5 border-t border-border pt-2.5">
               <div className={`${HUD.labelCjk} text-text-dim mb-1.5`}>已裝上</div>
               <div className="flex flex-col" style={{ gap: 6 }}>
-                {[...mounted.trigger, ...mounted.effect].map(({ id, comp }) => (
+                {[...mounted.trigger, ...mounted.effect].map(({ id, comp, mismatch }) => (
                   <div
                     key={id}
-                    className="flex items-center bg-bg-dark border border-accent-orange/30"
+                    className={`flex items-center bg-bg-dark border ${mismatch ? 'border-accent-red/50' : 'border-accent-orange/30'}`}
                     style={{ gap: 9, padding: '7px 9px' }}
                   >
                     <span className="shrink-0">
@@ -220,6 +222,7 @@ export function ComponentPanel({ ctx, row, onBack, onEquip, onResolve }: Props) 
                       <span className={`${HUD.body} text-text-dim truncate`}>
                         {comp ? <>Lv{comp.probabilityLevel} · {comp.description}</> : '元件資料已不存在'}
                       </span>
+                      {mismatch && <ReasonLine reason={`遊戲裡裝不上：${mismatch}`} />}
                     </span>
                     <button
                       type="button"
@@ -405,9 +408,7 @@ function RejectionLine({ rejection, onResolve }: {
 }) {
   const resolution = rejection.tier === 'situational' ? rejection.resolution : null
   return (
-    <span className="flex flex-wrap items-center text-[12px] text-accent-red/85 leading-relaxed" style={{ gap: 5 }}>
-      <LoadoutIcon name="absent" className="w-[13px] h-[13px] shrink-0" />
-      {rejection.reason}
+    <ReasonLine reason={rejection.reason}>
       {resolution && (
         <button
           type="button"
@@ -417,6 +418,19 @@ function RejectionLine({ rejection, onResolve }: {
           {resolution.label}
         </button>
       )}
+    </ReasonLine>
+  )
+}
+
+/** 紅字原因的外觀。清單裡裝不上的、與已裝上卻裝不上的共用 */
+function ReasonLine({ reason, children }: { reason: string; children?: ReactNode }) {
+  return (
+    <span className="flex items-start text-[12px] text-accent-red/85 leading-relaxed" style={{ gap: 5 }}>
+      <LoadoutIcon name="absent" className="w-[13px] h-[13px] shrink-0 mt-[3px]" />
+      <span className="flex flex-wrap items-center min-w-0" style={{ gap: 5 }}>
+        {reason}
+        {children}
+      </span>
     </span>
   )
 }

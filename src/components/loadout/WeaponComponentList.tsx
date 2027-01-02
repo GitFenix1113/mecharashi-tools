@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { SlotKey } from '../../types/slots'
-import { slotComponentNames, weaponRows, type WeaponRow } from '../../utils/loadoutRows'
+import { slotComponentLabel, slotComponents, weaponRows, type WeaponRow } from '../../utils/loadoutRows'
 import type { LoadoutBudget, LoadoutContext } from '../../utils/loadoutRules'
 import { HUD, SEG_TEXT, slotSegKey, type SegKey } from './loadoutTheme'
 import LoadoutIcon from '../icons/LoadoutIcon'
@@ -56,7 +56,10 @@ export function WeaponComponentList({ ctx, budget, activeRow, onOpen }: Props) {
       </div>
 
       <div className="flex flex-col" style={{ gap: 7 }}>
-        {rows.map((r) => (
+        {rows.map((r) => {
+          const comps = slotComponents(ctx, r.ref)
+          const misfits = comps.filter((c) => c.mismatch).length
+          return (
           <button
             key={r.rowKey}
             type="button"
@@ -83,12 +86,15 @@ export function WeaponComponentList({ ctx, budget, activeRow, onOpen }: Props) {
                 {r.limit === 0
                   ? (r.locked === 'fixed' ? '機甲固定武裝' : r.locked === 'form' ? '形態鎖定的武裝' : `${r.weapon?.rarity ?? ''} 品質`)
                   : r.used === 0 ? '尚未裝設元件'
-                  : slotComponentNames(ctx, r.ref).join('・')}
+                  : comps.map(slotComponentLabel).join('・')}
               </span>
               {/* ⚠ 這一列本身就是入口，但整列可點**看不出來**（只有 hover 變色）——
                   站長實測時第一個問題就是「怎麼設定元件」。⚙ 是那顆看得見的記號，
                   與槽位圖武器格右下的徽章同一個圖示，兩處指向同一個面板。 */}
-              <span className={`${HUD.num} text-[10px] ml-auto shrink-0 flex items-center gap-[3px] ${
+              {misfits > 0 && (
+                <span className="ml-auto shrink-0 text-[11px] text-accent-red/85">{misfits} 顆裝不上</span>
+              )}
+              <span className={`${HUD.num} text-[10px] ${misfits > 0 ? '' : 'ml-auto'} shrink-0 flex items-center gap-[3px] ${
                 r.limit === 0 ? 'text-text-dim' : r.used > 0 ? 'text-accent-orange' : 'text-text-secondary'
               }`}>
                 {r.limit > 0 && <LoadoutIcon name="gear" className="w-3 h-3" />}
@@ -100,7 +106,8 @@ export function WeaponComponentList({ ctx, budget, activeRow, onOpen }: Props) {
               <ActionChevron className="shrink-0" />
             </span>
           </button>
-        ))}
+          )
+        })}
       </div>
 
       {/* footer 兩句，順序固定：先講「這裡能做什麼」，再講「重量為什麼是那個數字」。

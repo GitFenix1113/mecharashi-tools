@@ -1,11 +1,12 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useComponents } from '../../hooks/useFirestore'
 import { useIsNew } from '../../hooks/useRecentAdditions'
 import { NewBadge } from '../../components/badges/NewBadge'
-import { ComponentType, ComponentsWType, ItemRarity, COMPONENT_WEAPON_TYPES } from '../../types/enums'
+import { ComponentType, ComponentsWType, ItemRarity } from '../../types/enums'
 import type { Component, ConditionComponent, FunctionComponent } from '../../types'
 import { highlightNumbers } from '../../utils/moduleStats'
+import { componentWeaponLimit } from '../../utils/componentWeapons'
 import { RefText } from '../../components/refs/RefText'
 import { BottomSheet } from '../../components/common/BottomSheet'
 import { useIsMobile } from '../../hooks/useIsMobile'
@@ -50,10 +51,7 @@ function isFunction(c: Component): c is FunctionComponent {
 }
 
 function ComponentDetail({ comp }: { comp: Component }) {
-  const restrictedWeapons =
-    comp.allowedWeaponTypes.length > 0 && comp.allowedWeaponTypes.length < COMPONENT_WEAPON_TYPES.length
-      ? comp.allowedWeaponTypes
-      : null
+  const weaponLimit = componentWeaponLimit(comp)
 
   return (
     <div className="space-y-4 pb-2">
@@ -107,11 +105,11 @@ function ComponentDetail({ comp }: { comp: Component }) {
       )}
 
       {/* Weapon restrictions */}
-      {restrictedWeapons && (
+      {weaponLimit && (
         <div>
-          <p className="text-xs text-text-dim mb-1">限定武器類型</p>
+          <p className="text-xs text-text-dim mb-1">可裝的武器{weaponLimit.by === 'kind' ? '種類' : '類型'}</p>
           <div className="flex flex-wrap gap-1.5">
-            {restrictedWeapons.map((wt) => (
+            {weaponLimit.allow.map((wt) => (
               <span
                 key={wt}
                 className="text-[13px] px-1.5 py-0.5 rounded border text-accent-orange bg-accent-orange/10 border-accent-orange/30"
@@ -146,11 +144,13 @@ export default function ComponentsPage() {
   const [stageFilter, setStageFilter]             = useState<number | null>(null)
   const [searchText, setSearchText]               = useState('')
   const [sheetComp, setSheetComp]                 = useState<Component | null>(null)
-  const [displayCount, setDisplayCount]           = useState(PAGE_SIZE)
+  /** 「載入更多」按到第幾筆，記在當時的篩選條件底下；換了條件就從頭開始 */
+  const [page, setPage]                           = useState({ key: '', count: PAGE_SIZE })
 
   const STAGES = useMemo(() => getAllStages(components), [components])
 
-  useEffect(() => { setDisplayCount(PAGE_SIZE) }, [typeFilter, rarityFilter, subtypeFilter, effectTypeFilter, wTypeFilter, stageFilter, searchText])
+  const filterKey = JSON.stringify([typeFilter, rarityFilter, subtypeFilter, effectTypeFilter, wTypeFilter, stageFilter, searchText])
+  const displayCount = page.key === filterKey ? page.count : PAGE_SIZE
 
   const showEffectFilter = typeFilter === 'all' || typeFilter === 'Function'
 
@@ -340,9 +340,7 @@ export default function ComponentsPage() {
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {paginated.map((comp) => {
-              const hasRestriction =
-                comp.allowedWeaponTypes.length > 0 &&
-                comp.allowedWeaponTypes.length < COMPONENT_WEAPON_TYPES.length
+              const weaponLimit = componentWeaponLimit(comp)
 
               return (
                 <BossDropTooltip key={comp.id} comp={comp}>
@@ -385,9 +383,9 @@ export default function ComponentsPage() {
                         </p>
 
                         {/* Weapon restriction hint */}
-                        {hasRestriction && (
+                        {weaponLimit && (
                           <p className="text-[11px] text-text-dim mt-1.5">
-                            限定：{comp.allowedWeaponTypes.join('・')}
+                            {weaponLimit.text}
                           </p>
                         )}
                       </div>
@@ -402,7 +400,7 @@ export default function ComponentsPage() {
             <div className="mt-6 text-center">
               <button
                 className="px-6 py-2.5 rounded-xl border border-border bg-bg-card text-text-secondary text-sm hover:border-border-accent hover:text-text-primary transition-colors cursor-pointer"
-                onClick={() => setDisplayCount((n) => n + PAGE_SIZE)}
+                onClick={() => setPage({ key: filterKey, count: displayCount + PAGE_SIZE })}
               >
                 載入更多（{filtered.length - displayCount} 筆）
               </button>

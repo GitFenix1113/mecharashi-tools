@@ -125,6 +125,8 @@ interface Props {
   componentUsed?: number
   /** 元件列上的上限（`componentLimit`） */
   componentLimit?: number
+  /** 其中幾顆在遊戲裡裝不上這把武器：數字改紅色，原因在元件面板 */
+  componentMisfits?: number
   /**
    * 已裝元件的**縮圖**（PLAN-052-G C-8，使用者裁決 2026-08-27）。
    *
@@ -144,7 +146,7 @@ interface Props {
 export function SlotCell({
   label, occupant, absentReason, seg, slotIcon, available, preview,
   active, flash, compact, dense, tight, roomy, onOpen, onClear, onComponents, upgrade, onUpgrade, footer,
-  componentUsed = 0, componentLimit = 0, componentIcons,
+  componentUsed = 0, componentLimit = 0, componentMisfits = 0, componentIcons,
 }: Props) {
   // ⚠ 內距與間隙一律寫 **px**，不用 Tailwind 的 spacing 單位。
   //   本站 root font-size 是 19px（Layout 的 FONT_SIZE_MAP），`gap-2.5` 實測 11.9px、
@@ -405,7 +407,7 @@ export function SlotCell({
     {onComponents && (
       <button
         type="button"
-        aria-label={`設定 ${label} 的 ${name} 的元件（已裝 ${componentUsed} 個，上限 ${componentLimit} 個）`}
+        aria-label={`設定 ${label} 的 ${name} 的元件（已裝 ${componentUsed} 個，上限 ${componentLimit} 個${componentMisfits > 0 ? `，其中 ${componentMisfits} 個裝不上這把武器` : ''}）`}
         onClick={(e) => { e.stopPropagation(); onComponents() }}
         className={`hud-cut-sm w-full flex items-center border cursor-pointer transition-colors ${
           tight ? 'px-1.5 py-[3px]' : roomy ? 'px-2 py-[7px]' : 'px-2 py-1'
@@ -432,7 +434,7 @@ export function SlotCell({
         ) : (
           <span className={`${HUD.body} ${tight ? 'text-[11px]' : ''} truncate`}>元件</span>
         )}
-        <span className={`${HUD.num} text-[11px] ml-auto shrink-0`}>{componentUsed}/{componentLimit}</span>
+        <span className={`${HUD.num} text-[11px] ml-auto shrink-0 ${componentMisfits > 0 ? 'text-accent-red' : ''}`}>{componentUsed}/{componentLimit}</span>
         <span className="text-[10px] shrink-0 opacity-70">▸</span>
       </button>
     )}

@@ -141,6 +141,14 @@ icons/                圖示圖庫（PLAN-055／056）：扁平、一張圖一�
 
 轉換出來的字不對，在 `scripts/lib/researchOverrides.json` 的 `cnTexts` 加一行 `"簡中原文": "想要的繁中"` 再重跑。
 
+## 元件可裝的武器種類（讀參數資料包，不是圖片）
+
+官方出新元件或新武器種類之後（後台先建好元件、填好官方編號）：
+
+1. `node scripts/import-component-weapon-kinds.mjs`（預覽，不寫檔）：看哪些元件的清單有變動、哪些查不到。
+2. `node scripts/import-component-weapon-kinds.mjs --write`：重寫 `src/data/componentWeaponKinds.json`（不要手改）。
+3. 照報告的「下一步」做（✅／⬜），再 commit 推送，前台才看得到。沒跑之前，新元件會退回後台填的大類限制。
+
 ## 劇情故事館（讀台版解包；PLAN-042-J 起連場景圖一起）
 
 台版改版、重新解包到 `E:/Mecharashi_data_TW*/` 之後，一樣照抄、不需要 AI：

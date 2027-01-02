@@ -27,7 +27,8 @@ export interface ComponentBase {
    * 說明只把 buff 當觸發條件的不填。未設定＝不賦予 buff。
    */
   buffIds?: string[]
-  allowedWeaponTypes: string[] // WeaponType[]，預設全給
+  /** WeaponType[]，預設全給。官方清單查得到的元件不看這一欄，見 utils/componentWeapons.ts */
+  allowedWeaponTypes: string[]
   rarity: string               // ItemRarity
   icon?: string                // 官方圖示檔名 key（如 "Icon_skill_passive_5223"）；PLAN-055 起 DB 只存 key
   outerFrameLocal?: string     // 外框圖本機路徑（"/images/components/OuterFrame/..."）

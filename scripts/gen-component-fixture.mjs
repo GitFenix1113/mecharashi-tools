@@ -46,6 +46,8 @@ const items = snap.docs
       probabilityLevel: c.probabilityLevel,
       allowedWeaponTypes: c.allowedWeaponTypes ?? [],
     }
+    // 官方編號：可裝的武器種類要用它查 src/data/componentWeaponKinds.json
+    if (c.gameRef?.weaponEntryId) out.weaponEntryId = c.gameRef.weaponEntryId
     // condition 只有觸元件有，且守門測試要拿它驗雙射
     if (c.componentType === 'Condition') out.condition = c.condition ?? ''
     return out

@@ -6,6 +6,7 @@ import { MechPartPosition, WeaponEquipSlot } from '../../types/enums'
 import { MECH_PART_ORDER } from '../../utils/chassisStats'
 import { slotLabel } from '../../utils/mechSlots'
 import { rigColumnRefs } from '../../utils/rigLayout'
+import { slotComponents } from '../../utils/loadoutRows'
 import { mechPortraitCandidates } from '../../utils/assets'
 import { FallbackImage } from '../common/FallbackImage'
 import {
@@ -169,6 +170,7 @@ function componentBadge(
   onComponents?: () => void
   componentUsed?: number
   componentLimit?: number
+  componentMisfits?: number
   componentIcons?: Component[]
 } {
   if (!onOpenComponents) return {}
@@ -183,6 +185,7 @@ function componentBadge(
     onComponents: () => onOpenComponents(ref),
     componentUsed: ids.length,
     componentLimit: weapon.componentLimit,
+    componentMisfits: slotComponents(ctx, ref).filter((c) => c.mismatch).length,
     // 查不到的 id 濾掉：那一顆的資料斷鏈由元件面板印紅字，格子上的縮圖列不適合承載錯誤
     // —— 一枚空框在四枚圖示中間會被讀成「有一顆我不認得的元件」，而那是對的但幫不上忙。
     componentIcons: ids.map((id) => ctx.world.components.get(id)).filter((c): c is Component => !!c),

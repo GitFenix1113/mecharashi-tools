@@ -19,7 +19,7 @@ import {
 import { equipSetKeys } from './forms.ts'
 import type { Component, Module } from '../types/index.ts'
 import { ArmorType, MechLicense, MechRestriction, WeaponEquipSlot, BackpackType, WeaponType, WeaponKind, MechPartPosition, ModuleSlot, PartInterface } from '../types/enums.ts'
-import { slotKey } from '../types/slots.ts'
+import { slotKey, type WeaponSlotRef } from '../types/slots.ts'
 import type { MechPartPosition as MechPartPositionType } from '../types/enums.ts'
 
 // ─── fixtures（數值取自 2026-08-23／24 線上實測）────────────────────────────
@@ -1031,6 +1031,44 @@ test('元件③：allowedWeaponTypes 不符 ⇒ COMP_WEAPON_TYPE，且訊息寫�
   assert.equal(r?.code, 'COMP_WEAPON_TYPE')
   assert.equal(r?.tier, 'structural')
   assert.match(r!.reason, /突擊/)
+})
+
+test('元件③：有官方編號的照官方武器種類，不看資料庫的大類', () => {
+  const 導彈 = weapon({ id: 'w_301', name: '導彈甲', weight: 100, equipSlot: WeaponEquipSlot.SHOULDER, type: WeaponType.Heavy, kind: '導彈' })
+  const 刀 = weapon({ id: 'w_302', name: '刀甲', weight: 100, equipSlot: WeaponEquipSlot.SINGLE_HAND })
+  const 機槍 = weapon({ id: 'w_303', name: '機槍甲', weight: 100, equipSlot: WeaponEquipSlot.SINGLE_HAND, type: WeaponType.Assault, kind: '機槍' })
+  const 浮游炮 = weapon({ id: 'w_304', name: '浮游炮甲', weight: 100, equipSlot: WeaponEquipSlot.BACK, type: WeaponType.Heavy, kind: '浮游炮' })
+  const 壓迫 = comp({ id: 'c_301', name: '觸元件-壓迫', componentType: 'Condition', gameRef: { weaponEntryId: 1143 } })
+  const 合擊 = comp({ id: 'c_302', name: '觸元件-合擊', componentType: 'Condition', gameRef: { weaponEntryId: 1053 } })
+  const 警戒 = comp({ id: 'c_303', name: '觸元件-警戒', componentType: 'Condition', gameRef: { weaponEntryId: 1033 }, allowedWeaponTypes: ['射擊'] })
+  const 壓迫W = comp({ id: 'c_304', name: '觸元件W-壓迫', componentType: 'Condition', componentsWType: 'W', gameRef: { weaponEntryId: 3143 } })
+  const 合擊W = comp({ id: 'c_305', name: '觸元件W-合擊', componentType: 'Condition', componentsWType: 'W', gameRef: { weaponEntryId: 3053 } })
+  const w = buildWorld({
+    pilots: [海莉絲], mechs: [彌造者], weapons: [導彈, 刀, 機槍, 浮游炮], backpacks: [], forms: [],
+    components: [壓迫, 合擊, 警戒, 壓迫W, 合擊W],
+  })
+  const at = (ref: WeaponSlotRef, weaponId: string) =>
+    buildContext({ pilotId: 海莉絲.id, mechId: 彌造者.id, sets: { default: withComp(ref, weaponId) } }, 'default', w)
+
+  const 肩 = at(SHO_L, 導彈.id)
+  const r = canEquipComponent(肩, 壓迫, SHO_L)
+  assert.equal(r?.code, 'COMP_WEAPON_TYPE')
+  assert.match(r!.reason, /導彈甲是導彈/)
+  assert.equal(canEquipComponent(肩, 合擊, SHO_L), null)
+  assert.equal(canEquipComponent(at(HAND_L, 刀.id), 合擊, HAND_L)?.code, 'COMP_WEAPON_TYPE')
+  assert.equal(canEquipComponent(at(HAND_L, 刀.id), 壓迫, HAND_L), null)
+  assert.equal(canEquipComponent(at(HAND_L, 機槍.id), 警戒, HAND_L), null)
+  assert.equal(canEquipComponent(at(BACK, 浮游炮.id), 壓迫W, BACK)?.code, 'COMP_WEAPON_TYPE')
+  assert.equal(canEquipComponent(at(BACK, 浮游炮.id), 合擊W, BACK), null)
+
+  // 清單上看得到、排在裝得上的後面，並寫出原因
+  const entries = componentChoices(肩, SHO_L)
+  assert.deepEqual(entries.filter((e) => e.rejection?.code === 'COMP_WEAPON_TYPE').map((e) => e.item.id).sort(), [壓迫.id, 警戒.id])
+  assert.equal(entries[0].item.id, 合擊.id)
+
+  // 早就裝著的不看這一條，其他規則照舊
+  assert.equal(canEquipComponent(肩, 壓迫, SHO_L, { mounted: true }), null)
+  assert.equal(canEquipComponent(肩, 壓迫W, SHO_L, { mounted: true })?.code, 'COMP_W_TYPE')
 })
 
 test('元件③：填滿四種類型＝後台「全選」＝不限（201／208 筆是這個形狀）', () => {

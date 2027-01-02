@@ -4,10 +4,10 @@
 // 這一組測的全是「少列一把」的情境 —— 那是本函式唯一會出錯、而且錯了不會報錯的方式。
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import type { Mech, MechForm, Pilot, Weapon } from '../types/index.ts'
+import type { Component, Mech, MechForm, Pilot, Weapon } from '../types/index.ts'
 import { ArmorType, MechLicense, MechRestriction, WeaponEquipSlot, WeaponType } from '../types/enums.ts'
 import { buildWorld, buildContext } from './loadoutRules.ts'
-import { weaponRows, slotComponentNames } from './loadoutRows.ts'
+import { weaponRows, slotComponentNames, slotComponents } from './loadoutRows.ts'
 
 // ─── fixtures ───────────────────────────────────────────────────────────────
 
@@ -160,6 +160,18 @@ test('元件印的是名稱，查無的那一顆退回 doc id（斷鏈要在圖�
 
   const ref = { bank: 'main', slot: WeaponEquipSlot.SINGLE_HAND, side: 'left' } as const
   assert.deepEqual(slotComponentNames(ctx, ref), ['應元件-穿甲', 'c_已刪除'])
+})
+
+test('遊戲裡裝不上這把武器的元件：名字後面寫明，並帶著原因', () => {
+  const 合擊 = { id: 'c_053', name: '觸元件-合擊', componentType: 'Condition', gameRef: { weaponEntryId: 1053 } } as unknown as Component
+  const world = buildWorld({ pilots: [機師], mechs: [基本機()], weapons: [單手刀], backpacks: [], forms: [], components: [合擊] })
+  const ref = { bank: 'main', slot: WeaponEquipSlot.SINGLE_HAND, side: 'left' } as const
+  const ctx = buildContext({
+    pilotId: 機師.id, mechId: 'mech_a',
+    sets: { default: { mounts: [{ weaponId: 單手刀.id, ...ref, setup: { triggerComponentIds: [合擊.id] } }] } },
+  }, 'default', world)
+  assert.deepEqual(slotComponentNames(ctx, ref), ['觸元件-合擊（裝不上）'])
+  assert.match(slotComponents(ctx, ref)[0].mismatch!, /單手刀是刀劍/)
 })
 
 test('沒裝元件的武器回空陣列（呼叫端負責印「未裝元件」而不是留白）', () => {
