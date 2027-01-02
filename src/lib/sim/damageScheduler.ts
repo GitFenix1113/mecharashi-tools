@@ -52,7 +52,7 @@ export interface DamageEntry {
 
 /** 整個技能都不能用（和拿哪把武器無關）的原因代碼 */
 const SKILL_BLOCKS = ['skillHasNoAttack', 'skillUnsupported', 'skillNotOwned']
-/** 只是這種武器用不了。shouldersRequired 不能放進來：換的是另一肩，這把還是同一把 */
+/** 只是這種武器用不了。shouldersRequired、weaponRequired 不能放進來：換的是別的位置，這把還是同一把 */
 const WEAPON_BLOCKS = ['skillWeaponMismatch', 'weaponCannotLink', 'weaponCannotCounter']
 /** 只是目前的戰況放不出來，改回去就行 */
 const SITUATION_BLOCKS = ['shoulderBroken', 'ammoShort']

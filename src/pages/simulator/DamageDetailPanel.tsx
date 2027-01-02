@@ -33,6 +33,7 @@ export function DamageDetailPanel({ calc, damage: mode, bare }: { calc: DamageCa
           {old && <span className="ml-1.5 px-1 rounded border border-border text-[11px] text-text-dim">換之前的</span>}
         </p>
       )}
+      {weapon?.skipped && <p className="text-[12px] text-accent-red/85 leading-relaxed">{weapon.skipped.join('、')}在遊戲裡裝不上這把武器，沒有算進去。</p>}
       {!bare && weapons.length > 1 && <p className="text-[11px] text-text-dim">點武器下方的傷害數字，就會改看那一把。</p>}
       {weapon && !damage && <p className="text-[12px] text-text-dim">{busy ? '計算中…' : '選好目標，算出傷害後會列在這裡。'}</p>}
       {none && <p className="text-[12px] text-text-secondary">算不了：{none}</p>}

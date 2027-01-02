@@ -7,6 +7,7 @@
 // 查不到的處理（保守）：
 //   · 機師或機甲（含混搭部件的來源機甲）沒有 gameRef → 整套配裝送不出去（loadout: null）
 //   · 其餘實體沒有 gameRef → 不送那一項，列進 unmapped，畫面據此標「未連結」
+//   · 遊戲裡裝不上那把武器的元件（舊分享碼留下來的）→ 不送，列進那把武器的 skipped，notes 也寫一句
 //
 // 純函式、無 React／Firestore 依賴，可單測（npm test）。
 
@@ -17,6 +18,7 @@ import type { MechPartPosition, RaidDifficulty } from '../../types/enums.ts'
 import { RAID_DIFFICULTY_ORDER, WeaponEquipSlot } from '../../types/enums.ts'
 import { buildContext, type LoadoutWorld } from '../../utils/loadoutRules.ts'
 import { MECH_PART_ORDER } from '../../utils/chassisStats.ts'
+import { componentWeaponMismatch } from '../../utils/componentWeapons.ts'
 import { stackLevelOf } from '../../utils/moduleRules.ts'
 import { defaultNdLevels } from '../../utils/ndOverrides.ts'
 import { effectiveNdLevels, ndPowerBonus } from '../../utils/ndPowerBonus.ts'
@@ -82,6 +84,8 @@ export interface WeaponKeyEntry {
   set?: WeaponSetInfo
   /** 有隨機詞條可以填的武器才有：武器文件 id；同一把武器裝了好幾份時，第二份起加上序號 */
   affixKey?: string
+  /** 遊戲裡裝不上這把武器、因此沒送進請求的元件（舊分享碼留下來的）；沒有就省略 */
+  skipped?: string[]
 }
 
 /** 能切換整套裝備的機師（海莉絲、曜）：一個形態一套。 */
@@ -407,6 +411,7 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     }
     if (!weapon.gameRef) { noRef('weapons', weapon, where); continue }
     const key = weaponKeyOf(m.bank, simSlot, info?.group, taken)
+    const skipped: string[] = []
 
     const componentIds = (ids: readonly string[] | undefined): GameId[] => {
       const out: GameId[] = []
@@ -414,6 +419,7 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
         const c = lookup('components', world.components, id, key)
         if (!c) continue
         if (!c.gameRef) { noRef('components', c, key); continue }
+        if (componentWeaponMismatch(c, weapon)) { skipped.push(c.name); continue }
         out.push(c.gameRef.weaponEntryId)
       }
       const u = uniq(out)
@@ -422,6 +428,7 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     }
     const trigger = componentIds(m.setup?.triggerComponentIds)
     const effect = componentIds(m.setup?.effectComponentIds)
+    if (skipped.length > 0) notes.push(`武器〈${weapon.name}〉的${skipped.join('、')}在遊戲裡裝不上，未送出`)
 
     const w: SimWeaponV1 = { key, slot: simSlot, bank: bankNo(m.bank), weaponInfoId: weapon.gameRef.weaponInfoId }
     if (info) w.group = info.group
@@ -442,6 +449,7 @@ export function buildSimLoadout(input: BuildSimLoadoutInput): BuiltSimLoadout {
     if (m.side) entry.side = m.side
     if (info) entry.set = info
     if (affixKey) entry.affixKey = affixKey
+    if (skipped.length > 0) entry.skipped = skipped
     placed.push({ entry, weapon: w })
   }
   if (placed.length > MAX_SIM_WEAPONS) {

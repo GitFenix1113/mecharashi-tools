@@ -179,6 +179,9 @@ const FIXED: Readonly<Record<string, string>> = {
   'ap:spent': '這次花掉的 AP',
   ammo: '出手前彈倉剩幾發',
   extra: '這次是再攻擊',
+  'extra:same': '這次〔再攻擊〕放的是剛才觸發它的那一招',
+  'link:no': '沒有隊友協力這次攻擊',
+  'cooling:12': '冷卻中的強襲與指令技能數（不含這一招）',
   broke: '這次主攻擊打壞了目標的部位',
   kill: '這次主攻擊擊毀了目標',
   sameTarget: '和上次攻擊同一個目標',
@@ -190,12 +193,13 @@ const FIXED: Readonly<Record<string, string>> = {
   'line:2': '目標在同一直線上',
   'squad:otherJobs': '不同職業的隊友數',
   'squad:hurt': '耐久不滿的我方數（含自己）',
+  'squad:acted': '這一回合已經行動完的其他隊友數',
   'hp:target:body': '目標軀幹剩餘耐久（%）',
   'hp:target:larm': '目標左臂剩餘耐久（%）',
   'hp:target:rarm': '目標右臂剩餘耐久（%）',
   'hp:target:leg': '目標腿部剩餘耐久（%）',
 }
-const WHO: Readonly<Record<string, string>> = { ally: '友軍', enemy: '敵機', all: '機體' }
+const WHO: Readonly<Record<string, string>> = { ally: '友軍', enemy: '敵機', all: '機體', f52: '親衛' }
 const SLOT: Readonly<Record<string, string>> = { 0: '左手', 1: '右手', 2: '左肩', 3: '右肩', 4: '背部' }
 const TERRAIN: Readonly<Record<string, string>> = { 0: '地形效果', 4: '燃燒地形', 5: '領域', 7: '煙幕' }
 const COUNTED: Readonly<Record<string, string>> = { 1: '增益效果', 2: '減益效果', 3: '增益與減益效果' }
@@ -210,6 +214,8 @@ const TERRAIN_EFFECT: Readonly<Record<string, string>> = { 4003081: '燃燒地�
 /** 站上沒有建成 BUFF、照來源取名又會和別的同名的效果；名稱照官方文字。 */
 const EFFECT_NAMES: ReadonlyMap<GameId, string> = new Map([
   [7000101, '援護防禦'], [200342, '撕裂框架·迴避率提升'], [200344, '撕裂框架·暴擊率提升'],
+  [206505, '格鬥武器標記'], [206506, '突擊武器標記'], [206507, '射擊武器標記'], [206508, '戰術武器標記'], [206509, '空武器標記'],
+  [7101504, '移動阻礙 Ⅰ'],
 ])
 
 /** 要不要把查不到名稱的東西寫成遊戲編號。預設不寫，玩家看不懂；驗證台對帳要用，才打開。 */
@@ -396,7 +402,7 @@ export const SWITCH_GROUPS: ReadonlyArray<{ key: SwitchGroup; title: string }> =
   { key: 'target', title: '目標身上' },
   { key: 'luck', title: '靠運氣' },
 ]
-const ABOUT_ACT = /^(ammo|spend|extra|broke|kill|sameTarget|counter:.*|reloading:.*)$/
+const ABOUT_ACT = /^(ammo|spend|extra|extra:same|link:no|broke|kill|sameTarget|counter:.*|reloading:.*)$/
 /** 數場上別台身上的：就算會越疊越多，也不是「自己身上」 */
 const ON_FIELD = /^(marks|marked):/
 export const switchGroup = (s: ScenarioSwitch): SwitchGroup =>

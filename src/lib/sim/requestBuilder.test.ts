@@ -394,6 +394,30 @@ test('元件：觸／應各自轉 weaponEntryId；沒有 gameRef 的不送並標
   ])
 })
 
+test('元件：遊戲裡裝不上那把武器的不送，並記在那把武器上、附註寫出是哪一顆', () => {
+  const world = {
+    ...WORLD,
+    weapons: new Map([...WORLD.weapons, ['w_missile', { ...weapon('w_missile', 'shoulder', 50999), type: '戰術', kind: '導彈' } as Weapon]]),
+    components: new Map([...WORLD.components, ['c_壓迫', component('c_壓迫', 1143)], ['c_憑逸', component('c_憑逸', 1183)]]),
+  }
+  const r = buildSimLoadout({
+    world, growth: RESEARCH_ONLY,
+    draft: draftOf({
+      set: {
+        mounts: [{
+          weaponId: 'w_missile', bank: 'main', slot: 'shoulder', side: 'left',
+          setup: { triggerComponentIds: ['c_壓迫', 'c_憑逸'], effectComponentIds: ['c_e1'] },
+        }, { weaponId: 'w_rh', bank: 'main', slot: 'singleHand', side: 'right' }],
+      },
+    }),
+  })
+  assert.ok(r.loadout)
+  assert.deepEqual(r.loadout.weapons.find((w) => w.weaponInfoId === 50999)?.components, { trigger: [1183], effect: [70002] })
+  assert.deepEqual(r.weaponKeys.map((w) => w.skipped), [undefined, ['c_壓迫']])
+  assert.deepEqual(r.notes.filter((n) => n.includes('裝不上')), ['武器〈w_missile〉的c_壓迫在遊戲裡裝不上，未送出'])
+  assert.deepEqual(r.unmapped, [])
+})
+
 test('改裝：省略＝不送；有 default 時每把都送，perWeapon 依 key 覆寫', () => {
   const mounts = [
     { weaponId: 'w_rh', bank: 'main' as const, slot: 'singleHand' as const, side: 'right' as const },

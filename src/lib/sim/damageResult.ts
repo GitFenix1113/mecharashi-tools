@@ -137,7 +137,8 @@ const UNAVAILABLE: Readonly<Record<string, string>> = {
   skillNotOwned: '這位機師沒有帶這個技能。',
   skillUnsupported: '還不支援計算這個技能的傷害。',
   shouldersRequired: '要左右肩都裝同一類武器。',
-  shoulderBroken: '有一側手臂壞了，那一側的肩武器不能用。',
+  weaponRequired: '這個技能要在指定的位置裝著指定的武器才放得出來。',
+  shoulderBroken: '有一側手臂壞了，那一側的武器不能用。',
   ammoShort: '肩武器彈藥不夠，或還在裝填。',
   weaponCannotLink: '這種武器不會協力攻擊。',
   weaponCannotCounter: '這種武器不會反擊。',
@@ -161,13 +162,13 @@ export function whyNoDamage(result: SimResultV1): string {
 /** 武器旁邊那一小格放得下的說法；沒列的寫「算不了」，完整原因在結果列 */
 const SHORT: Readonly<Record<string, string>> = {
   skillWeaponMismatch: '這招不能用', weaponCannotLink: '不會協力', weaponCannotCounter: '不會反擊',
-  shouldersRequired: '兩肩要同類', shoulderBroken: '手臂壞了', ammoShort: '彈藥不夠',
+  shouldersRequired: '兩肩要同類', weaponRequired: '缺少武器', shoulderBroken: '手臂壞了', ammoShort: '彈藥不夠',
 }
 export const whyNoDamageShort = (result: SimResultV1): string => SHORT[result.warnings.find((w) => Object.hasOwn(SHORT, w.code))?.code ?? ''] ?? '算不了'
 
-/** 這把武器能用這招，只是兩肩的武器、手臂或彈藥現在不行。 */
+/** 這把武器能用這招，只是其他位置的武器、手臂或彈藥現在不行。 */
 export const shoulderReason = (result: SimResultV1 | undefined): boolean =>
-  !!result && !result.L0 && result.warnings.some((w) => ['shouldersRequired', 'shoulderBroken', 'ammoShort'].includes(w.code))
+  !!result && !result.L0 && result.warnings.some((w) => ['shouldersRequired', 'weaponRequired', 'shoulderBroken', 'ammoShort'].includes(w.code))
 
 /** 協力攻擊、反擊的數字要在什麼情況下才成立；一般出手沒有。 */
 export function reactionNote(skill: ActionSpecV1['skill'] | undefined, result: SimResultV1 | undefined): string | undefined {

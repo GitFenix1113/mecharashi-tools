@@ -119,6 +119,18 @@ test('出手時的情況：不跟著「全部疊滿」打開；自成一組，�
   assert.deepEqual([yesNo(HAS), yesNo(PROC)], [['有', '沒有'], ['發生', '不發生']])
 })
 
+test('引擎 0.33.0、0.34.0 的欄位：每一格都有自己的名稱，不寫成「… 的效果」；分到對的那一組', () => {
+  const list = [flag('extra:same'), flag('link:no'), sw('cooling:12'), sw('squad:acted')].map((s) => ({ ...s, tier: 'num' as const }))
+  assert.deepEqual(list.map((s) => switchLabel(s, new Map(), '某個來源')), [
+    '這次〔再攻擊〕放的是剛才觸發它的那一招', '沒有隊友協力這次攻擊', '冷卻中的強襲與指令技能數（不含這一招）', '這一回合已經行動完的其他隊友數',
+  ])
+  assert.deepEqual(list.map(switchGroup), ['act', 'act', 'num', 'num'])
+  assert.equal(switchLabel(sw('near:f52:5', { kind: 'int' }), new Map(), '某個來源'), '周圍 3 格內的親衛數')
+  assert.equal(switchLabel(sw('layers:target:7101504', { side: 'def' }), new Map(), '某個來源'), '移動阻礙 Ⅰ')
+  const marks = [206505, 206506, 206507, 206508, 206509].map((id) => switchLabel(sw(`layers:${id}`), new Map(), '同一個模組'))
+  assert.equal(new Set(marks).size, 5)
+})
+
 test('隨機抽到才有的狀態：和其他狀態列在一起、答有或沒有，但不跟著「全部疊滿」打開', () => {
   const mine = flag('layers:7100304')
   const theirs = { ...flag('layers:target:7101804'), side: 'def' as const }
@@ -157,7 +169,8 @@ test('switchLabel：常見的鍵有說法；BUFF 查名稱；認不得就用來�
   assert.equal(label('near:ally:30'), '周圍 1 圈內的友軍數')
   assert.equal(label('near:target:ally:6'), '目標周圍 4 格內的其他友軍數')
   assert.equal(label('near:f10:99'), '特定範圍內符合模組〈甲〉條件的機體數')
-  assert.equal(label('near:f52:64'), '場上符合模組〈甲〉條件的機體數')
+  assert.equal(label('near:f10:64'), '場上符合模組〈甲〉條件的機體數')
+  assert.equal(label('near:f52:64'), '場上的親衛數')
   assert.equal(label('near:target:foe:4'), '目標周圍 2 格內的其他敵機數')
   assert.equal(label('terrain:target:4:0'), '目標站在燃燒地形上')
   assert.equal(label('terrain:self:0:1'), '自己站在友方地形效果上')

@@ -558,7 +558,8 @@ export interface NotCounted {
  * 以下 status 是 unsupported，沒有數字：
  * - 'skillNotOwned'：這位機師現在沒有這個指令（天賦或裝備給的，換了養成或裝備可能就有或沒有）
  * - 'shouldersRequired'：要左右肩都裝同一類武器
- * - 'shoulderBroken'：有一側手臂壞了，那一側肩上的武器不能用
+ * - 'weaponRequired'：要在指定的位置裝著指定的武器，現在沒有；要換裝備
+ * - 'shoulderBroken'：有一側手臂壞了，那一側的武器不能用（手上的、肩上的都算）
  * - 'ammoShort'：肩上武器的彈藥不夠，或還在裝填
  * - 'skillUnsupported'：有這個指令，但還算不了
  */

@@ -52,7 +52,8 @@ test('whyNoDamage：從附註裡找認得的原因；認不得的不把代碼寫
 test('兩肩一起打的、還不支援的：結果列與武器旁各有說法，挑得出是兩肩的問題', () => {
   for (const [code, full, short, shoulder] of [
     ['shouldersRequired', '要左右肩都裝同一類武器。', '兩肩要同類', true],
-    ['shoulderBroken', '有一側手臂壞了，那一側的肩武器不能用。', '手臂壞了', true],
+    ['weaponRequired', '這個技能要在指定的位置裝著指定的武器才放得出來。', '缺少武器', true],
+    ['shoulderBroken', '有一側手臂壞了，那一側的武器不能用。', '手臂壞了', true],
     ['ammoShort', '肩武器彈藥不夠，或還在裝填。', '彈藥不夠', true],
     ['skillUnsupported', '還不支援計算這個技能的傷害。', '算不了', false],
     ['skillWeaponMismatch', '這個技能不能用這把武器施放。', '這招不能用', false],

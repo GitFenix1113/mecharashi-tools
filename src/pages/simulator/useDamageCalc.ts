@@ -34,6 +34,8 @@ export interface DamageWeapon {
   form?: string
   /** 有隨機詞條可以填的才有：記在哪一把底下、武器種類 */
   affix?: { key: string; kind: string }
+  /** 遊戲裡裝不上這把武器、沒有算進去的元件 */
+  skipped?: string[]
 }
 
 export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
@@ -63,6 +65,7 @@ export function useDamageCalc(c: LoadoutController, damage: DamageMode) {
       slot: slotKey(w),
       ...(w.set?.fixed && { form: w.set.name }),
       ...(w.affixKey && { affix: { key: w.affixKey, kind: world.weapons.get(w.weaponDocId)?.kind ?? '' } }),
+      ...(w.skipped && { skipped: w.skipped }),
     })),
     [built, world],
   )
